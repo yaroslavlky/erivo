@@ -4,6 +4,7 @@ import hmac
 import zlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any, cast
 
 from dishka import AsyncContainer
@@ -12,8 +13,13 @@ from fastapi import APIRouter, FastAPI, Request
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from redis.asyncio import Redis
 from starlette.middleware.cors import CORSMiddleware
-from starlette.responses import JSONResponse, PlainTextResponse
+from starlette.responses import (
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+)
 from starlette.routing import Route
+from starlette.staticfiles import StaticFiles
 
 from errata.api.errors import DomainError, install_errors
 from errata.api.live import router as live_router
@@ -99,6 +105,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_errors(app)
     setup_dishka(container=container, app=app)
     app.add_middleware(ManagementCors, settings=settings)
+
+    static_directory = Path(__file__).resolve().parent.parent / "static"
+    app.mount("/demo", StaticFiles(directory=static_directory, html=True), name="demo")
+
+    @app.get("/", include_in_schema=False)
+    async def root() -> RedirectResponse:
+        return RedirectResponse("/demo/")
 
     health = APIRouter(route_class=DishkaRoute, tags=["system"])
 
