@@ -1,42 +1,19 @@
-"""Доставка at-least-once; атомарный enqueue и короткий dedup."""
+"""Доставка at-least-once и атомарная запись в поток."""
+
 import asyncio
+import hashlib
 import time
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol, cast
+
 from redis.asyncio import Redis
 from redis.exceptions import ResponseError
 
-STREAM='ingest:events'
-GROUP='pipeline'
-DEAD='ingest:dead'
+STREAM = "ingest:events"
+GROUP = "pipeline"
+DEAD = "ingest:dead"
 
-@dataclass(frozen=True, slots=True)
-class Entry:
-    project_id: int
-    type: str
-    event_id: str
-    received_ms: int
-    ip: str
-    payload: bytes
-    filename: str = ''
-    stream_id: str = ''
-
-    def fields(self):
-        return {'pid':self.project_id,'t':self.type,'eid':self.event_id,'rcv':self.received_ms,'ip':self.ip,'d':self.payload,'fn':self.filename}
-
-    @classmethod
-    def from_stream(cls, identifier: bytes, fields: dict):
-        return cls(int(fields[b'pid']),fields[b't'].decode(),fields[b'eid'].decode(),int(fields[b'rcv']),fields[b'ip'].decode(),fields[b'd'],fields.get(b'fn',b'').decode(),identifier.decode())
-
-class Full(Exception): ...
-class EventBuffer(Protocol):
-    async def put(self, entries: list[Entry]) -> bool: ...
-    async def take(self, max_items: int, max_wait: int) -> list[Entry]: ...
-    async def ack(self, entries: list[Entry]) -> None: ...
-    async def stats(self) -> dict: ...
-
-# Один round-trip: проверка длины, дедуп и запись конверта вместе.
-ENQUEUE='''
+ENQUEUE = """
 if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
 local n = tonumber(ARGV[1]); local len = redis.call('XLEN',KEYS[1])
 if len+n > tonumber(ARGV[2]) then return -1 end
@@ -46,86 +23,219 @@ for i=1,n do
 end
 redis.call('SET',KEYS[2],'1','EX',600)
 return 1
-'''
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class Entry:
+    project_id: int
+    type: str
+    event_id: str
+    received_ms: int
+    ip: str
+    payload: bytes
+    filename: str = ""
+    stream_id: str = ""
+
+    def fields(self) -> dict[str, str | int | bytes]:
+        return {
+            "pid": self.project_id,
+            "t": self.type,
+            "eid": self.event_id,
+            "rcv": self.received_ms,
+            "ip": self.ip,
+            "d": self.payload,
+            "fn": self.filename,
+        }
+
+    @classmethod
+    def from_stream(cls, identifier: bytes, fields: dict[bytes, bytes]) -> "Entry":
+        return cls(
+            project_id=int(fields[b"pid"]),
+            type=fields[b"t"].decode(),
+            event_id=fields[b"eid"].decode(),
+            received_ms=int(fields[b"rcv"]),
+            ip=fields[b"ip"].decode(),
+            payload=fields[b"d"],
+            filename=fields.get(b"fn", b"").decode(),
+            stream_id=identifier.decode(),
+        )
+
+
+class BufferFullError(Exception):
+    pass
+
+
+class EventBuffer(Protocol):
+    async def put(self, entries: list[Entry]) -> bool: ...
+
+    async def take(self, max_items: int, max_wait: int) -> list[Entry]: ...
+
+    async def reclaim(self, count: int, max_deliveries: int) -> list[Entry]: ...
+
+    async def ack(self, entries: list[Entry]) -> None: ...
+
+    async def dead(self, entry: Entry, error: str, attempts: int = 1) -> None: ...
+
+    async def stats(self) -> dict[str, int]: ...
+
 
 class ValkeyStreamBuffer:
-    def __init__(self, redis: Redis, consumer: str, watermark: int):
-        self.redis=redis
-        self.consumer=consumer
-        self.watermark=watermark
-        self.length=0
-        self.claim_cursor='0-0'
+    def __init__(self, redis: Redis, consumer: str, watermark: int) -> None:
+        self._redis = redis
+        self._consumer = consumer
+        self._watermark = watermark
+        self._claim_cursor = "0-0"
 
-    async def initialize(self):
-        try: await self.redis.xgroup_create(STREAM,GROUP,id='0',mkstream=True)
+    async def initialize(self) -> None:
+        try:
+            await self._redis.xgroup_create(STREAM, GROUP, id="0", mkstream=True)
         except ResponseError as exc:
-            if 'BUSYGROUP' not in str(exc): raise
+            if "BUSYGROUP" not in str(exc):
+                raise
 
     async def put(self, entries: list[Entry]) -> bool:
-        if not entries: return True
-        args=[len(entries),self.watermark]
+        if not entries:
+            return True
+
+        first = entries[0]
+        key = f"dedup:ingest:{first.project_id}:{first.event_id}"
+        if not any(entry.type == "event" for entry in entries):
+            digest = hashlib.sha256(b"".join(entry.payload for entry in entries)).hexdigest()
+            key = f"{key}:{digest}"
+
+        args: list[str | int | bytes] = [len(entries), self._watermark]
         for entry in entries:
-            for key,value in entry.fields().items(): args.extend((key,value))
-        first=entries[0]
-        # Attachments in a standalone envelope must not be suppressed by the event dedup.
-        key=f'dedup:ingest:{first.project_id}:{first.event_id}'
-        if not any(e.type=='event' for e in entries):
-            import hashlib
-            key += ':'+hashlib.sha256(b''.join(e.payload for e in entries)).hexdigest()
-        result=await self.redis.eval(ENQUEUE,2,STREAM,key,*args)
-        if result==-1: raise Full()
+            for field, value in entry.fields().items():
+                args.extend((field, value))
+
+        result = int(await self._redis.eval(ENQUEUE, 2, STREAM, key, *args))
+        if result == -1:
+            raise BufferFullError()
         return bool(result)
 
     async def take(self, max_items: int, max_wait: int) -> list[Entry]:
-        streams=await self.redis.xreadgroup(GROUP,self.consumer,{STREAM:'>'},count=max_items,block=max_wait)
-        return [Entry.from_stream(i,f) for _,items in streams for i,f in items]
+        streams = cast(
+            "list[tuple[str, list[tuple[bytes, dict[bytes, bytes]]]]]",
+            await self._redis.xreadgroup(
+                GROUP,
+                self._consumer,
+                {STREAM: ">"},
+                count=max_items,
+                block=max_wait,
+            ),
+        )
+        entries: list[Entry] = []
+        for _, items in streams:
+            for identifier, fields in items:
+                entries.append(Entry.from_stream(identifier, fields))
+        return entries
 
     async def reclaim(self, count: int, max_deliveries: int) -> list[Entry]:
-        result=await self.redis.xautoclaim(STREAM,GROUP,self.consumer,60000,self.claim_cursor,count=count)
-        self.claim_cursor=result[0]
-        entries=[]
-        for identifier,fields in result[1]:
-            entry=Entry.from_stream(identifier,fields)
-            pending=await self.redis.xpending_range(STREAM,GROUP,identifier,identifier,1)
-            attempts=pending[0]['times_delivered'] if pending else 1
-            if attempts>max_deliveries: await self.dead(entry,'max deliveries',attempts)
-            else: entries.append(entry)
+        result = await self._redis.xautoclaim(
+            STREAM,
+            GROUP,
+            self._consumer,
+            60000,
+            self._claim_cursor,
+            count=count,
+        )
+        self._claim_cursor = cast("str", result[0])
+        raw_entries = cast("list[tuple[bytes, dict[bytes, bytes]]]", result[1])
+        if not raw_entries:
+            return []
+
+        pending = await self._redis.xpending_range(
+            STREAM,
+            GROUP,
+            min="-",
+            max="+",
+            count=count,
+        )
+        attempts = {
+            cast("bytes", item["message_id"]).decode(): int(item["times_delivered"])
+            for item in pending
+        }
+
+        entries: list[Entry] = []
+        for identifier, fields in raw_entries:
+            entry = Entry.from_stream(identifier, fields)
+            delivered = attempts.get(entry.stream_id, 1)
+            if delivered > max_deliveries:
+                await self.dead(entry, "max deliveries", delivered)
+            else:
+                entries.append(entry)
         return entries
 
     async def ack(self, entries: list[Entry]) -> None:
-        if not entries: return
-        ids=[e.stream_id for e in entries]
-        async with self.redis.pipeline(transaction=True) as pipe:
-            pipe.xack(STREAM,GROUP,*ids).xdel(STREAM,*ids)
+        if not entries:
+            return
+        ids = [entry.stream_id for entry in entries]
+        async with self._redis.pipeline(transaction=True) as pipe:
+            pipe.xack(STREAM, GROUP, *ids)
+            pipe.xdel(STREAM, *ids)
             await pipe.execute()
 
-    async def dead(self, entry: Entry, error: str, attempts: int=1):
-        async with self.redis.pipeline(transaction=True) as pipe:
-            pipe.xadd(DEAD,entry.fields()|{'error':error[:500],'attempts':attempts})
-            pipe.xack(STREAM,GROUP,entry.stream_id).xdel(STREAM,entry.stream_id)
+    async def dead(self, entry: Entry, error: str, attempts: int = 1) -> None:
+        payload = entry.fields() | {"error": error[:500], "attempts": attempts}
+        async with self._redis.pipeline(transaction=True) as pipe:
+            pipe.xadd(DEAD, cast("dict[Any, Any]", payload))
+            pipe.xack(STREAM, GROUP, entry.stream_id)
+            pipe.xdel(STREAM, entry.stream_id)
             await pipe.execute()
 
-    async def stats(self) -> dict:
-        length=await self.redis.xlen(STREAM)
-        pending=await self.redis.xpending(STREAM,GROUP)
-        oldest=await self.redis.xrange(STREAM,count=1)
-        lag=max(0,int(time.time()*1000)-int(oldest[0][0].split(b'-')[0])) if oldest else 0
-        return {'length':length,'pending':pending['pending'],'lag_ms':lag,'dead':await self.redis.xlen(DEAD)}
+    async def stats(self) -> dict[str, int]:
+        async with self._redis.pipeline(transaction=False) as pipe:
+            pipe.xlen(STREAM)
+            pipe.xpending(STREAM, GROUP)
+            pipe.xlen(DEAD)
+            length, pending, dead = await pipe.execute()
+
+        oldest = cast(
+            "list[tuple[bytes, dict[bytes, bytes]]]",
+            await self._redis.xrange(STREAM, count=1),
+        )
+        lag_ms = 0
+        if oldest:
+            timestamp = oldest[0][0].split(b"-")[0]
+            lag_ms = max(0, int(time.time() * 1000) - int(timestamp))
+        pending_count = int(pending["pending"]) if isinstance(pending, dict) else 0
+        return {
+            "length": int(length),
+            "pending": pending_count,
+            "lag_ms": lag_ms,
+            "dead": int(dead),
+        }
+
 
 class InMemoryBuffer:
-    def __init__(self): self.queue=asyncio.Queue(); self.ids=set()
+    def __init__(self) -> None:
+        self._queue: asyncio.Queue[Entry] = asyncio.Queue()
+        self._ids: set[tuple[int, str]] = set()
+
     async def put(self, entries: list[Entry]) -> bool:
-        if not entries: return True
-        key=(entries[0].project_id,entries[0].event_id)
-        if key in self.ids: return False
-        self.ids.add(key)
-        for entry in entries: self.queue.put_nowait(entry)
+        if not entries:
+            return True
+        key = (entries[0].project_id, entries[0].event_id)
+        if key in self._ids:
+            return False
+        self._ids.add(key)
+        for entry in entries:
+            self._queue.put_nowait(entry)
         return True
-    async def take(self,max_items:int,max_wait:int) -> list[Entry]:
-        try: entries=[await asyncio.wait_for(self.queue.get(),max_wait/1000)]
-        except TimeoutError: return []
-        while len(entries)<max_items and not self.queue.empty(): entries.append(self.queue.get_nowait())
+
+    async def take(self, max_items: int, max_wait: int) -> list[Entry]:
+        try:
+            entries = [await asyncio.wait_for(self._queue.get(), max_wait / 1000)]
+        except TimeoutError:
+            return []
+        while len(entries) < max_items and not self._queue.empty():
+            entries.append(self._queue.get_nowait())
         return entries
-    async def ack(self,entries:list[Entry]) -> None:
-        for _ in entries: self.queue.task_done()
-    async def stats(self) -> dict: return {'length':self.queue.qsize()}
+
+    async def ack(self, entries: list[Entry]) -> None:
+        for _ in entries:
+            self._queue.task_done()
+
+    async def stats(self) -> dict[str, int]:
+        return {"length": self._queue.qsize()}

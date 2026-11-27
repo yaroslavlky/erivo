@@ -1,10 +1,12 @@
 """Initial schema."""
+
 from alembic import op
-revision = '0001'
+
+revision = "0001"
 down_revision = None
 branch_labels = None
 depends_on = None
-DDL = '''
+DDL = """
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE TABLE users(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, email text UNIQUE NOT NULL, password_hash text NOT NULL, is_active boolean NOT NULL DEFAULT true, is_superuser boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE organizations(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text NOT NULL, slug text UNIQUE NOT NULL, settings jsonb NOT NULL DEFAULT '{}');
@@ -41,10 +43,19 @@ CREATE TABLE alert_rules(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,proj
 CREATE TABLE notification_outbox(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,project_id bigint NOT NULL REFERENCES projects ON DELETE CASCADE,issue_id bigint REFERENCES issues ON DELETE CASCADE,kind text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),processed_at timestamptz);
 CREATE INDEX notification_pending ON notification_outbox(id) WHERE processed_at IS NULL;
 CREATE TABLE alert_deliveries(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,rule_id bigint REFERENCES alert_rules ON DELETE CASCADE,outbox_id bigint REFERENCES notification_outbox ON DELETE CASCADE,action_index int NOT NULL,payload jsonb NOT NULL,status text NOT NULL DEFAULT 'pending',attempts int NOT NULL DEFAULT 0,error text,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(rule_id,outbox_id,action_index));
-'''
+"""
+
+
 def upgrade():
-    for statement in DDL.split(';'):
-        if statement.strip(): op.execute(statement)
-    op.execute("""DO $$ DECLARE d date; BEGIN FOR i IN -1..7 LOOP d := (now() AT TIME ZONE 'UTC')::date+i; EXECUTE format('CREATE TABLE IF NOT EXISTS %I PARTITION OF events FOR VALUES FROM (%L) TO (%L)', 'events_'||to_char(d,'YYYYMMDD'),d::text||' 00:00:00+00',(d+1)::text||' 00:00:00+00'); END LOOP; END $$""")
+    for statement in DDL.split(";"):
+        if statement.strip():
+            op.execute(statement)
+    op.execute(
+        """DO $$ DECLARE d date; BEGIN FOR i IN -1..7 LOOP d := (now() AT TIME ZONE 'UTC')::date+i; EXECUTE format('CREATE TABLE IF NOT EXISTS %I PARTITION OF events FOR VALUES FROM (%L) TO (%L)', 'events_'||to_char(d,'YYYYMMDD'),d::text||' 00:00:00+00',(d+1)::text||' 00:00:00+00'); END LOOP; END $$"""
+    )
+
+
 def downgrade():
-    op.execute('DROP TABLE alert_deliveries,notification_outbox,alert_rules,attachments,artifact_bundles,release_files,file_blobs,release_projects,releases,outcomes,issue_stat_buckets,issue_tag_values,event_receipts,events,issue_fingerprints,issues,api_tokens,project_keys,project_teams,projects,team_members,teams,invitations,memberships,organizations,users CASCADE')
+    op.execute(
+        "DROP TABLE alert_deliveries,notification_outbox,alert_rules,attachments,artifact_bundles,release_files,file_blobs,release_projects,releases,outcomes,issue_stat_buckets,issue_tag_values,event_receipts,events,issue_fingerprints,issues,api_tokens,project_keys,project_teams,projects,team_members,teams,invitations,memberships,organizations,users CASCADE"
+    )

@@ -1,18 +1,40 @@
-"""Пул SQLAlchemy и компактные операции над результатами Core."""
-from sqlalchemy import text
+"""Пул SQLAlchemy, декларативная база и границы транзакций."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
+
 from errata.core.settings import Settings
 
-def create_db(settings: Settings):
-    engine = create_async_engine(settings.DATABASE_URL, pool_size=settings.DB_POOL_SIZE, max_overflow=2, pool_pre_ping=True)
-    return engine, async_sessionmaker(engine, expire_on_commit=False)
 
-async def rows(session: AsyncSession, sql: str, **params):
-    return [dict(row) for row in (await session.execute(text(sql), params)).mappings()]
+class Base(DeclarativeBase):
+    pass
 
-async def one(session: AsyncSession, sql: str, **params):
-    result = await rows(session, sql, **params)
-    return result[0] if result else None
 
-async def execute(session: AsyncSession, sql: str, **params):
-    return await session.execute(text(sql), params)
+class Database:
+    def __init__(self, settings: Settings) -> None:
+        self.engine = create_async_engine(
+            settings.DATABASE_URL,
+            pool_size=settings.DB_POOL_SIZE,
+            max_overflow=2,
+            pool_pre_ping=True,
+        )
+        self.session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
+            self.engine,
+            expire_on_commit=False,
+        )
+
+    @asynccontextmanager
+    async def session(self) -> AsyncIterator[AsyncSession]:
+        async with self.session_factory() as session:
+            yield session
+
+    @asynccontextmanager
+    async def transaction(self) -> AsyncIterator[AsyncSession]:
+        async with self.session_factory.begin() as session:
+            yield session
+
+    async def dispose(self) -> None:
+        await self.engine.dispose()

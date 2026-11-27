@@ -1,46 +1,114 @@
-"""Стабильная группировка: последнее исключение, in-app стек, шаблон сообщения."""
+"""Стабильная группировка событий."""
+
 import hashlib
 import re
-from dataclasses import dataclass
+from typing import Any
 
-VARIABLES=re.compile(r'\b[0-9a-f]{8}-[0-9a-f-]{27,}\b|\b(?:0x[0-9a-f]+|[a-f0-9]{12,})\b|\b\d+(?:\.\d+)?\b|\?[^\s]+',re.I)
-BUILD_HASH=re.compile(r'([.-])[a-f0-9]{6,}(?=\.)',re.I)
+VARIABLES = re.compile(
+    r"\b[0-9a-f]{8}-[0-9a-f-]{27,}\b|\b(?:0x[0-9a-f]+|[a-f0-9]{12,})\b|"
+    r"\b\d+(?:\.\d+)?\b|\?[^\s]+",
+    re.I,
+)
+BUILD_HASH = re.compile(r"([.-])[a-f0-9]{6,}(?=\.)", re.I)
+
 
 def normalize_message(value: str) -> str:
-    return ' '.join(VARIABLES.sub('<var>',value).split())
+    return " ".join(VARIABLES.sub("<var>", value).split())
 
-@dataclass(frozen=True,slots=True)
+
 class Group:
-    hash: bytes
-    title: str
-    culprit: str
-    type: str
-    metadata: dict
+    def __init__(
+        self,
+        hash: bytes,
+        title: str,
+        culprit: str,
+        type: str,
+        metadata: dict[str, Any],
+    ) -> None:
+        self.hash = hash
+        self.title = title
+        self.culprit = culprit
+        self.type = type
+        self.metadata = metadata
 
-def fingerprint(event: dict) -> Group:
-    exceptions=(event.get('exception') or {}).get('values') or []
-    exc=exceptions[-1] if exceptions else {}
-    exc_type=str(exc.get('type') or 'Error')
-    value=str(exc.get('value') or '')
-    log=event.get('logentry') or {}
-    message=str(log.get('message') or event.get('message') or log.get('formatted') or 'Unknown error')
-    frames=(exc.get('stacktrace') or {}).get('frames') or []
-    eligible=[f for f in frames if not any(x in str(f.get('filename','')) for x in ('importlib/_bootstrap','<frozen importlib','node:internal','/lib/python'))]
-    chosen=[f for f in eligible if f.get('in_app') is True] or eligible
-    if exc and chosen:
-        parts=[exc_type]
-        for f in chosen:
-            filename=BUILD_HASH.sub(r'\1<build>',str(f.get('module') or f.get('filename') or ''))
-            function=str(f.get('function') or '')
-            if function in ('','?','<anonymous>'): function=re.sub(r'[\s\d]+','',str(f.get('context_line') or ''))
-            parts.extend((filename,function))
-    elif exc: parts=[exc_type,normalize_message(value)]
-    else: parts=[normalize_message(message)]
-    custom=event.get('fingerprint') or []
+
+def fingerprint(event: dict[str, Any]) -> Group:
+    exceptions = (event.get("exception") or {}).get("values") or []
+    exception = exceptions[-1] if exceptions else {}
+    exception_type = str(exception.get("type") or "Error")
+    value = str(exception.get("value") or "")
+    logentry = event.get("logentry") or {}
+    message = str(
+        logentry.get("message")
+        or event.get("message")
+        or logentry.get("formatted")
+        or "Unknown error"
+    )
+    frames = (exception.get("stacktrace") or {}).get("frames") or []
+    eligible = [
+        frame
+        for frame in frames
+        if not any(
+            marker in str(frame.get("filename", ""))
+            for marker in (
+                "importlib/_bootstrap",
+                "<frozen importlib",
+                "node:internal",
+                "/lib/python",
+            )
+        )
+    ]
+    chosen = [frame for frame in eligible if frame.get("in_app") is True] or eligible
+
+    if exception and chosen:
+        parts = [exception_type]
+        for frame in chosen:
+            filename = BUILD_HASH.sub(
+                r"\1<build>",
+                str(frame.get("module") or frame.get("filename") or ""),
+            )
+            function = str(frame.get("function") or "")
+            if function in ("", "?", "<anonymous>"):
+                function = re.sub(
+                    r"[\s\d]+",
+                    "",
+                    str(frame.get("context_line") or ""),
+                )
+            parts.extend((filename, function))
+    elif exception:
+        parts = [exception_type, normalize_message(value)]
+    else:
+        parts = [normalize_message(message)]
+
+    custom = event.get("fingerprint") or []
     if custom:
-        parts=[p for item in custom for p in (parts if item=='{{ default }}' else [str(item)])]
-    last=chosen[-1] if chosen else {}
-    metadata={'type':exc_type,'value':value,'filename':last.get('filename'),'function':last.get('function')} if exc else {'value':message}
-    title=(f'{exc_type}: {value}' if exc else message)[:512]
-    culprit=str(event.get('transaction') or ' in '.join(str(last[k]) for k in ('function','filename') if last.get(k)))[:512]
-    return Group(hashlib.blake2b('\0'.join(parts).encode(),digest_size=16).digest(),title,culprit,'error' if exc else 'default',metadata)
+        parts = [
+            part for item in custom for part in (parts if item == "{{ default }}" else [str(item)])
+        ]
+
+    last = chosen[-1] if chosen else {}
+    metadata = (
+        {
+            "type": exception_type,
+            "value": value,
+            "filename": last.get("filename"),
+            "function": last.get("function"),
+        }
+        if exception
+        else {"value": message}
+    )
+    title = (f"{exception_type}: {value}" if exception else message)[:512]
+    culprit = str(
+        event.get("transaction")
+        or " in ".join(str(last[key]) for key in ("function", "filename") if last.get(key))
+    )[:512]
+    return Group(
+        hash=hashlib.blake2b(
+            "\0".join(parts).encode(),
+            digest_size=16,
+        ).digest(),
+        title=title,
+        culprit=culprit,
+        type="error" if exception else "default",
+        metadata=metadata,
+    )

@@ -1,84 +1,174 @@
-"""Оркестрация транзакции и восстановление Streams."""
+"""Оркестрация транзакции pipeline и side effects."""
+
 import asyncio
+import hashlib
 import logging
 import time
 from collections import defaultdict
-from datetime import datetime, UTC
-from hashlib import sha256
+from typing import Any
+
 import orjson
 from cachetools import LRUCache
-from errata.core.db import execute
-from errata.domains.pipeline.normalize import normalize
-from errata.domains.pipeline import repository as repo
+from redis.asyncio import Redis
 
-log=logging.getLogger(__name__)
+from errata.core.db import Database
+from errata.core.settings import Settings
+from errata.domains.events.storage import FileStorage
+from errata.domains.ingest.buffer import Entry, EventBuffer
+from errata.domains.pipeline.normalize import Normalized, normalize
+from errata.domains.pipeline.repository import IssueKey, PipelineRepository
+from errata.domains.pipeline.symbolication import Symbolicator
+from errata.domains.projects.models import Project
+
+logger = logging.getLogger(__name__)
+
 
 class IngestPipelineService:
-    def __init__(self,c):
-        self.c=c; self.cache=LRUCache(maxsize=c.settings.FINGERPRINT_CACHE_SIZE)
+    def __init__(
+        self,
+        database: Database,
+        buffer: EventBuffer,
+        storage: FileStorage,
+        symbolicator: Symbolicator,
+        redis: Redis,
+        settings: Settings,
+    ) -> None:
+        self._database = database
+        self._buffer = buffer
+        self._storage = storage
+        self._symbolicator = symbolicator
+        self._redis = redis
+        self._settings = settings
+        self._cache: LRUCache[IssueKey, int] = LRUCache(maxsize=settings.FINGERPRINT_CACHE_SIZE)
 
-    async def persist_batch(self,batch):
-        """Сохраняет пачку атомарно. Receipt защищает счётчики до истечения retention.
-        Ошибка SQL откатывает всю пачку; сбой Redis после commit не откатывает данные."""
-        events=[]; attachments=[]
-        for entry in batch:
-            if entry.type=='attachment':
-                key=f'attachments/{entry.project_id}/{entry.event_id}/{sha256(entry.payload).hexdigest()}'
-                await self.c.storage.put(key,entry.payload); attachments.append((entry,key))
-            else:
-                payload=await self.c.symbolicator.symbolicate(entry)
-                events.append(await asyncio.to_thread(normalize,entry,payload))
-        async with self.c.sessions.begin() as db:
-            projects=await repo.lock_projects(db,events)
-            events=await repo.reserve_events(db,[e for e in events if e.entry.project_id in projects])
-            mapping,new=await repo.resolve_issues(db,events,projects,self.cache)
-            groups=defaultdict(list)
-            for e in events: groups[mapping[(e.entry.project_id,e.group.hash)]].append(e)
-            records,changes=await repo.persist_aggregates(db,groups,new,projects,self.c.settings)
-            await repo.copy_events(db,records)
-            await repo.persist_releases_outcomes(db,events,projects)
-            for entry,key in attachments:
-                await execute(db,'INSERT INTO attachments SELECT :p,:e,:s,:n,:k,:size WHERE EXISTS(SELECT 1 FROM projects WHERE id=:p) ON CONFLICT DO NOTHING',p=entry.project_id,e=__import__('uuid').UUID(entry.event_id),s=entry.stream_id,n=entry.filename,k=key,size=len(entry.payload))
-        self.cache.update(mapping)
-        try: await self.after_commit(groups,changes,projects)
-        except Exception: log.exception('post_commit_side_effect_failed')
+    async def persist_batch(self, batch: list[Entry]) -> None:
+        attachments, events = await self._prepare(batch)
 
-    async def after_commit(self,groups,changes,projects):
-        minute=int(time.time()//60)
-        by_org=defaultdict(list)
-        async with self.c.redis.pipeline(transaction=False) as pipe:
-            for issue_id,events in groups.items():
-                users={e.user_key for e in events if e.user_key}
-                if users: pipe.pfadd(f'users:{issue_id}',*users); pipe.sadd('users:dirty',issue_id)
-                pid=events[0].entry.project_id
-                for key in (f'freq:issue:{issue_id}:{minute}',f'freq:project:{pid}:{minute}'):
-                    pipe.incrby(key,len(events)); pipe.expire(key,7200)
-                pipe.sadd(f'freq:active:{pid}',issue_id); pipe.expire(f'freq:active:{pid}',7200)
+        async with self._database.transaction() as session:
+            repository = PipelineRepository(session)
+            projects = await repository.lock_projects(events)
+            events = await repository.reserve_events(
+                [event for event in events if event.entry.project_id in projects]
+            )
+            mapping, new = await repository.resolve_issues(
+                events,
+                projects,
+                self._cache,
+            )
+            groups: defaultdict[int, list[Normalized]] = defaultdict(list)
+            for event in events:
+                groups[mapping[(event.entry.project_id, event.group.hash)]].append(event)
+            records, changes = await repository.persist_aggregates(
+                groups,
+                new,
+                projects,
+                self._settings.STORE_PER_ISSUE_HOURLY,
+                self._settings.TAG_VALUES_PER_KEY_CAP,
+            )
+            await repository.copy_events(records)
+            await repository.persist_releases_outcomes(events, projects)
+            await repository.insert_attachments(attachments)
+
+        self._cache.update(mapping)
+        try:
+            await self.after_commit(groups, changes, projects)
+        except Exception:
+            logger.exception("post_commit_side_effect_failed")
+
+    async def _prepare(
+        self,
+        batch: list[Entry],
+    ) -> tuple[list[tuple[Entry, str]], list[Normalized]]:
+        attachments = await asyncio.gather(
+            *(self._store_attachment(entry) for entry in batch if entry.type == "attachment")
+        )
+        events = await asyncio.gather(
+            *(self._normalize(entry) for entry in batch if entry.type != "attachment")
+        )
+        return list(attachments), list(events)
+
+    async def _store_attachment(self, entry: Entry) -> tuple[Entry, str]:
+        digest = hashlib.sha256(entry.payload).hexdigest()
+        key = f"attachments/{entry.project_id}/{entry.event_id}/{digest}"
+        await self._storage.put(key, entry.payload)
+        return entry, key
+
+    async def _normalize(self, entry: Entry) -> Normalized:
+        payload = await self._symbolicator.symbolicate(entry)
+        return await asyncio.to_thread(normalize, entry, payload)
+
+    async def after_commit(
+        self,
+        groups: dict[int, list[Normalized]],
+        changes: list[dict[str, Any]],
+        projects: dict[int, Project],
+    ) -> None:
+        minute = int(time.time() // 60)
+        by_org: defaultdict[int, list[dict[str, Any]]] = defaultdict(list)
+        async with self._redis.pipeline(transaction=False) as pipe:
+            for issue_id, events in groups.items():
+                users = {event.user_key for event in events if event.user_key}
+                if users:
+                    pipe.pfadd(f"users:{issue_id}", *users)
+                    pipe.sadd("users:dirty", issue_id)
+                project_id = events[0].entry.project_id
+                for key in (
+                    f"freq:issue:{issue_id}:{minute}",
+                    f"freq:project:{project_id}:{minute}",
+                ):
+                    pipe.incrby(key, len(events))
+                    pipe.expire(key, 7200)
+                pipe.sadd(f"freq:active:{project_id}", issue_id)
+                pipe.expire(f"freq:active:{project_id}", 7200)
             for change in changes:
-                org=projects[int(change['projectId'])]['organization_id']; by_org[org].append(change)
-            for org,items in by_org.items(): pipe.publish(f'live:{org}',orjson.dumps({'type':'batch','issues':items}))
+                organization_id = projects[int(change["projectId"])].organization_id
+                by_org[organization_id].append(change)
+            for organization_id, items in by_org.items():
+                pipe.publish(
+                    f"live:{organization_id}",
+                    orjson.dumps({"type": "batch", "issues": items}),
+                )
             await pipe.execute()
 
-    async def process(self,batch):
-        if not batch: return
+    async def process(self, batch: list[Entry]) -> None:
+        if not batch:
+            return
         for attempt in range(2):
-            try: await self.persist_batch(batch); break
+            try:
+                await self.persist_batch(batch)
+                break
             except Exception as exc:
-                if attempt==0: await asyncio.sleep(.05); continue
-                log.exception('batch_failed')
-                if len(batch)>1:
-                    middle=len(batch)//2; await self.process(batch[:middle]); await self.process(batch[middle:])
-                else: await self.c.buffer.dead(batch[0],type(exc).__name__,2)
+                if attempt == 0:
+                    await asyncio.sleep(0.05)
+                    continue
+                logger.exception("batch_failed")
+                if len(batch) > 1:
+                    middle = len(batch) // 2
+                    await self.process(batch[:middle])
+                    await self.process(batch[middle:])
+                else:
+                    await self._buffer.dead(batch[0], type(exc).__name__, 2)
                 return
-        await self.c.buffer.ack(batch)
+        await self._buffer.ack(batch)
 
-    async def run(self,stop):
-        last_claim=0.; s=self.c.settings
+    async def run(self, stop: asyncio.Event) -> None:
+        last_claim = 0.0
         while not stop.is_set():
             try:
-                if time.monotonic()-last_claim>=30:
-                    await self.process(await self.c.buffer.reclaim(s.PIPELINE_BATCH_SIZE,s.PIPELINE_MAX_DELIVERIES)); last_claim=time.monotonic()
-                batch=await self.c.buffer.take(s.PIPELINE_BATCH_SIZE,s.PIPELINE_BATCH_MAX_WAIT_MS)
+                now = time.monotonic()
+                if now - last_claim >= 30:
+                    await self.process(
+                        await self._buffer.reclaim(
+                            self._settings.PIPELINE_BATCH_SIZE,
+                            self._settings.PIPELINE_MAX_DELIVERIES,
+                        )
+                    )
+                    last_claim = now
+                batch = await self._buffer.take(
+                    self._settings.PIPELINE_BATCH_SIZE,
+                    self._settings.PIPELINE_BATCH_MAX_WAIT_MS,
+                )
                 await self.process(batch)
             except Exception:
-                log.exception('pipeline_loop_failed'); await asyncio.sleep(1)
+                logger.exception("pipeline_loop_failed")
+                await asyncio.sleep(1)

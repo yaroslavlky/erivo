@@ -1,10 +1,13 @@
-"""Кэш ключей с single-flight; загрузчик инъецируется снаружи."""
+"""Кэш ключей: single-flight загрузка."""
+
 import asyncio
 import time
 from collections import OrderedDict
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Awaitable, Callable
+from typing import Any
 from urllib.parse import urlsplit
+
 
 @dataclass(frozen=True, slots=True)
 class ProjectKey:
@@ -12,46 +15,62 @@ class ProjectKey:
     active: bool
     count: int = 0
     window: int = 60
-    settings: dict = field(default_factory=dict)
+    settings: dict[str, Any] = field(default_factory=dict)
+
 
 class ProjectKeyCache:
-    def __init__(self, loader: Callable[[int,str],Awaitable[ProjectKey|None]], maxsize: int=20000):
-        self.loader = loader
-        self.maxsize = maxsize
-        self.values = OrderedDict()
-        self.inflight: dict[tuple[int,str], asyncio.Task] = {}
+    def __init__(
+        self,
+        loader: Callable[[int, str], Awaitable[ProjectKey | None]],
+        maxsize: int = 20000,
+    ) -> None:
+        self._loader = loader
+        self._maxsize = maxsize
+        self._values: OrderedDict[tuple[int, str], tuple[float, ProjectKey | None]] = OrderedDict()
+        self._inflight: dict[tuple[int, str], asyncio.Task[ProjectKey | None]] = {}
 
-    async def get(self, pid: int, key: str) -> ProjectKey | None:
-        cache_key = (pid,key)
-        cached = self.values.get(cache_key)
-        if cached and cached[0] > time.monotonic():
-            self.values.move_to_end(cache_key)
+    async def get(self, project_id: int, key: str) -> ProjectKey | None:
+        cache_key = (project_id, key)
+        cached = self._values.get(cache_key)
+        if cached is not None and cached[0] > time.monotonic():
+            self._values.move_to_end(cache_key)
             return cached[1]
-        if cache_key not in self.inflight:
-            self.inflight[cache_key] = asyncio.create_task(self._load(cache_key))
-        return await asyncio.shield(self.inflight[cache_key])
 
-    async def _load(self, key: tuple[int,str]):
+        task = self._inflight.get(cache_key)
+        if task is None:
+            task = asyncio.create_task(self._load(cache_key), name=f"key-{project_id}")
+            self._inflight[cache_key] = task
+        return await asyncio.shield(task)
+
+    async def _load(self, cache_key: tuple[int, str]) -> ProjectKey | None:
         try:
-            value = await self.loader(*key)
-            self.values[key] = (time.monotonic()+(45 if value else 30),value)
-            self.values.move_to_end(key)
-            while len(self.values)>self.maxsize: self.values.popitem(last=False)
+            value = await self._loader(*cache_key)
+            ttl = 45 if value is not None else 30
+            self._values[cache_key] = (time.monotonic() + ttl, value)
+            self._values.move_to_end(cache_key)
+            while len(self._values) > self._maxsize:
+                self._values.popitem(last=False)
             return value
         finally:
-            self.inflight.pop(key,None)
+            self._inflight.pop(cache_key, None)
 
-    def invalidate(self, pid: int):
-        for key in list(self.values):
-            if key[0]==pid: self.values.pop(key,None)
+    def invalidate(self, project_id: int) -> None:
+        for key in list(self._values):
+            if key[0] == project_id:
+                self._values.pop(key, None)
+
 
 def public_key(header: str, query: str | None, dsn: str | None) -> str | None:
-    if header.lower().startswith('sentry '):
-        for part in header[7:].split(','):
-            name, _, value = part.strip().partition('=')
-            if name=='sentry_key' and value: return value.strip()
-    if query: return query
+    if header.lower().startswith("sentry "):
+        for part in header[7:].split(","):
+            name, _, value = part.strip().partition("=")
+            if name == "sentry_key" and value:
+                return value.strip()
+    if query:
+        return query
     if dsn:
-        try: return urlsplit(dsn).username
-        except ValueError: return None
+        try:
+            return urlsplit(dsn).username
+        except ValueError:
+            return None
     return None

@@ -1,51 +1,355 @@
 """Настоящие PostgreSQL/Valkey; Docker обязателен. Проверяет receipt и HTTP API."""
+
 import os
 from uuid import uuid4
-import pytest
+
 import httpx
 import orjson
-from testcontainers.postgres import PostgresContainer
-from testcontainers.redis import RedisContainer
+import pytest
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import func, select
+from testcontainers.postgres import PostgresContainer
+from testcontainers.redis import RedisContainer
+
+from errata.core.db import Database
 from errata.core.settings import Settings
+from errata.domains.events.models import Event, EventReceipt
+from errata.domains.identity.service import IdentityService
+from errata.domains.ingest.buffer import EventBuffer
+from errata.domains.pipeline.service import IngestPipelineService
 from errata.runners.api import create_app
-from errata.domains.identity.service import create_user
-from errata.core.db import one
-pytestmark=pytest.mark.integration
 
-@pytest.fixture(scope='module')
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(scope="module")
 def services():
-    with PostgresContainer('postgres:17-alpine',driver='asyncpg') as pg, RedisContainer('valkey/valkey:8-alpine') as redis:
-        db=pg.get_connection_url(); url=f'redis://{redis.get_container_host_ip()}:{redis.get_exposed_port(6379)}/0'
-        previous=os.environ.get('DATABASE_URL'); os.environ['DATABASE_URL']=db
-        command.upgrade(Config('alembic.ini'),'head')
-        try: yield db,url
+    with (
+        PostgresContainer("postgres:17-alpine", driver="asyncpg") as pg,
+        RedisContainer("valkey/valkey:8-alpine") as redis,
+    ):
+        db = pg.get_connection_url()
+        url = f"redis://{redis.get_container_host_ip()}:{redis.get_exposed_port(6379)}/0"
+        previous = os.environ.get("DATABASE_URL")
+        os.environ["DATABASE_URL"] = db
+        command.upgrade(Config("alembic.ini"), "head")
+        try:
+            yield db, url
         finally:
-            if previous is None: os.environ.pop('DATABASE_URL',None)
-            else: os.environ['DATABASE_URL']=previous
+            if previous is None:
+                os.environ.pop("DATABASE_URL", None)
+            else:
+                os.environ["DATABASE_URL"] = previous
 
-async def test_ingest_pipeline_and_repeat(services,tmp_path):
-    db,url=services; settings=Settings(DATABASE_URL=db,VALKEY_URL=url,SERVER_ROLE='api',FILE_STORAGE_PATH=str(tmp_path),STORE_PER_ISSUE_HOURLY=1)
-    app=create_app(settings)
+
+async def test_ingest_pipeline_and_repeat(services, tmp_path):
+    db, url = services
+    settings = Settings(
+        DATABASE_URL=db,
+        VALKEY_URL=url,
+        SERVER_ROLE="api",
+        FILE_STORAGE_PATH=str(tmp_path),
+        STORE_PER_ISSUE_HOURLY=1,
+    )
+    app = create_app(settings)
     async with app.router.lifespan_context(app):
-        c=app.state.container
-        await create_user(c,'test@example.com','secure-password',True)
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
-            login=await client.post('/api/0/auth/login/',json={'email':'test@example.com','password':'secure-password'})
-            headers={'Authorization':'Bearer '+login.json()['token']}
-            org=await client.post('/api/0/organizations/',json={'name':'Test','slug':'test'},headers=headers); assert org.status_code==201,org.text
-            project=await client.post('/api/0/organizations/test/projects/',json={'name':'App','slug':'app'},headers=headers); assert project.status_code==201,project.text
-            p=project.json(); key=p['keys'][0]['public']; pid=p['id']
-            for i in range(2):
-                eid=uuid4().hex; event=orjson.dumps({'event_id':eid,'message':'failure','release':'1','tags':{'stage':'test'}})
-                envelope=orjson.dumps({'event_id':eid})+b'\n'+orjson.dumps({'type':'event','length':len(event)})+b'\n'+event
-                result=await client.post(f'/api/{pid}/envelope/?sentry_key={key}',content=envelope); assert result.status_code==200,result.text
-            batch=await c.buffer.take(500,100)
-            assert len(batch)==2
-            await c.pipeline.persist_batch(batch); await c.pipeline.persist_batch(batch); await c.buffer.ack(batch)
-            issues=await client.get('/api/0/organizations/test/issues/',headers=headers); assert issues.status_code==200,issues.text
-            assert len(issues.json())==1 and issues.json()[0]['count']=='2'
-            async with c.sessions() as session:
-                assert (await one(session,'SELECT count(*) AS n FROM events'))['n']==1
-                assert (await one(session,'SELECT count(*) AS n FROM event_receipts'))['n']==2
+        container = app.state.container
+        identity = await container.get(IdentityService)
+        await identity.create_user(
+            "test@example.com",
+            "secure-password",
+            is_superuser=True,
+        )
+        buffer = await container.get(EventBuffer)
+        pipeline = await container.get(IngestPipelineService)
+        database = await container.get(Database)
+
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            login = await client.post(
+                "/api/0/auth/login/",
+                json={"email": "test@example.com", "password": "secure-password"},
+            )
+            headers = {"Authorization": "Bearer " + login.json()["token"]}
+            org = await client.post(
+                "/api/0/organizations/",
+                json={"name": "Test", "slug": "test"},
+                headers=headers,
+            )
+            assert org.status_code == 201, org.text
+            project = await client.post(
+                "/api/0/organizations/test/projects/",
+                json={"name": "App", "slug": "app"},
+                headers=headers,
+            )
+            assert project.status_code == 201, project.text
+            created = project.json()
+            key = created["keys"][0]["public"]
+            project_id = created["id"]
+
+            for _ in range(2):
+                event_id = uuid4().hex
+                event = orjson.dumps(
+                    {
+                        "event_id": event_id,
+                        "message": "failure",
+                        "release": "1",
+                        "tags": {"stage": "test"},
+                    }
+                )
+                envelope = (
+                    orjson.dumps({"event_id": event_id})
+                    + b"\n"
+                    + orjson.dumps({"type": "event", "length": len(event)})
+                    + b"\n"
+                    + event
+                )
+                result = await client.post(
+                    f"/api/{project_id}/envelope/?sentry_key={key}",
+                    content=envelope,
+                )
+                assert result.status_code == 200, result.text
+
+            batch = await buffer.take(500, 100)
+            assert len(batch) == 2
+            await pipeline.persist_batch(batch)
+            await pipeline.persist_batch(batch)
+            await buffer.ack(batch)
+
+            issues = await client.get(
+                "/api/0/organizations/test/issues/",
+                headers=headers,
+            )
+            assert issues.status_code == 200, issues.text
+            assert len(issues.json()) == 1
+            assert issues.json()[0]["count"] == "2"
+            issue_id = issues.json()[0]["id"]
+
+            detail = await client.get(
+                f"/api/0/organizations/test/issues/{issue_id}/",
+                headers=headers,
+            )
+            assert detail.status_code == 200, detail.text
+
+            tags = await client.get(
+                f"/api/0/issues/{issue_id}/tags/",
+                headers=headers,
+            )
+            assert tags.status_code == 200, tags.text
+            assert any(item["key"] == "stage" for item in tags.json())
+
+            tag_values = await client.get(
+                f"/api/0/issues/{issue_id}/tags/stage/values/",
+                headers=headers,
+            )
+            assert tag_values.status_code == 200, tag_values.text
+            assert tag_values.json()[0]["value"] == "test"
+
+            issue_stats = await client.get(
+                f"/api/0/issues/{issue_id}/stats/",
+                headers=headers,
+            )
+            assert issue_stats.status_code == 200, issue_stats.text
+
+            issue_events = await client.get(
+                f"/api/0/organizations/test/issues/{issue_id}/events/",
+                headers=headers,
+            )
+            assert issue_events.status_code == 200, issue_events.text
+            assert len(issue_events.json()) == 1
+
+            latest = await client.get(
+                f"/api/0/organizations/test/issues/{issue_id}/events/latest/",
+                headers=headers,
+            )
+            assert latest.status_code == 200, latest.text
+            assert latest.json()["message"] == "failure"
+
+            stored_event_id = issue_events.json()[0]["eventID"]
+            project_event = await client.get(
+                f"/api/0/projects/test/app/events/{stored_event_id}/",
+                headers=headers,
+            )
+            assert project_event.status_code == 200, project_event.text
+
+            async with database.session() as session:
+                events = await session.scalar(select(func.count()).select_from(Event))
+                receipts = await session.scalar(select(func.count()).select_from(EventReceipt))
+            assert events == 1
+            assert receipts == 2
+
+
+async def test_management_endpoints(services, tmp_path):
+    db, url = services
+    settings = Settings(
+        DATABASE_URL=db,
+        VALKEY_URL=url,
+        SERVER_ROLE="api",
+        FILE_STORAGE_PATH=str(tmp_path),
+    )
+    suffix = uuid4().hex[:8]
+    email = f"manager-{suffix}@example.com"
+    org_slug = f"manage-{suffix}"
+    app = create_app(settings)
+    async with app.router.lifespan_context(app):
+        container = app.state.container
+        identity = await container.get(IdentityService)
+        await identity.create_user(email, "secure-password", is_superuser=True)
+
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            login = await client.post(
+                "/api/0/auth/login/",
+                json={"email": email, "password": "secure-password"},
+            )
+            headers = {"Authorization": "Bearer " + login.json()["token"]}
+
+            me = await client.get("/api/0/auth/me/", headers=headers)
+            assert me.status_code == 200, me.text
+            assert me.json()["email"] == email
+
+            created_token = await client.post(
+                "/api/0/auth/tokens/",
+                json={"name": "ci", "scopes": ["project:read"]},
+                headers=headers,
+            )
+            assert created_token.status_code == 201, created_token.text
+
+            tokens = await client.get("/api/0/auth/tokens/", headers=headers)
+            assert tokens.status_code == 200, tokens.text
+
+            org = await client.post(
+                "/api/0/organizations/",
+                json={"name": "Manage", "slug": org_slug},
+                headers=headers,
+            )
+            assert org.status_code == 201, org.text
+            org_id = org.json()["id"]
+
+            fetched_org = await client.get(
+                f"/api/0/organizations/{org_slug}/",
+                headers=headers,
+            )
+            assert fetched_org.status_code == 200, fetched_org.text
+
+            updated_org = await client.put(
+                f"/api/0/organizations/{org_slug}/",
+                json={"name": "Manage updated"},
+                headers=headers,
+            )
+            assert updated_org.status_code == 200, updated_org.text
+
+            project = await client.post(
+                f"/api/0/organizations/{org_slug}/projects/",
+                json={"name": "App", "slug": "app"},
+                headers=headers,
+            )
+            assert project.status_code == 201, project.text
+            project_id = project.json()["id"]
+
+            projects = await client.get(
+                f"/api/0/organizations/{org_slug}/projects/",
+                headers=headers,
+            )
+            assert projects.status_code == 200, projects.text
+            assert len(projects.json()) == 1
+
+            fetched_project = await client.get(
+                f"/api/0/projects/{org_slug}/app/",
+                headers=headers,
+            )
+            assert fetched_project.status_code == 200, fetched_project.text
+
+            keys = await client.get(
+                f"/api/0/projects/{org_slug}/app/keys/",
+                headers=headers,
+            )
+            assert keys.status_code == 200, keys.text
+            assert keys.json()[0]["public"]
+
+            new_key = await client.post(
+                f"/api/0/projects/{org_slug}/app/keys/",
+                json={"label": "ci", "is_active": True},
+                headers=headers,
+            )
+            assert new_key.status_code == 201, new_key.text
+            key_id = new_key.json()["id"]
+
+            updated_key = await client.put(
+                f"/api/0/projects/{org_slug}/app/keys/{key_id}/",
+                json={"label": "ci2", "is_active": False},
+                headers=headers,
+            )
+            assert updated_key.status_code == 200, updated_key.text
+
+            release = await client.post(
+                f"/api/0/organizations/{org_slug}/releases/",
+                json={"version": "1.0.0", "projects": ["app"]},
+                headers=headers,
+            )
+            assert release.status_code == 201, release.text
+            assert release.json()["version"] == "1.0.0"
+
+            releases = await client.get(
+                f"/api/0/organizations/{org_slug}/releases/",
+                headers=headers,
+            )
+            assert releases.status_code == 200, releases.text
+            assert len(releases.json()) == 1
+
+            release_files = await client.get(
+                f"/api/0/organizations/{org_slug}/releases/1.0.0/files/",
+                headers=headers,
+            )
+            assert release_files.status_code == 200, release_files.text
+
+            rule = await client.post(
+                f"/api/0/projects/{org_slug}/app/rules/",
+                json={
+                    "name": "webhook",
+                    "kind": "new_issue",
+                    "actions": [{"type": "webhook", "url": "http://example.com"}],
+                },
+                headers=headers,
+            )
+            assert rule.status_code == 201, rule.text
+            rule_id = rule.json()["id"]
+
+            rules = await client.get(
+                f"/api/0/projects/{org_slug}/app/rules/",
+                headers=headers,
+            )
+            assert rules.status_code == 200, rules.text
+            assert len(rules.json()) == 1
+
+            deleted_rule = await client.delete(
+                f"/api/0/projects/{org_slug}/app/rules/{rule_id}/",
+                headers=headers,
+            )
+            assert deleted_rule.status_code == 204, deleted_rule.text
+
+            org_stats = await client.get(
+                f"/api/0/organizations/{org_slug}/stats/",
+                headers=headers,
+            )
+            assert org_stats.status_code == 200, org_stats.text
+
+            project_stats = await client.get(
+                f"/api/0/projects/{org_slug}/app/stats/",
+                headers=headers,
+            )
+            assert project_stats.status_code == 200, project_stats.text
+
+            deleted_key = await client.delete(
+                f"/api/0/projects/{org_slug}/app/keys/{key_id}/",
+                headers=headers,
+            )
+            assert deleted_key.status_code == 204, deleted_key.text
+
+            assert project_id
+            assert org_id

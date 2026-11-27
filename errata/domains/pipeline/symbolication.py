@@ -1,40 +1,127 @@
-"""Символикация JS вне транзакции pipeline."""
+"""Символикация JavaScript вне транзакции pipeline."""
+
 import asyncio
 import logging
+from typing import Any, cast
+
 import orjson
 from cachetools import LRUCache
 from prometheus_client import Counter
-from errata.core.db import rows
-from errata.domains.releases.sourcemap import SourceMap
+from pydash import flatten, uniq
+
+from errata.core.db import Database
+from errata.core.settings import Settings
+from errata.domains.events.storage import FileStorage
+from errata.domains.ingest.buffer import Entry
+from errata.domains.releases.repository import ReleaseRepository
 from errata.domains.releases.service import normalize_path
-log=logging.getLogger(__name__)
-ERRORS=Counter('errata_symbolication_errors_total','Failed symbolication')
+from errata.domains.releases.sourcemap import SourceMap
+
+logger = logging.getLogger(__name__)
+ERRORS = Counter("errata_symbolication_errors_total", "Failed symbolication")
+
+
 class Symbolicator:
-    def __init__(self,c): self.c=c; self.cache=LRUCache(maxsize=c.settings.SOURCEMAP_CACHE_BYTES,getsizeof=lambda m:m.size)
-    async def symbolicate(self,entry):
-        if b'javascript' not in entry.payload and b'node' not in entry.payload: return entry.payload
+    def __init__(
+        self,
+        database: Database,
+        storage: FileStorage,
+        settings: Settings,
+    ) -> None:
+        self._database = database
+        self._storage = storage
+        self._cache: LRUCache[str, SourceMap] = LRUCache(
+            maxsize=settings.SOURCEMAP_CACHE_BYTES,
+            getsizeof=lambda value: value.size,
+        )
+
+    async def symbolicate(self, entry: Entry) -> bytes:
+        if b"javascript" not in entry.payload and b"node" not in entry.payload:
+            return entry.payload
         try:
-            data=orjson.loads(entry.payload)
-            if data.get('platform') not in ('javascript','node'): return entry.payload
-            frames=[f for e in (data.get('exception') or {}).get('values',[]) for f in (e.get('stacktrace') or {}).get('frames',[])]
-            if not frames: return entry.payload
-            release=data.get('release'); images=(data.get('debug_meta') or {}).get('images',[])
-            debug={normalize_path(i.get('code_file') or ''):i.get('debug_id') for i in images if i.get('debug_id')}
-            if not release and not debug: return entry.payload
-            async with self.c.sessions() as db:
-                files=await rows(db,'SELECT f.*,b.storage_key FROM release_files f JOIN file_blobs b ON b.organization_id=f.organization_id AND b.sha1=f.sha1 JOIN projects p ON p.organization_id=f.organization_id LEFT JOIN releases r ON r.id=f.release_id WHERE p.id=:p AND (f.debug_id=ANY(:d) OR r.version=:v) AND (f.dist=\'\' OR f.dist=:dist)',p=entry.project_id,d=list(debug.values()),v=release,dist=data.get('dist') or '')
-            changed=False
-            for f in frames:
-                path=normalize_path(f.get('abs_path') or f.get('filename') or ''); did=debug.get(path)
-                candidates=[r for r in files if (r['name'].endswith('.map') or r['headers'].get('content-type')=='application/json') and ((did and r['debug_id']==did) or normalize_path(r['name'])==path+'.map')]
-                if not candidates or not f.get('lineno'): continue
-                row=next((r for r in candidates if did and r['debug_id']==did),candidates[0]); sm=self.cache.get(row['sha1'])
-                if sm is None:
-                    sm=await asyncio.to_thread(SourceMap,await self.c.storage.get(row['storage_key']))
-                    if sm.size<=self.cache.maxsize: self.cache[row['sha1']]=sm
-                mapped=sm.lookup(int(f['lineno']),int(f.get('colno') or 1))
+            data = cast("dict[str, Any]", orjson.loads(entry.payload))
+            if data.get("platform") not in ("javascript", "node"):
+                return entry.payload
+
+            frames = list(
+                flatten(
+                    (exception.get("stacktrace") or {}).get("frames", [])
+                    for exception in (data.get("exception") or {}).get("values", [])
+                )
+            )
+            if not frames:
+                return entry.payload
+
+            release = data.get("release")
+            images = (data.get("debug_meta") or {}).get("images", [])
+            debug = {
+                normalize_path(image.get("code_file") or ""): image.get("debug_id")
+                for image in images
+                if image.get("debug_id")
+            }
+            if not release and not debug:
+                return entry.payload
+
+            async with self._database.session() as session:
+                files = await ReleaseRepository(session).symbolication_files(
+                    entry.project_id,
+                    uniq(value for value in debug.values() if value),
+                    release,
+                    data.get("dist") or "",
+                )
+
+            changed = False
+            for frame in frames:
+                path = normalize_path(frame.get("abs_path") or frame.get("filename") or "")
+                debug_id = debug.get(path)
+                candidates = [
+                    row
+                    for row in files
+                    if (
+                        row[0].name.endswith(".map")
+                        or row[0].headers.get("content-type") == "application/json"
+                    )
+                    and (
+                        (debug_id and row[0].debug_id == debug_id)
+                        or normalize_path(row[0].name) == path + ".map"
+                    )
+                ]
+                if not candidates or not frame.get("lineno"):
+                    continue
+
+                row = next(
+                    (
+                        candidate
+                        for candidate in candidates
+                        if debug_id and candidate[0].debug_id == debug_id
+                    ),
+                    candidates[0],
+                )
+                source_map = self._cache.get(row[0].sha1)
+                if source_map is None:
+                    source_map = await asyncio.to_thread(
+                        SourceMap,
+                        await self._storage.get(row[1]),
+                    )
+                    if source_map.size <= self._cache.maxsize:
+                        self._cache[row[0].sha1] = source_map
+
+                mapped = source_map.lookup(
+                    int(frame["lineno"]),
+                    int(frame.get("colno") or 1),
+                )
                 if mapped:
-                    f['data']=(f.get('data') or {})|{'original':{k:f.get(k) for k in ('filename','lineno','colno','function')}}; f.update(mapped); changed=True
+                    frame["data"] = (frame.get("data") or {}) | {
+                        "original": {
+                            key: frame.get(key)
+                            for key in ("filename", "lineno", "colno", "function")
+                        }
+                    }
+                    frame.update(mapped)
+                    changed = True
+
             return orjson.dumps(data) if changed else entry.payload
         except Exception:
-            ERRORS.inc(); log.exception('symbolication_failed'); return entry.payload
+            ERRORS.inc()
+            logger.exception("symbolication_failed")
+            return entry.payload

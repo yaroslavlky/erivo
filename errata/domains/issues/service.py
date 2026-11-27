@@ -1,60 +1,262 @@
-"""Keyset выборка issues, права и DTO."""
-from datetime import datetime,UTC,timedelta
-from collections import defaultdict
-from sqlalchemy import select,table,column,tuple_
-from errata.core.db import rows,one,execute
-from errata.domains.identity.service import org_access
-from errata.domains.issues.search import I,parse,compile_terms
-from errata.api.pagination import decode,encode
-from errata.api.errors import not_found,DomainError
+"""Операции issues, поиска, тегов и статистики."""
 
-async def issue_access(db,user,issue_id,org=None,write=False):
-    row=await one(db,'SELECT i.*,p.slug AS project_slug,p.name AS project_name,p.organization_id FROM issues i JOIN projects p ON p.id=i.project_id WHERE i.id=:i',i=issue_id)
-    if not row: raise not_found()
-    o=await org_access(db,user,org if org else row['organization_id'],write=write)
-    if o['id']!=row['organization_id']: raise not_found()
-    return row
+from dataclasses import dataclass
 
-def issue_out(row,stats=None):
-    return {'id':str(row['id']),'shortId':f"{row['project_slug'].upper()}-{row['short_id']}",'title':row['title'],'culprit':row['culprit'],'level':row['level'],'platform':row['platform'],'type':row['type'],'metadata':row['metadata'],'status':row['status'],'firstSeen':row['first_seen'],'lastSeen':row['last_seen'],'count':str(row['times_seen']),'userCount':row['user_count'],'firstRelease':row.get('first_release'),'lastRelease':row.get('last_release'),'assignedTo':{'id':str(row['assigned_to_user_id']),'type':'user'} if row['assigned_to_user_id'] else None,'project':{'id':str(row['project_id']),'slug':row['project_slug'],'name':row['project_name']},'stats':{'24h':stats or []}}
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
-async def list_issues(db,user,org,query,project,environment,period,sort,limit,cursor):
-    o=await org_access(db,user,org)
-    p=table('projects',*[column(n) for n in ('id','slug','name','organization_id')]); cols=I.c
-    sort_col={'date':cols.last_seen,'new':cols.first_seen,'freq':cols.times_seen,'user':cols.user_count}.get(sort,cols.last_seen)
-    query_terms=list(parse(query)); from errata.domains.issues.search import Term
-    # Несколько environment объединяются через OR, а не AND.
-    from sqlalchemy import or_, cast, String, literal_column
-    q=select(literal_column('issues.*'),p.c.slug.label('project_slug'),p.c.name.label('project_name')).select_from(I.join(p,cols.project_id==p.c.id)).where(p.c.organization_id==o['id'],compile_terms(tuple(query_terms),user['id']))
-    if project and '-1' not in project: q=q.where(or_(cast(p.c.id,String).in_(project),p.c.slug.in_(project)))
-    if environment: q=q.where(or_(*(compile_terms((Term('environment',v),),user['id']) for v in environment)))
-    if period:
+from errata.api.errors import DomainError, not_found
+from errata.api.pagination import encode
+from errata.core.db import Database
+from errata.domains.identity.entities import AuthenticatedUser
+from errata.domains.issues.access import IssueAccess
+from errata.domains.issues.models import IssueStatBucket
+from errata.domains.issues.repository import IssueRepository, IssueWithProject
+from errata.domains.issues.schemas import (
+    IssueOut,
+    IssueUpdate,
+    TagSummaryOut,
+    TagValueOut,
+)
+from errata.domains.organizations.access import OrganizationAccess
+
+
+@dataclass(frozen=True, slots=True)
+class IssuePage:
+    items: list[IssueOut]
+    previous: str | None
+    next: str | None
+    has_previous: bool
+    has_next: bool
+
+
+class IssueService:
+    def __init__(self, database: Database, redis: Redis) -> None:
+        self._database = database
+        self._redis = redis
+
+    async def list_issues(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        *,
+        query: str,
+        projects: list[str] | None,
+        environments: list[str] | None,
+        period: str | None,
+        sort: str,
+        limit: int,
+        cursor: str | None,
+    ) -> IssuePage:
+        async with self._database.session() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            result = await IssueRepository(session).search(
+                user.id,
+                organization.organization.id,
+                query=query,
+                projects=projects,
+                environments=environments,
+                period=period,
+                sort=sort,
+                limit=limit,
+                cursor=cursor,
+            )
+
+        items = [
+            IssueOut.from_issue(item, result.stats.get(item.issue.id)) for item in result.items
+        ]
+        sort_name = {
+            "date": "last_seen",
+            "new": "first_seen",
+            "freq": "times_seen",
+            "user": "user_count",
+        }.get(sort, "last_seen")
+        previous = None
+        next_cursor = None
+        if result.items:
+            first = result.items[0].issue
+            last = result.items[-1].issue
+            previous = encode(getattr(first, sort_name), first.id, True)
+            next_cursor = encode(getattr(last, sort_name), last.id)
+        return IssuePage(
+            items=items,
+            previous=previous,
+            next=next_cursor,
+            has_previous=result.has_extra if result.reverse else bool(cursor),
+            has_next=bool(cursor) if result.reverse else result.has_extra,
+        )
+
+    async def get(
+        self,
+        user: AuthenticatedUser,
+        issue_id: int,
+        organization_ref: str | None = None,
+    ) -> IssueOut:
+        async with self._database.session() as session:
+            issue = await IssueAccess(session).require(user, issue_id, organization_ref)
+        return IssueOut.from_issue(issue)
+
+    async def update(
+        self,
+        user: AuthenticatedUser,
+        issue_id: int,
+        body: IssueUpdate,
+        organization_ref: str | None = None,
+    ) -> IssueOut:
+        async with self._database.transaction() as session:
+            issue = await self._update_in_session(
+                session,
+                user,
+                issue_id,
+                body,
+                organization_ref,
+            )
+            return IssueOut.from_issue(issue)
+
+    async def bulk_update(
+        self,
+        user: AuthenticatedUser,
+        issue_ids: list[int],
+        body: IssueUpdate,
+        organization_ref: str | None = None,
+    ) -> list[IssueOut]:
+        async with self._database.transaction() as session:
+            issues = [
+                await self._update_in_session(
+                    session,
+                    user,
+                    issue_id,
+                    body,
+                    organization_ref,
+                )
+                for issue_id in sorted(set(issue_ids))
+            ]
+            return [IssueOut.from_issue(issue) for issue in issues]
+
+    async def delete(
+        self,
+        user: AuthenticatedUser,
+        issue_id: int,
+        organization_ref: str | None = None,
+    ) -> None:
+        async with self._database.transaction() as session:
+            await IssueAccess(session).require(user, issue_id, organization_ref)
+            await IssueRepository(session).delete_many([issue_id])
+
+    async def bulk_delete(
+        self,
+        user: AuthenticatedUser,
+        issue_ids: list[int],
+        organization_ref: str | None = None,
+    ) -> None:
+        async with self._database.transaction() as session:
+            access = IssueAccess(session)
+            for issue_id in sorted(set(issue_ids)):
+                await access.require(user, issue_id, organization_ref)
+            await IssueRepository(session).delete_many(issue_ids)
+
+    async def tags(
+        self,
+        user: AuthenticatedUser,
+        issue_id: int,
+        organization_ref: str | None = None,
+    ) -> list[TagSummaryOut]:
+        async with self._database.session() as session:
+            await IssueAccess(session).require(user, issue_id, organization_ref)
+            rows = await IssueRepository(session).tag_summary(issue_id)
+        return [
+            TagSummaryOut(key=key, uniqueValues=unique, totalValues=total)
+            for key, unique, total in rows
+        ]
+
+    async def tag_values(
+        self,
+        user: AuthenticatedUser,
+        issue_id: int,
+        key: str,
+    ) -> list[TagValueOut]:
+        async with self._database.session() as session:
+            await IssueAccess(session).require(user, issue_id)
+            rows = await IssueRepository(session).tag_values(issue_id, key)
+        return [
+            TagValueOut(
+                value=row.value,
+                timesSeen=row.count,
+                firstSeen=row.first_seen,
+                lastSeen=row.last_seen,
+            )
+            for row in rows
+        ]
+
+    async def stats(self, user: AuthenticatedUser, issue_id: int) -> list[list[int]]:
+        async with self._database.session() as session:
+            await IssueAccess(session).require(user, issue_id)
+            rows = await IssueRepository(session).stats(issue_id)
+        return [_stat(row) for row in rows]
+
+    async def refresh_user_counts(self) -> None:
+        identifiers = await self._redis.spop("users:dirty", 1000)
+        if not identifiers:
+            return
         try:
-            n=int(period[:-1]); unit=period[-1]; seconds=n*{'h':3600,'d':86400,'m':60,'w':604800}[unit]
-            if not 0<seconds<=366*86400: raise ValueError()
-        except (ValueError,KeyError): raise DomainError(400,'invalid_period','Invalid statsPeriod') from None
-        q=q.where(cols.last_seen>=datetime.now(UTC)-timedelta(seconds=seconds))
-    reverse=False
-    if cursor:
-        value,identifier,reverse=decode(cursor,datetime if sort_col.name in ('first_seen','last_seen') else int)
-        pair=tuple_(sort_col,cols.id); marker=tuple_(value,identifier)
-        q=q.where(pair>marker if reverse else pair<marker)
-    q=q.order_by(sort_col.asc() if reverse else sort_col.desc(),cols.id.asc() if reverse else cols.id.desc()).limit(limit+1)
-    result=[dict(r) for r in (await db.execute(q)).mappings()]; extra=len(result)>limit; result=result[:limit]
-    if reverse: result.reverse()
-    stats=defaultdict(list)
-    if result:
-        for r in await rows(db,"SELECT issue_id,bucket,count FROM issue_stat_buckets WHERE issue_id=ANY(:ids) AND bucket>=now()-interval '24 hours' ORDER BY bucket",ids=[r['id'] for r in result]): stats[r['issue_id']].append([int(r['bucket'].timestamp()),r['count']])
-    prev=encode(result[0][sort_col.name],result[0]['id'],True) if result else None
-    nxt=encode(result[-1][sort_col.name],result[-1]['id']) if result else None
-    return [issue_out(r,stats[r['id']]) for r in result],prev,nxt,extra if reverse else bool(cursor),bool(cursor) if reverse else extra
+            async with self._database.transaction() as session:
+                repository = IssueRepository(session)
+                for identifier in identifiers:
+                    issue_id = int(identifier)
+                    count = int(await self._redis.pfcount(f"users:{issue_id}"))
+                    await repository.set_user_count(issue_id, count)
+        except Exception:
+            await self._redis.sadd("users:dirty", *identifiers)
+            raise
 
-async def update_issue(db,user,issue_id,body,org=None):
-    issue=await issue_access(db,user,issue_id,org)
-    if body.assignedTo is not None and body.assignedTo!='':
-        try: uid=int(body.assignedTo.removeprefix('user:'))
-        except ValueError: raise DomainError(400,'invalid_assignee','Invalid assignee') from None
-        if not await one(db,'SELECT 1 FROM memberships WHERE organization_id=:o AND user_id=:u',o=issue['organization_id'],u=uid): raise not_found()
-    else: uid=None
-    await execute(db,'UPDATE issues SET status=COALESCE(:s,status),assigned_to_user_id=CASE WHEN :a THEN :u ELSE assigned_to_user_id END WHERE id=:i',s=body.status,a='assignedTo' in body.model_fields_set,u=uid,i=issue_id)
-    return issue_out(await issue_access(db,user,issue_id,org))
+    async def _update_in_session(
+        self,
+        session: AsyncSession,
+        user: AuthenticatedUser,
+        issue_id: int,
+        body: IssueUpdate,
+        organization_ref: str | None,
+    ) -> IssueWithProject:
+        issue = await IssueAccess(session).require(
+            user,
+            issue_id,
+            organization_ref,
+            write=True,
+        )
+        set_assignee = "assigned_to" in body.model_fields_set
+        assignee_id = await self._assignee_id(session, issue, body.assigned_to)
+        await IssueRepository(session).update(
+            issue_id,
+            status=body.status,
+            assignee_id=assignee_id,
+            set_assignee=set_assignee,
+        )
+        await session.refresh(issue.issue)
+        return issue
+
+    async def _assignee_id(
+        self,
+        session: AsyncSession,
+        issue: IssueWithProject,
+        value: str | None,
+    ) -> int | None:
+        if value is None or value == "":
+            return None
+        user_id = _parse_assignee(value)
+        if not await IssueRepository(session).member_exists(
+            issue.organization_id,
+            user_id,
+        ):
+            raise not_found()
+        return user_id
+
+
+def _stat(row: IssueStatBucket) -> list[int]:
+    return [int(row.bucket.timestamp()), row.count]
+
+
+def _parse_assignee(value: str) -> int:
+    try:
+        return int(value.removeprefix("user:"))
+    except ValueError:
+        raise DomainError(400, "invalid_assignee", "Invalid assignee") from None

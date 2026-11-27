@@ -1,18 +1,43 @@
-"""Статистика проекта и организации."""
-from fastapi import APIRouter,Request
-from errata.api.dependencies import CurrentUser,container
-from errata.domains.identity.service import org_access,require_scope
-from errata.domains.projects.service import project_access
-from errata.core.db import rows
-router=APIRouter(tags=['statistics'])
-@router.get('/organizations/{org}/stats/')
-@router.get('/organizations/{org}/stats_v2/')
-async def org_stats(org:str,request:Request,user:CurrentUser)->list[dict]:
-    require_scope(user,'org:read','event:read','event:admin')
-    async with container(request).sessions() as db:
-        o=await org_access(db,user,org); return await rows(db,'SELECT bucket,category,outcome,reason,sum(count) AS count FROM outcomes JOIN projects ON projects.id=outcomes.project_id WHERE organization_id=:o GROUP BY bucket,category,outcome,reason ORDER BY bucket',o=o['id'])
-@router.get('/projects/{org}/{project}/stats/')
-async def project_stats(org:str,project:str,request:Request,user:CurrentUser)->list[dict]:
-    require_scope(user,'project:read','event:read','event:admin')
-    async with container(request).sessions() as db:
-        p=await project_access(db,user,org,project); return await rows(db,'SELECT bucket,category,outcome,reason,count FROM outcomes WHERE project_id=:p ORDER BY bucket',p=p['id'])
+"""HTTP-маршруты статистики проектов и организаций."""
+
+from dishka.integrations.fastapi import DishkaRoute, FromDishka
+from fastapi import APIRouter
+
+from errata.domains.identity.entities import AuthenticatedUser
+from errata.domains.outcomes.schemas import OutcomeOut
+from errata.domains.outcomes.service import OutcomeService
+
+router = APIRouter(route_class=DishkaRoute, tags=["statistics"])
+
+
+@router.get("/organizations/{org}/stats/", response_model=list[OutcomeOut])
+@router.get("/organizations/{org}/stats_v2/", response_model=list[OutcomeOut])
+async def organization_stats(
+    org: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[OutcomeService],
+) -> list[OutcomeOut]:
+    user.require_scope("org:read", "event:read", "event:admin")
+    rows = await service.organization_stats(user, org)
+    return [
+        OutcomeOut(
+            bucket=bucket,
+            category=category,
+            outcome=outcome,
+            reason=reason,
+            count=count,
+        )
+        for bucket, category, outcome, reason, count in rows
+    ]
+
+
+@router.get("/projects/{org}/{project}/stats/", response_model=list[OutcomeOut])
+async def project_stats(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[OutcomeService],
+) -> list[OutcomeOut]:
+    user.require_scope("project:read", "event:read", "event:admin")
+    rows = await service.project_stats(user, org, project)
+    return [OutcomeOut.model_validate(row) for row in rows]

@@ -1,64 +1,301 @@
-"""Outbox, журнал доставок и частотные правила."""
-import asyncio
-import time
+"""Алерты, outbox, доставки и частотные правила."""
+
 import logging
-import orjson
-from errata.core.db import rows,one,execute
+from datetime import UTC, datetime
+from typing import Any, cast
+
+import httpx
+from pydash import get as get_setting
+from redis.asyncio import Redis
+
+from errata.api.errors import DomainError, not_found
+from errata.core.db import Database
+from errata.core.settings import Settings
 from errata.domains.alerts.channels import channel
-log=logging.getLogger(__name__)
+from errata.domains.alerts.models import AlertRule
+from errata.domains.alerts.repository import AlertRepository, OutboxEvent
+from errata.domains.alerts.schemas import RuleIn
+from errata.domains.identity.entities import AuthenticatedUser
+from errata.domains.projects.access import ProjectAccess
 
-async def matches(db,rule,event):
-    filters=rule['filters']
-    if filters.get('level') and filters['level']!=event.get('level'): return False
-    tags=dict(filters.get('tags',{}))
-    if filters.get('environment'): tags['environment']=filters['environment']
-    for k,v in tags.items():
-        if not await one(db,'SELECT 1 FROM issue_tag_values WHERE issue_id=:i AND key=:k AND value=:v',i=event['issue_id'],k=k,v=v): return False
-    return True
+logger = logging.getLogger(__name__)
 
-async def dispatch_outbox(c,task):
-    async with c.sessions.begin() as db:
-        events=await rows(db,'SELECT n.*,i.title,i.level,i.status FROM notification_outbox n LEFT JOIN issues i ON i.id=n.issue_id WHERE n.processed_at IS NULL ORDER BY n.id LIMIT 100 FOR UPDATE OF n SKIP LOCKED')
-        for event in events:
-            rules=await rows(db,'SELECT * FROM alert_rules WHERE project_id=:p AND kind=:k AND is_active',p=event['project_id'],k=event['kind'])
-            for rule in rules:
-                if event['status']=='ignored' or not await matches(db,rule,event): continue
-                key=f"alert:cooldown:{rule['id']}:{event['issue_id'] or 0}"
-                if not await c.redis.set(key,'1',nx=True,ex=rule['cooldown']): continue
-                payload={k:event[k] for k in ('id','project_id','issue_id','kind','title','level')}
-                for index,_ in enumerate(rule['actions']):
-                    await execute(db,'INSERT INTO alert_deliveries(rule_id,outbox_id,action_index,payload) VALUES(:r,:o,:i,CAST(:p AS jsonb)) ON CONFLICT DO NOTHING',r=rule['id'],o=event['id'],i=index,p=orjson.dumps(payload).decode())
-            await execute(db,'UPDATE notification_outbox SET processed_at=now() WHERE id=:i',i=event['id'])
-    # Pending records are durable even if defer fails. Queue lock deduplicates concurrent dispatchers.
-    async with c.sessions() as db: pending=await rows(db,"SELECT id FROM alert_deliveries WHERE status='pending' ORDER BY id LIMIT 100")
-    for row in pending:
-        try: await task.configure(queueing_lock=f"delivery:{row['id']}").defer_async(delivery_id=row['id'])
+
+class AlertService:
+    def __init__(
+        self,
+        database: Database,
+        redis: Redis,
+        settings: Settings,
+        http_client: httpx.AsyncClient,
+    ) -> None:
+        self._database = database
+        self._redis = redis
+        self._settings = settings
+        self._http = http_client
+
+    async def list_rules(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+    ) -> list[AlertRule]:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            return await AlertRepository(session).list_rules(project.id)
+
+    async def create_rule(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        body: RuleIn,
+    ) -> AlertRule:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            return await AlertRepository(session).create_rule(
+                project.id,
+                rule_values(body),
+            )
+
+    async def get_rule(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        rule_id: int,
+    ) -> AlertRule:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rule = await AlertRepository(session).get_rule(project.id, rule_id)
+            if rule is None:
+                raise not_found()
+            return rule
+
+    async def update_rule(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        rule_id: int,
+        body: RuleIn,
+    ) -> AlertRule:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            rule = await AlertRepository(session).update_rule(
+                project.id,
+                rule_id,
+                rule_values(body),
+            )
+            if rule is None:
+                raise not_found()
+            return rule
+
+    async def delete_rule(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        rule_id: int,
+    ) -> None:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            await AlertRepository(session).delete_rule(project.id, rule_id)
+
+    async def test_rule(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        rule_id: int,
+    ) -> None:
+        rule = await self.get_rule(user, organization_ref, project_ref, rule_id)
+        for action in rule.actions:
+            try:
+                await channel(self._settings, action, self._http).send(
+                    {"kind": "test", "project_id": rule.project_id, "title": rule.name}
+                )
+            except Exception as exc:
+                raise DomainError(
+                    502,
+                    "delivery_failed",
+                    type(exc).__name__,
+                ) from exc
+
+    async def dispatch_outbox(self, task: Any) -> None:
+        async with self._database.transaction() as session:
+            repository = AlertRepository(session)
+            events = await repository.pending_outbox()
+            for event in events:
+                await self._dispatch_event(repository, event)
+                await repository.mark_outbox_processed(event.id)
+
+        async with self._database.session() as session:
+            pending = await AlertRepository(session).pending_delivery_ids()
+        for delivery_id in pending:
+            try:
+                await task.configure(queueing_lock=f"delivery:{delivery_id}").defer_async(
+                    delivery_id=delivery_id
+                )
+            except Exception as exc:
+                if type(exc).__name__ != "AlreadyEnqueued":
+                    raise
+
+    async def _dispatch_event(
+        self,
+        repository: AlertRepository,
+        event: OutboxEvent,
+    ) -> None:
+        rules = await repository.rules_for(event.project_id, event.kind)
+        for rule in rules:
+            if event.status == "ignored":
+                continue
+            if not await self._matches(repository, rule, event):
+                continue
+            cooldown_key = f"alert:cooldown:{rule.id}:{event.issue_id or 0}"
+            if not await self._redis.set(
+                cooldown_key,
+                "1",
+                nx=True,
+                ex=rule.cooldown,
+            ):
+                continue
+            payload = {
+                "id": event.id,
+                "project_id": event.project_id,
+                "issue_id": event.issue_id,
+                "kind": event.kind,
+                "title": event.title,
+                "level": event.level,
+            }
+            for index, _action in enumerate(rule.actions):
+                await repository.insert_delivery(rule.id, event.id, index, payload)
+
+    async def _matches(
+        self,
+        repository: AlertRepository,
+        rule: AlertRule,
+        event: OutboxEvent,
+    ) -> bool:
+        filters = rule.filters
+        if filters.get("level") and filters["level"] != event.level:
+            return False
+        tags = dict(filters.get("tags", {}))
+        if filters.get("environment"):
+            tags["environment"] = filters["environment"]
+        if event.issue_id is None:
+            return not tags
+        for key, value in tags.items():
+            if not await repository.has_tag(event.issue_id, key, value):
+                return False
+        return True
+
+    async def deliver(self, delivery_id: int) -> None:
+        async with self._database.transaction() as session:
+            repository = AlertRepository(session)
+            record = await repository.lock_delivery(delivery_id)
+            if record is None:
+                return
+            await repository.increment_attempts(delivery_id)
+
+        try:
+            action = record.actions[record.action_index]
+            await channel(self._settings, action, self._http).send(record.payload)
         except Exception as exc:
-            if type(exc).__name__!='AlreadyEnqueued': raise
+            async with self._database.transaction() as session:
+                await AlertRepository(session).mark_failed(
+                    delivery_id,
+                    type(exc).__name__,
+                )
+            raise
 
-async def deliver(c,delivery_id):
-    async with c.sessions.begin() as db:
-        record=await one(db,"SELECT d.*,r.actions FROM alert_deliveries d JOIN alert_rules r ON r.id=d.rule_id WHERE d.id=:i AND d.status='pending' FOR UPDATE OF d",i=delivery_id)
-        if not record: return
-        await execute(db,'UPDATE alert_deliveries SET attempts=attempts+1 WHERE id=:i',i=delivery_id)
-    try:
-        await channel(c.settings,record['actions'][record['action_index']]).send(record['payload'])
-    except Exception as exc:
-        async with c.sessions.begin() as db:
-            await execute(db,"UPDATE alert_deliveries SET error=:e,status=CASE WHEN attempts>=5 THEN 'failed' ELSE 'pending' END WHERE id=:i",e=type(exc).__name__,i=delivery_id)
-        raise
-    async with c.sessions.begin() as db: await execute(db,"UPDATE alert_deliveries SET status='sent',error=NULL WHERE id=:i",i=delivery_id)
+        async with self._database.transaction() as session:
+            await AlertRepository(session).mark_sent(delivery_id)
 
-async def check_frequency(c):
-    async with c.sessions() as db: rules=await rows(db,"SELECT * FROM alert_rules WHERE kind='event_frequency' AND is_active")
-    now=int(time.time()//60)
-    for rule in rules:
-        pid=rule['project_id']; project_wide=rule['filters'].get('scope')=='project'
-        ids=[None] if project_wide else [int(x) for x in await c.redis.smembers(f'freq:active:{pid}')]
-        for issue_id in ids:
-            prefix=f'freq:project:{pid}' if project_wide else f'freq:issue:{issue_id}'
-            keys=[f'{prefix}:{m}' for m in range(now-rule['window_minutes']+1,now+1)]
-            if sum(int(x or 0) for x in await c.redis.mget(keys))<rule['threshold']: continue
-            if not await c.redis.set(f"freq:trigger:{rule['id']}:{issue_id or 0}",'1',nx=True,ex=max(60,rule['cooldown'])): continue
-            async with c.sessions.begin() as db:
-                await execute(db,"INSERT INTO notification_outbox(project_id,issue_id,kind) SELECT :p,:i,'event_frequency' WHERE :i IS NULL OR EXISTS(SELECT 1 FROM issues WHERE id=:i AND status!='ignored')",p=pid,i=issue_id)
+    async def check_frequency(self) -> None:
+        async with self._database.session() as session:
+            rules = await AlertRepository(session).frequency_rules()
+
+        minute = int(datetime.now(UTC).timestamp() // 60)
+        for rule in rules:
+            project_wide = get_setting(rule.filters, "scope") == "project"
+            if project_wide:
+                issue_ids: list[int | None] = [None]
+            else:
+                active = cast(
+                    "set[bytes]",
+                    await self._redis.smembers(f"freq:active:{rule.project_id}"),
+                )
+                issue_ids = [int(value) for value in active]
+
+            for issue_id in issue_ids:
+                prefix = (
+                    f"freq:project:{rule.project_id}" if project_wide else f"freq:issue:{issue_id}"
+                )
+                keys = [
+                    f"{prefix}:{minute_offset}"
+                    for minute_offset in range(
+                        minute - rule.window_minutes + 1,
+                        minute + 1,
+                    )
+                ]
+                values = cast("list[bytes | None]", await self._redis.mget(keys))
+                if sum(int(value or 0) for value in values) < rule.threshold:
+                    continue
+
+                trigger_key = f"freq:trigger:{rule.id}:{issue_id or 0}"
+                if not await self._redis.set(
+                    trigger_key,
+                    "1",
+                    nx=True,
+                    ex=max(60, rule.cooldown),
+                ):
+                    continue
+
+                async with self._database.transaction() as session:
+                    repository = AlertRepository(session)
+                    if await repository.issue_not_ignored(issue_id):
+                        await repository.enqueue_outbox(
+                            rule.project_id,
+                            issue_id,
+                            "event_frequency",
+                        )
+
+
+def rule_values(body: RuleIn) -> dict[str, Any]:
+    return {
+        "name": body.name,
+        "kind": body.kind,
+        "filters": body.filters,
+        "actions": [
+            action.model_dump(mode="json", exclude_none=True, by_alias=True)
+            for action in body.actions
+        ],
+        "cooldown": body.cooldown,
+        "threshold": body.threshold,
+        "window_minutes": body.window_minutes,
+        "is_active": body.is_active,
+    }

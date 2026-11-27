@@ -1,33 +1,119 @@
-"""Пакетная запись локальных outcomes; worker забирает атомарно."""
-import asyncio
-from collections import Counter
-from datetime import datetime, UTC
-import orjson
-from errata.core.db import execute
+"""Пакетная запись outcomes и чтение статистики."""
 
-class Outcomes:
-    def __init__(self, redis): self.redis=redis; self.counts=Counter()
-    def add(self,pid,category,outcome,reason,count=1):
-        hour=datetime.now(UTC).replace(minute=0,second=0,microsecond=0).isoformat()
-        self.counts[(pid,hour,category,outcome,reason)]+=count
-    async def flush(self):
-        batch=self.counts; self.counts=Counter()
-        if not batch: return
+import asyncio
+import logging
+from collections import Counter
+from datetime import UTC, datetime
+from typing import cast
+
+import orjson
+from redis.asyncio import Redis
+
+from errata.core.db import Database
+from errata.domains.identity.entities import AuthenticatedUser
+from errata.domains.organizations.access import OrganizationAccess
+from errata.domains.outcomes.models import Outcome
+from errata.domains.outcomes.repository import OutcomeRepository
+from errata.domains.projects.access import ProjectAccess
+
+logger = logging.getLogger(__name__)
+
+OutcomeKey = tuple[int, str, str, str, str]
+
+
+class OutcomeService:
+    def __init__(self, database: Database, redis: Redis) -> None:
+        self._database = database
+        self._redis = redis
+        self._counts: Counter[OutcomeKey] = Counter()
+
+    def add(
+        self,
+        project_id: int,
+        category: str,
+        outcome: str,
+        reason: str,
+        count: int = 1,
+    ) -> None:
+        hour = datetime.now(UTC).replace(minute=0, second=0, microsecond=0).isoformat()
+        self._counts[(project_id, hour, category, outcome, reason)] += count
+
+    async def flush(self) -> None:
+        batch = self._counts
+        self._counts = Counter()
+        if not batch:
+            return
         try:
-            async with self.redis.pipeline(transaction=True) as pipe:
-                for key,count in batch.items(): pipe.hincrby('outcomes:pending',orjson.dumps(key),count)
+            async with self._redis.pipeline(transaction=True) as pipe:
+                for key, count in batch.items():
+                    pipe.hincrby("outcomes:pending", orjson.dumps(key), count)
                 await pipe.execute()
         except Exception:
-            self.counts.update(batch); raise
-    async def drain(self,sessions):
-        # RENAMENX позволяет повторить перенос после отказа DB.
-        key='outcomes:processing'
-        if not await self.redis.exists(key) and await self.redis.exists('outcomes:pending'):
-            await self.redis.renamenx('outcomes:pending',key)
-        batch=await self.redis.hgetall(key)
-        if not batch: return
-        async with sessions.begin() as db:
-            for raw,count in batch.items():
-                pid,hour,category,outcome,reason=orjson.loads(raw)
-                await execute(db,'INSERT INTO outcomes VALUES (:p,:b,:c,:o,:r,:n) ON CONFLICT(project_id,bucket,category,outcome,reason) DO UPDATE SET count=outcomes.count+excluded.count',p=pid,b=datetime.fromisoformat(hour),c=category,o=outcome,r=reason,n=int(count))
-        await self.redis.delete(key)
+            self._counts.update(batch)
+            raise
+
+    async def flush_loop(self, stop: asyncio.Event) -> None:
+        while not stop.is_set():
+            try:
+                await self.flush()
+            except Exception:
+                logger.exception("outcomes_flush_failed")
+            try:
+                async with asyncio.timeout(3):
+                    await stop.wait()
+            except TimeoutError:
+                pass
+
+    async def drain(self) -> None:
+        processing = "outcomes:processing"
+        if not await self._redis.exists(processing) and await self._redis.exists(
+            "outcomes:pending"
+        ):
+            await self._redis.renamenx("outcomes:pending", processing)
+
+        batch = cast("dict[bytes, bytes]", await self._redis.hgetall(processing))
+        if not batch:
+            return
+
+        rows: list[dict[str, object]] = []
+        for raw, count in batch.items():
+            project_id, hour, category, outcome, reason = cast("OutcomeKey", orjson.loads(raw))
+            rows.append(
+                {
+                    "project_id": project_id,
+                    "bucket": datetime.fromisoformat(hour),
+                    "category": category,
+                    "outcome": outcome,
+                    "reason": reason,
+                    "count": int(count),
+                }
+            )
+
+        async with self._database.transaction() as session:
+            await OutcomeRepository(session).upsert_many(rows)
+        await self._redis.delete(processing)
+
+    async def organization_stats(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+    ) -> list[tuple[datetime, str, str, str, int]]:
+        async with self._database.session() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            return await OutcomeRepository(session).list_for_organization(
+                organization.organization.id
+            )
+
+    async def project_stats(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+    ) -> list[Outcome]:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            return await OutcomeRepository(session).list_for_project(project.id)

@@ -1,20 +1,241 @@
-"""Доступ к проектам и загрузчик key-cache."""
-from urllib.parse import urlsplit,urlunsplit
-from errata.core.db import one
-from errata.domains.identity.service import org_access
-from errata.domains.ingest.auth import ProjectKey
+"""Операции проектов, ключей и загрузка кэша ключей."""
+
+from urllib.parse import urlsplit, urlunsplit
+from uuid import uuid4
+
+from redis.asyncio import Redis
+
 from errata.api.errors import not_found
+from errata.core.db import Database
+from errata.domains.identity.entities import AuthenticatedUser
+from errata.domains.ingest.auth import ProjectKey, ProjectKeyCache
+from errata.domains.organizations.access import OrganizationAccess
+from errata.domains.projects.access import ProjectAccess
+from errata.domains.projects.models import Project
+from errata.domains.projects.models import ProjectKey as ProjectKeyModel
+from errata.domains.projects.repository import ProjectRepository
 
-async def load_key(sessions,pid,key):
-    async with sessions() as db:
-        row=await one(db,'SELECT p.id,p.settings,p.is_active AND k.is_active AS active,k.rate_limit_count,k.rate_limit_window FROM project_keys k JOIN projects p ON p.id=k.project_id WHERE p.id=:p AND k.public_key=:k',p=pid,k=key)
-    return ProjectKey(row['id'],row['active'],row['rate_limit_count'],row['rate_limit_window'],row['settings']) if row else None
-async def project_access(db,user,org,project,write=False):
-    o=await org_access(db,user,org,write=write)
-    p=await one(db,'SELECT * FROM projects WHERE organization_id=:o AND (slug=:p OR CAST(id AS text)=:p)',o=o['id'],p=str(project))
-    if not p: raise not_found()
-    return p
 
-def dsn(public_url:str,pid:int,key:str)->str:
-    parts=urlsplit(public_url)
-    return urlunsplit((parts.scheme,key+'@'+parts.netloc,parts.path.rstrip('/')+'/'+str(pid),'',''))
+class ProjectKeyLoader:
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def __call__(self, project_id: int, public_key: str) -> ProjectKey | None:
+        async with self._database.session() as session:
+            row = await ProjectRepository(session).find_key(project_id, public_key)
+        if row is None:
+            return None
+        project, key = row
+        return ProjectKey(
+            project_id=project.id,
+            active=project.is_active and key.is_active,
+            count=key.rate_limit_count,
+            window=key.rate_limit_window,
+            settings=project.settings,
+        )
+
+
+class ProjectService:
+    def __init__(
+        self,
+        database: Database,
+        redis: Redis,
+        key_cache: ProjectKeyCache,
+    ) -> None:
+        self._database = database
+        self._redis = redis
+        self._key_cache = key_cache
+
+    async def list_projects(self, user: AuthenticatedUser, organization_ref: str) -> list[Project]:
+        async with self._database.session() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            return await ProjectRepository(session).list_for_organization(
+                organization.organization.id
+            )
+
+    async def create(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        *,
+        name: str,
+        slug: str,
+        platform: str | None,
+    ) -> tuple[Project, ProjectKeyModel]:
+        async with self._database.transaction() as session:
+            organization = await OrganizationAccess(session).require(
+                user,
+                organization_ref,
+                write=True,
+            )
+            repository = ProjectRepository(session)
+            project = await repository.create(
+                organization.organization.id,
+                name,
+                slug,
+                platform,
+            )
+            key = await repository.create_key(
+                project_id=project.id,
+                public_key=uuid4().hex,
+                label="Default",
+                is_active=True,
+                rate_limit_count=0,
+                rate_limit_window=60,
+            )
+        await self._invalidate(project.id)
+        return project, key
+
+    async def get(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+    ) -> Project:
+        async with self._database.session() as session:
+            return await ProjectAccess(session).require(user, organization_ref, project_ref)
+
+    async def update(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        *,
+        name: str | None,
+        platform: str | None,
+        settings: dict[str, object] | None,
+        is_active: bool | None,
+        retention_days: int | None,
+    ) -> Project:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            updated = await ProjectRepository(session).update(
+                project.id,
+                name=name,
+                platform=platform,
+                settings=settings,
+                is_active=is_active,
+                retention_days=retention_days,
+            )
+            if updated is None:
+                raise not_found()
+        await self._invalidate(project.id)
+        return updated
+
+    async def delete(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+    ) -> None:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            await ProjectRepository(session).delete(project.id)
+        await self._invalidate(project.id)
+
+    async def list_keys(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+    ) -> list[ProjectKeyModel]:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(user, organization_ref, project_ref)
+            return await ProjectRepository(session).list_keys(project.id)
+
+    async def create_key(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        *,
+        label: str,
+        is_active: bool,
+        rate_limit_count: int,
+        rate_limit_window: int,
+    ) -> ProjectKeyModel:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            key = await ProjectRepository(session).create_key(
+                project_id=project.id,
+                public_key=uuid4().hex,
+                label=label,
+                is_active=is_active,
+                rate_limit_count=rate_limit_count,
+                rate_limit_window=rate_limit_window,
+            )
+        await self._invalidate(project.id)
+        return key
+
+    async def update_key(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        key_id: int,
+        *,
+        label: str,
+        is_active: bool,
+        rate_limit_count: int,
+        rate_limit_window: int,
+    ) -> ProjectKeyModel:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            key = await ProjectRepository(session).update_key(
+                project_id=project.id,
+                key_id=key_id,
+                label=label,
+                is_active=is_active,
+                rate_limit_count=rate_limit_count,
+                rate_limit_window=rate_limit_window,
+            )
+            if key is None:
+                raise not_found()
+        await self._invalidate(project.id)
+        return key
+
+    async def delete_key(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        key_id: int,
+    ) -> None:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            await ProjectRepository(session).delete_key(project.id, key_id)
+        await self._invalidate(project.id)
+
+    def dsn(self, public_url: str, project_id: int, public_key: str) -> str:
+        parts = urlsplit(public_url)
+        path = parts.path.rstrip("/") + f"/{project_id}"
+        return urlunsplit((parts.scheme, f"{public_key}@{parts.netloc}", path, "", ""))
+
+    async def _invalidate(self, project_id: int) -> None:
+        self._key_cache.invalidate(project_id)
+        await self._redis.publish("project:invalidate", str(project_id))

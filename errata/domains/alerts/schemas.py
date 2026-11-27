@@ -1,0 +1,51 @@
+"""Схемы HTTP-слоя алертов."""
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydash import omit
+
+
+class Action(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    type: Literal["email", "webhook", "slack", "telegram"]
+    url: HttpUrl | None = None
+    secret: str | None = None
+    token: str | None = None
+    chat_id: str | None = None
+    to: str | None = None
+    sender: str | None = Field(default=None, alias="from")
+
+
+class RuleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=100)
+    kind: Literal["new_issue", "regression", "event_frequency"]
+    filters: dict[str, Any] = Field(default_factory=dict)
+    actions: list[Action] = Field(min_length=1, max_length=10)
+    cooldown: int = Field(default=1800, ge=1, le=86400)
+    threshold: int = Field(default=10, ge=1)
+    window_minutes: int = Field(default=5, ge=1, le=120)
+    is_active: bool = True
+
+
+class RuleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    name: str
+    kind: str
+    filters: dict[str, Any]
+    actions: list[dict[str, Any]]
+    cooldown: int
+    threshold: int
+    window_minutes: int
+    is_active: bool
+
+    def redacted(self) -> "RuleOut":
+        return self.model_copy(
+            update={"actions": [omit(action, "secret", "token", "url") for action in self.actions]}
+        )

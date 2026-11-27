@@ -1,0 +1,254 @@
+"""Запросы алертов, outbox и доставок."""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import case, delete, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from errata.domains.alerts.models import (
+    AlertDelivery,
+    AlertRule,
+    NotificationOutbox,
+)
+from errata.domains.issues.models import Issue, IssueTagValue
+
+
+@dataclass(frozen=True, slots=True)
+class OutboxEvent:
+    id: int
+    project_id: int
+    issue_id: int | None
+    kind: str
+    title: str
+    level: str
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class DeliveryRecord:
+    id: int
+    rule_id: int | None
+    action_index: int
+    payload: dict[str, Any]
+    actions: list[dict[str, Any]]
+
+
+class AlertRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def list_rules(self, project_id: int) -> list[AlertRule]:
+        statement = (
+            select(AlertRule).where(AlertRule.project_id == project_id).order_by(AlertRule.id)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def get_rule(self, project_id: int, rule_id: int) -> AlertRule | None:
+        statement = select(AlertRule).where(
+            AlertRule.id == rule_id,
+            AlertRule.project_id == project_id,
+        )
+        return await self._session.scalar(statement)
+
+    async def create_rule(self, project_id: int, values: dict[str, Any]) -> AlertRule:
+        statement = insert(AlertRule).values(project_id=project_id, **values).returning(AlertRule)
+        rule = await self._session.scalar(statement)
+        if rule is None:
+            raise RuntimeError("rule was not created")
+        return rule
+
+    async def update_rule(
+        self,
+        project_id: int,
+        rule_id: int,
+        values: dict[str, Any],
+    ) -> AlertRule | None:
+        statement = (
+            update(AlertRule)
+            .where(AlertRule.id == rule_id, AlertRule.project_id == project_id)
+            .values(**values)
+            .returning(AlertRule)
+        )
+        return await self._session.scalar(statement)
+
+    async def delete_rule(self, project_id: int, rule_id: int) -> None:
+        await self._session.execute(
+            delete(AlertRule).where(
+                AlertRule.id == rule_id,
+                AlertRule.project_id == project_id,
+            )
+        )
+
+    async def pending_outbox(self, limit: int = 100) -> list[OutboxEvent]:
+        statement = (
+            select(
+                NotificationOutbox,
+                Issue.title,
+                Issue.level,
+                Issue.status,
+            )
+            .outerjoin(Issue, Issue.id == NotificationOutbox.issue_id)
+            .where(NotificationOutbox.processed_at.is_(None))
+            .order_by(NotificationOutbox.id)
+            .limit(limit)
+            .with_for_update(of=NotificationOutbox, skip_locked=True)
+        )
+        rows = (await self._session.execute(statement)).all()
+        events: list[OutboxEvent] = []
+        for row in rows:
+            outbox = row[0]
+            title = row[1] or ""
+            level = row[2] or ""
+            status = row[3] or ""
+            events.append(
+                OutboxEvent(
+                    id=outbox.id,
+                    project_id=outbox.project_id,
+                    issue_id=outbox.issue_id,
+                    kind=outbox.kind,
+                    title=title,
+                    level=level,
+                    status=status,
+                )
+            )
+        return events
+
+    async def rules_for(self, project_id: int, kind: str) -> list[AlertRule]:
+        statement = (
+            select(AlertRule)
+            .where(
+                AlertRule.project_id == project_id,
+                AlertRule.kind == kind,
+                AlertRule.is_active.is_(True),
+            )
+            .order_by(AlertRule.id)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def has_tag(self, issue_id: int, key: str, value: str) -> bool:
+        statement = select(IssueTagValue.issue_id).where(
+            IssueTagValue.issue_id == issue_id,
+            IssueTagValue.key == key,
+            IssueTagValue.value == value,
+        )
+        return await self._session.scalar(statement) is not None
+
+    async def insert_delivery(
+        self,
+        rule_id: int,
+        outbox_id: int,
+        action_index: int,
+        payload: dict[str, Any],
+    ) -> None:
+        statement = (
+            insert(AlertDelivery)
+            .values(
+                rule_id=rule_id,
+                outbox_id=outbox_id,
+                action_index=action_index,
+                payload=payload,
+            )
+            .on_conflict_do_nothing()
+        )
+        await self._session.execute(statement)
+
+    async def mark_outbox_processed(self, outbox_id: int) -> None:
+        await self._session.execute(
+            update(NotificationOutbox)
+            .where(NotificationOutbox.id == outbox_id)
+            .values(processed_at=datetime.now(UTC))
+        )
+
+    async def pending_delivery_ids(self, limit: int = 100) -> list[int]:
+        statement = (
+            select(AlertDelivery.id)
+            .where(AlertDelivery.status == "pending")
+            .order_by(AlertDelivery.id)
+            .limit(limit)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def lock_delivery(self, delivery_id: int) -> DeliveryRecord | None:
+        statement = (
+            select(AlertDelivery, AlertRule.actions)
+            .join(AlertRule, AlertRule.id == AlertDelivery.rule_id)
+            .where(
+                AlertDelivery.id == delivery_id,
+                AlertDelivery.status == "pending",
+            )
+            .with_for_update(of=AlertDelivery)
+        )
+        row = (await self._session.execute(statement)).first()
+        if row is None:
+            return None
+        delivery = row[0]
+        actions = row[1]
+        return DeliveryRecord(
+            id=delivery.id,
+            rule_id=delivery.rule_id,
+            action_index=delivery.action_index,
+            payload=delivery.payload,
+            actions=actions,
+        )
+
+    async def increment_attempts(self, delivery_id: int) -> None:
+        await self._session.execute(
+            update(AlertDelivery)
+            .where(AlertDelivery.id == delivery_id)
+            .values(attempts=AlertDelivery.attempts + 1)
+        )
+
+    async def mark_sent(self, delivery_id: int) -> None:
+        await self._session.execute(
+            update(AlertDelivery)
+            .where(AlertDelivery.id == delivery_id)
+            .values(status="sent", error=None)
+        )
+
+    async def mark_failed(self, delivery_id: int, error: str) -> None:
+        await self._session.execute(
+            update(AlertDelivery)
+            .where(AlertDelivery.id == delivery_id)
+            .values(
+                error=error,
+                status=case(
+                    (AlertDelivery.attempts >= 5, "failed"),
+                    else_="pending",
+                ),
+            )
+        )
+
+    async def frequency_rules(self) -> list[AlertRule]:
+        statement = (
+            select(AlertRule)
+            .where(
+                AlertRule.kind == "event_frequency",
+                AlertRule.is_active.is_(True),
+            )
+            .order_by(AlertRule.id)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def issue_not_ignored(self, issue_id: int | None) -> bool:
+        if issue_id is None:
+            return True
+        statement = select(Issue.status).where(Issue.id == issue_id)
+        status = await self._session.scalar(statement)
+        return status is not None and status != "ignored"
+
+    async def enqueue_outbox(
+        self,
+        project_id: int,
+        issue_id: int | None,
+        kind: str,
+    ) -> None:
+        await self._session.execute(
+            insert(NotificationOutbox).values(
+                project_id=project_id,
+                issue_id=issue_id,
+                kind=kind,
+            )
+        )

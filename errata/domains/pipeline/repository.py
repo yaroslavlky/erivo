@@ -1,92 +1,494 @@
-"""Транзакционные массовые операции. Блокировки проектов берутся по возрастанию id."""
-from collections import defaultdict, Counter
-from sqlalchemy import text
+"""Транзакционные операции pipeline."""
+
+from collections import Counter, defaultdict
+from datetime import datetime
+from typing import Any, cast
+from uuid import UUID
+
 import orjson
-from errata.core.db import execute, rows, one
+from pydash import get as get_setting
+from sqlalchemy import case, func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from errata.domains.alerts.models import NotificationOutbox
+from errata.domains.events.models import Attachment, Event
+from errata.domains.ingest.buffer import Entry
+from errata.domains.issues.models import (
+    Issue,
+    IssueFingerprint,
+    IssueStatBucket,
+    IssueTagValue,
+)
+from errata.domains.outcomes.models import Outcome
+from errata.domains.pipeline.normalize import Normalized
 from errata.domains.pipeline.sampling import allowed_count
+from errata.domains.projects.models import Project
+from errata.domains.projects.repository import ProjectRepository
+from errata.domains.releases.models import Release, ReleaseProject
 
-async def reserve_events(db, events):
-    if not events: return []
-    # Журнал защищает и несохранённые payload; транзакция откатывает receipt вместе с агрегатами.
-    raw=await (await db.connection()).get_raw_connection()
-    driver=raw.driver_connection
-    await driver.execute('CREATE TEMP TABLE incoming_receipts(project_id bigint,event_id uuid,received_at timestamptz) ON COMMIT DROP')
-    await driver.copy_records_to_table('incoming_receipts',records=[(e.entry.project_id,e.event_id,e.received) for e in events])
-    accepted=await driver.fetch('INSERT INTO event_receipts SELECT DISTINCT ON(project_id,event_id) project_id,event_id,received_at FROM incoming_receipts ORDER BY project_id,event_id,received_at ON CONFLICT DO NOTHING RETURNING project_id,event_id')
-    keys={(r['project_id'],r['event_id']) for r in accepted}; result=[]
-    for e in events:
-        key=(e.entry.project_id,e.event_id)
-        if key in keys: result.append(e); keys.remove(key)
-    return result
+IssueKey = tuple[int, bytes]
+EventRecord = tuple[
+    UUID,
+    datetime,
+    int,
+    int,
+    datetime,
+    str,
+    str,
+    str | None,
+    str | None,
+    str | None,
+    str,
+    str | None,
+    bytes,
+]
 
-async def lock_projects(db, events):
-    ids=sorted({e.entry.project_id for e in events})
-    return {r['id']:r for r in await rows(db,'SELECT * FROM projects WHERE id=ANY(:ids) ORDER BY id FOR UPDATE',ids=ids)}
 
-async def resolve_issues(db, events, projects, cache):
-    grouped=defaultdict(list)
-    for e in events: grouped[(e.entry.project_id,e.group.hash)].append(e)
-    result={}; new=set()
-    for (pid,digest), group in sorted(grouped.items()):
-        issue_id=cache.get((pid,digest))
-        issue=await one(db,'SELECT id,status FROM issues WHERE id=:id AND project_id=:p',id=issue_id,p=pid) if issue_id else None
-        if not issue: issue=await one(db,'SELECT i.id,i.status FROM issue_fingerprints f JOIN issues i ON i.id=f.issue_id WHERE f.project_id=:p AND f.hash=:h',p=pid,h=digest)
-        if not issue:
-            e=group[0]; g=e.group
-            counter=await one(db,'UPDATE projects SET issue_counter=issue_counter+1 WHERE id=:p RETURNING issue_counter',p=pid)
-            issue=await one(db,'INSERT INTO issues(project_id,short_id,title,culprit,level,platform,type,metadata,first_seen,last_seen,first_release,last_release) VALUES(:p,:s,:t,:c,:l,:pl,:ty,CAST(:m AS jsonb),:f,:f,:r,:r) RETURNING id,status',p=pid,s=counter['issue_counter'],t=g.title,c=g.culprit,l=e.level,pl=e.platform,ty=g.type,m=orjson.dumps(g.metadata).decode(),f=e.timestamp,r=e.release)
-            await execute(db,'INSERT INTO issue_fingerprints VALUES(:p,:h,:i)',p=pid,h=digest,i=issue['id'])
-            new.add(issue['id'])
-        result[(pid,digest)]=issue['id']
-    return result,new
+class PipelineRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
 
-async def persist_aggregates(db, groups, new, projects, settings):
-    records=[]; changes=[]
-    for issue_id, events in sorted(groups.items()):
-        latest=max(events,key=lambda e:e.timestamp); first=min(e.timestamp for e in events)
-        issue=await one(db,"UPDATE issues SET times_seen=times_seen+:n,first_seen=LEAST(first_seen,:first),last_seen=GREATEST(last_seen,:last),level=CASE WHEN :last>=last_seen THEN :level ELSE level END,last_release=CASE WHEN :last>=last_seen THEN COALESCE(:release,last_release) ELSE last_release END WHERE id=:i RETURNING status",n=len(events),first=first,last=latest.timestamp,level=latest.level,release=latest.release,i=issue_id)
-        kind=None
-        if issue_id in new: kind='new_issue'
-        elif issue['status']=='resolved':
-            await execute(db,"UPDATE issues SET status='unresolved',resolved_in_release=NULL WHERE id=:i AND status='resolved'",i=issue_id); kind='regression'
-        if kind: await execute(db,'INSERT INTO notification_outbox(project_id,issue_id,kind) VALUES(:p,:i,:k)',p=latest.entry.project_id,i=issue_id,k=kind)
-        changes.append({'id':str(issue_id),'projectId':str(latest.entry.project_id),'type':'issue.created' if issue_id in new else 'issue.updated','count':len(events)})
-        await persist_tags(db,issue_id,events,settings.TAG_VALUES_PER_KEY_CAP)
-        buckets=Counter(e.hour for e in events)
-        for hour,count in sorted(buckets.items()):
-            await execute(db,'INSERT INTO issue_stat_buckets VALUES(:i,:h,:n) ON CONFLICT(issue_id,bucket) DO UPDATE SET count=issue_stat_buckets.count+excluded.count',i=issue_id,h=hour,n=count)
-        # Часовые счётчики хранятся в PostgreSQL: точность при rollback и рестарте.
-        by_hour=defaultdict(list)
-        for e in events: by_hour[e.receive_hour].append(e)
-        limit=int(projects[latest.entry.project_id]['settings'].get('store_per_issue_hourly',settings.STORE_PER_ISSUE_HOURLY)) if isinstance(projects[latest.entry.project_id]['settings'],dict) else int(orjson.loads(projects[latest.entry.project_id]['settings']).get('store_per_issue_hourly',settings.STORE_PER_ISSUE_HOURLY))
-        for hour,items in sorted(by_hour.items()):
-            previous=await one(db,'SELECT count(*) AS n FROM events WHERE issue_id=:i AND received_at>=:h AND received_at<:h+interval \'1 hour\'',i=issue_id,h=hour)
-            count=allowed_count(previous['n'],len(items),limit,issue_id in new and not any(r[3]==issue_id for r in records))
-            for e in items[:count]: records.append((e.event_id,e.received,e.entry.project_id,issue_id,e.timestamp,e.level,e.platform,e.release,e.environment,e.transaction,e.group.title,e.user_key,e.payload))
-    return records,changes
+    async def lock_projects(self, events: list[Normalized]) -> dict[int, Project]:
+        return await ProjectRepository(self._session).lock_many(
+            event.entry.project_id for event in events
+        )
 
-async def persist_tags(db, issue_id, events, cap):
-    values=defaultdict(list)
-    for e in events:
-        for key,value in e.tags.items(): values[(key,value)].append(e.timestamp)
-    existing=await rows(db,'SELECT key,value FROM issue_tag_values WHERE issue_id=:i',i=issue_id)
-    known={(r['key'],r['value']) for r in existing}; counts=Counter(k for k,v in known)
-    for (key,value),times in sorted(values.items()):
-        if (key,value) not in known:
-            if counts[key]>=cap: continue
-            counts[key]+=1
-        await execute(db,'INSERT INTO issue_tag_values VALUES(:i,:k,:v,:n,:f,:l) ON CONFLICT(issue_id,key,value) DO UPDATE SET count=issue_tag_values.count+excluded.count,first_seen=LEAST(issue_tag_values.first_seen,excluded.first_seen),last_seen=GREATEST(issue_tag_values.last_seen,excluded.last_seen)',i=issue_id,k=key,v=value,n=len(times),f=min(times),l=max(times))
+    async def reserve_events(self, events: list[Normalized]) -> list[Normalized]:
+        if not events:
+            return []
 
-async def copy_events(db,records):
-    if not records: return
-    raw=await (await db.connection()).get_raw_connection()
-    await raw.driver_connection.copy_records_to_table('events',records=records,columns=['event_id','received_at','project_id','issue_id','timestamp','level','platform','release','environment','transaction','title','user_key','payload'])
+        raw = await (await self._session.connection()).get_raw_connection()
+        driver = cast("Any", raw.driver_connection)
+        await driver.execute(
+            "CREATE TEMP TABLE incoming_receipts("
+            "project_id bigint,event_id uuid,received_at timestamptz"
+            ") ON COMMIT DROP"
+        )
+        await driver.copy_records_to_table(
+            "incoming_receipts",
+            records=[(event.entry.project_id, event.event_id, event.received) for event in events],
+        )
+        accepted = await driver.fetch(
+            "INSERT INTO event_receipts "
+            "SELECT DISTINCT ON(project_id,event_id) project_id,event_id,received_at "
+            "FROM incoming_receipts ORDER BY project_id,event_id,received_at "
+            "ON CONFLICT DO NOTHING RETURNING project_id,event_id"
+        )
+        keys = {(row["project_id"], row["event_id"]) for row in accepted}
+        result: list[Normalized] = []
+        for event in events:
+            key = (event.entry.project_id, event.event_id)
+            if key in keys:
+                result.append(event)
+                keys.remove(key)
+        return result
 
-async def persist_releases_outcomes(db, events, projects):
-    releases={(projects[e.entry.project_id]['organization_id'],e.release,e.entry.project_id) for e in events if e.release}
-    for org,version,pid in sorted(releases):
-        await execute(db,'INSERT INTO releases(organization_id,version) VALUES(:o,:v) ON CONFLICT DO NOTHING',o=org,v=version)
-        await execute(db,'INSERT INTO release_projects SELECT id,:p FROM releases WHERE organization_id=:o AND version=:v ON CONFLICT DO NOTHING',o=org,v=version,p=pid)
-    counts=Counter((e.entry.project_id,e.receive_hour) for e in events)
-    for (pid,hour),count in sorted(counts.items()):
-        await execute(db,"INSERT INTO outcomes VALUES(:p,:h,'error','accepted','',:n) ON CONFLICT(project_id,bucket,category,outcome,reason) DO UPDATE SET count=outcomes.count+excluded.count",p=pid,h=hour,n=count)
+    async def resolve_issues(
+        self,
+        events: list[Normalized],
+        projects: dict[int, Project],
+        cache: Any,
+    ) -> tuple[dict[IssueKey, int], set[int]]:
+        grouped: defaultdict[IssueKey, list[Normalized]] = defaultdict(list)
+        for event in events:
+            grouped[(event.entry.project_id, event.group.hash)].append(event)
+
+        result: dict[IssueKey, int] = {}
+        new: set[int] = set()
+        for key in sorted(grouped):
+            project_id, digest = key
+            issue_id = cache.get(key)
+            issue = await self._session.get(Issue, issue_id) if issue_id is not None else None
+            if issue is None:
+                statement = (
+                    select(Issue)
+                    .join(IssueFingerprint, IssueFingerprint.issue_id == Issue.id)
+                    .where(
+                        IssueFingerprint.project_id == project_id,
+                        IssueFingerprint.hash == digest,
+                    )
+                )
+                issue = await self._session.scalar(statement)
+            if issue is None:
+                issue = await self._create_issue(grouped[key][0], projects)
+                new.add(issue.id)
+            result[key] = issue.id
+        return result, new
+
+    async def _create_issue(
+        self,
+        event: Normalized,
+        projects: dict[int, Project],
+    ) -> Issue:
+        counter = await ProjectRepository(self._session).next_issue_counter(event.entry.project_id)
+        group = event.group
+        issue = Issue(
+            project_id=event.entry.project_id,
+            short_id=counter,
+            title=group.title,
+            culprit=group.culprit,
+            level=event.level,
+            platform=event.platform,
+            type=group.type,
+            meta=group.metadata,
+            first_seen=event.timestamp,
+            last_seen=event.timestamp,
+            first_release=event.release,
+            last_release=event.release,
+        )
+        self._session.add(issue)
+        await self._session.flush()
+        self._session.add(
+            IssueFingerprint(
+                project_id=event.entry.project_id,
+                hash=group.hash,
+                issue_id=issue.id,
+            )
+        )
+        return issue
+
+    async def persist_aggregates(
+        self,
+        groups: dict[int, list[Normalized]],
+        new: set[int],
+        projects: dict[int, Project],
+        store_per_issue_hourly: int,
+        tag_values_per_key_cap: int,
+    ) -> tuple[list[EventRecord], list[dict[str, Any]]]:
+        records: list[EventRecord] = []
+        changes: list[dict[str, Any]] = []
+
+        for issue_id, events in sorted(groups.items()):
+            latest = max(events, key=lambda event: event.timestamp)
+            first = min(event.timestamp for event in events)
+            status = await self._update_issue(issue_id, events, first, latest)
+            kind = None
+            if issue_id in new:
+                kind = "new_issue"
+            elif status == "resolved":
+                await self._session.execute(
+                    update(Issue)
+                    .where(Issue.id == issue_id, Issue.status == "resolved")
+                    .values(status="unresolved", resolved_in_release=None)
+                )
+                kind = "regression"
+            if kind is not None:
+                self._session.add(
+                    NotificationOutbox(
+                        project_id=latest.entry.project_id,
+                        issue_id=issue_id,
+                        kind=kind,
+                    )
+                )
+
+            changes.append(
+                {
+                    "id": str(issue_id),
+                    "projectId": str(latest.entry.project_id),
+                    "type": "issue.created" if issue_id in new else "issue.updated",
+                    "count": len(events),
+                }
+            )
+            await self.persist_tags(
+                issue_id,
+                events,
+                tag_values_per_key_cap,
+            )
+            await self._persist_buckets(issue_id, events)
+            records.extend(
+                await self._sample_events(
+                    issue_id,
+                    events,
+                    projects[latest.entry.project_id],
+                    store_per_issue_hourly,
+                    issue_id in new and not any(record[3] == issue_id for record in records),
+                )
+            )
+        return records, changes
+
+    async def _update_issue(
+        self,
+        issue_id: int,
+        events: list[Normalized],
+        first: datetime,
+        latest: Normalized,
+    ) -> str:
+        release_value = (
+            func.coalesce(latest.release, Issue.last_release)
+            if latest.release is not None
+            else Issue.last_release
+        )
+        statement = (
+            update(Issue)
+            .where(Issue.id == issue_id)
+            .values(
+                times_seen=Issue.times_seen + len(events),
+                first_seen=func.least(Issue.first_seen, first),
+                last_seen=func.greatest(Issue.last_seen, latest.timestamp),
+                level=case(
+                    (latest.timestamp >= Issue.last_seen, latest.level),
+                    else_=Issue.level,
+                ),
+                last_release=case(
+                    (latest.timestamp >= Issue.last_seen, release_value),
+                    else_=Issue.last_release,
+                ),
+            )
+            .returning(Issue.status)
+        )
+        status = await self._session.scalar(statement)
+        if status is None:
+            raise LookupError("issue not found")
+        return status
+
+    async def _persist_buckets(
+        self,
+        issue_id: int,
+        events: list[Normalized],
+    ) -> None:
+        buckets = Counter(event.hour for event in events)
+        if not buckets:
+            return
+        statement = insert(IssueStatBucket).values(
+            [
+                {"issue_id": issue_id, "bucket": hour, "count": count}
+                for hour, count in sorted(buckets.items())
+            ]
+        )
+        statement = statement.on_conflict_do_update(
+            index_elements=[IssueStatBucket.issue_id, IssueStatBucket.bucket],
+            set_={"count": IssueStatBucket.count + statement.excluded.count},
+        )
+        await self._session.execute(statement)
+
+    async def _sample_events(
+        self,
+        issue_id: int,
+        events: list[Normalized],
+        project: Project,
+        store_per_issue_hourly: int,
+        is_new: bool,
+    ) -> list[EventRecord]:
+        by_hour: defaultdict[datetime, list[Normalized]] = defaultdict(list)
+        for event in events:
+            by_hour[event.receive_hour].append(event)
+
+        limit = store_per_issue_hourly
+        configured = get_setting(project.settings, "store_per_issue_hourly", None)
+        if configured is not None:
+            limit = int(configured)
+
+        records: list[EventRecord] = []
+        for hour, items in sorted(by_hour.items()):
+            previous = await self._session.scalar(
+                select(func.count())
+                .select_from(Event)
+                .where(
+                    Event.issue_id == issue_id,
+                    Event.received_at >= hour,
+                    Event.received_at < _next_hour(hour),
+                )
+            )
+            count = allowed_count(previous or 0, len(items), limit, is_new)
+            records.extend(_event_record(event, issue_id) for event in items[:count])
+        return records
+
+    async def persist_tags(
+        self,
+        issue_id: int,
+        events: list[Normalized],
+        cap: int,
+    ) -> None:
+        values: defaultdict[tuple[str, str], list[datetime]] = defaultdict(list)
+        for event in events:
+            for key, value in event.tags.items():
+                values[(key, value)].append(event.timestamp)
+        if not values:
+            return
+
+        existing = (
+            await self._session.execute(
+                select(IssueTagValue.key, IssueTagValue.value).where(
+                    IssueTagValue.issue_id == issue_id
+                )
+            )
+        ).all()
+        known = {(row[0], row[1]) for row in existing}
+        counts = Counter(key for key, _value in known)
+
+        rows: list[dict[str, Any]] = []
+        for (key, value), times in sorted(values.items()):
+            if (key, value) not in known:
+                if counts[key] >= cap:
+                    continue
+                counts[key] += 1
+            rows.append(
+                {
+                    "issue_id": issue_id,
+                    "key": key,
+                    "value": value,
+                    "count": len(times),
+                    "first_seen": min(times),
+                    "last_seen": max(times),
+                }
+            )
+        if not rows:
+            return
+
+        statement = insert(IssueTagValue).values(rows)
+        statement = statement.on_conflict_do_update(
+            index_elements=[
+                IssueTagValue.issue_id,
+                IssueTagValue.key,
+                IssueTagValue.value,
+            ],
+            set_={
+                "count": IssueTagValue.count + statement.excluded.count,
+                "first_seen": func.least(
+                    IssueTagValue.first_seen,
+                    statement.excluded.first_seen,
+                ),
+                "last_seen": func.greatest(
+                    IssueTagValue.last_seen,
+                    statement.excluded.last_seen,
+                ),
+            },
+        )
+        await self._session.execute(statement)
+
+    async def copy_events(self, records: list[EventRecord]) -> None:
+        if not records:
+            return
+        raw = await (await self._session.connection()).get_raw_connection()
+        driver = cast("Any", raw.driver_connection)
+        await driver.copy_records_to_table(
+            "events",
+            records=records,
+            columns=[
+                "event_id",
+                "received_at",
+                "project_id",
+                "issue_id",
+                "timestamp",
+                "level",
+                "platform",
+                "release",
+                "environment",
+                "transaction",
+                "title",
+                "user_key",
+                "payload",
+            ],
+        )
+
+    async def insert_attachments(
+        self,
+        attachments: list[tuple[Entry, str]],
+    ) -> None:
+        if not attachments:
+            return
+        rows = [
+            {
+                "project_id": entry.project_id,
+                "event_id": UUID(entry.event_id),
+                "stream_id": entry.stream_id,
+                "name": entry.filename,
+                "storage_key": key,
+                "size": len(entry.payload),
+            }
+            for entry, key in attachments
+        ]
+        await self._session.execute(insert(Attachment).values(rows).on_conflict_do_nothing())
+
+    async def persist_releases_outcomes(
+        self,
+        events: list[Normalized],
+        projects: dict[int, Project],
+    ) -> None:
+        releases = {
+            (
+                projects[event.entry.project_id].organization_id,
+                event.release,
+                event.entry.project_id,
+            )
+            for event in events
+            if event.release
+        }
+        for organization_id, version, project_id in sorted(
+            releases,
+            key=lambda item: (item[0], item[1], item[2]),
+        ):
+            release = await self._session.scalar(
+                insert(Release)
+                .values(organization_id=organization_id, version=version)
+                .on_conflict_do_nothing()
+                .returning(Release.id)
+            )
+            if release is None:
+                release = await self._session.scalar(
+                    select(Release.id).where(
+                        Release.organization_id == organization_id,
+                        Release.version == version,
+                    )
+                )
+            if release is not None:
+                await self._session.execute(
+                    insert(ReleaseProject)
+                    .values(release_id=release, project_id=project_id)
+                    .on_conflict_do_nothing()
+                )
+
+        counts = Counter((event.entry.project_id, event.receive_hour) for event in events)
+        if counts:
+            rows = [
+                {
+                    "project_id": project_id,
+                    "bucket": hour,
+                    "category": "error",
+                    "outcome": "accepted",
+                    "reason": "",
+                    "count": count,
+                }
+                for (project_id, hour), count in sorted(counts.items())
+            ]
+            statement = insert(Outcome).values(rows)
+            statement = statement.on_conflict_do_update(
+                index_elements=[
+                    Outcome.project_id,
+                    Outcome.bucket,
+                    Outcome.category,
+                    Outcome.outcome,
+                    Outcome.reason,
+                ],
+                set_={"count": Outcome.count + statement.excluded.count},
+            )
+            await self._session.execute(statement)
+
+
+def _event_record(event: Normalized, issue_id: int) -> EventRecord:
+    return (
+        event.event_id,
+        event.received,
+        event.entry.project_id,
+        issue_id,
+        event.timestamp,
+        event.level,
+        event.platform,
+        event.release,
+        event.environment,
+        event.transaction,
+        event.group.title,
+        event.user_key,
+        event.payload,
+    )
+
+
+def _next_hour(value: datetime) -> datetime:
+    from datetime import timedelta
+
+    return value + timedelta(hours=1)
+
+
+def _json(value: Any) -> str:
+    return orjson.dumps(value).decode()

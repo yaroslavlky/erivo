@@ -1,0 +1,70 @@
+"""Схемы HTTP-слоя проектов."""
+
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ProjectCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=100)
+    slug: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")
+    platform: str | None = None
+
+
+class ProjectUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+    platform: str | None = None
+    settings: dict[str, Any] | None = None
+    is_active: bool | None = None
+    retention_days: int | None = Field(default=None, ge=1, le=3650)
+
+
+class KeyInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = "Default"
+    is_active: bool = True
+    rate_limit_count: int = Field(default=0, ge=0)
+    rate_limit_window: int = Field(default=60, ge=1)
+
+
+class KeyDsnOut(BaseModel):
+    public: str
+
+
+class KeyRateLimitOut(BaseModel):
+    count: int
+    window: int
+
+
+class KeyOut(BaseModel):
+    id: str
+    public: str
+    name: str
+    is_active: bool = Field(alias="isActive")
+    dsn: KeyDsnOut
+    rate_limit: KeyRateLimitOut = Field(alias="rateLimit")
+
+
+class ProjectOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    organization_id: int
+    slug: str
+    name: str
+    platform: str | None
+    issue_counter: int
+    retention_days: int | None
+    settings: dict[str, Any]
+    is_active: bool
+    created_at: datetime
+
+
+class ProjectWithKeysOut(ProjectOut):
+    keys: list[KeyOut]

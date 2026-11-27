@@ -1,11 +1,26 @@
 # Проверка сборки
 
-Среда: Python 3.13.5, uv установлен. Попытка `uv lock` остановилась на сетевой ошибке `Failed to fetch https://pypi.org/simple/orjson/ ... operation timed out`. Отсутствуют msgspec, redis, asyncpg, zstandard, procrastinate, aiosmtplib, ruff, pyright и Docker. Поэтому полный dependency resolution, lock, Docker build, migration against running PostgreSQL, integration, lint, strict typing и нагрузочные тесты не выполнялись. Не выдаём их за пройденные.
+Среда: Python 3.13.7, uv 0.10.10, Docker доступен.
 
-Выполнены:
+## Зависимости
 
-- `python -m compileall -q errata migrations tests` — успешно.
-- `python -m pytest -q tests/test_fingerprint.py tests/test_search.py tests/test_sourcemap.py tests/test_sampling_partitions.py` — 15 passed.
-- Сгенерирован настоящий Python SDK envelope из установленного sentry-sdk с custom transport, без отправки в сеть; gzip версия сохранена отдельно.
+`uv lock` и `uv sync --frozen` завершились успешно. Добавлены `dishka 1.10.1` и `pydash 8.1.0`, создан `uv.lock`.
 
-Синтетические fingerprint фикстуры Go/Java/JS не являются реальными SDK envelopes. Интеграционный тест приложен, но не запускался.
+## Статические проверки
+
+- `uv run ruff format --check .` — успешно.
+- `uv run ruff check .` — успешно.
+- `uv run pyright` — 0 ошибок. Остаются предупреждения о неполных типах сторонних библиотек (`redis`, `boto3`, `brotli`); они не считаются ошибками.
+- `uv run lint-imports` — контракт `Ingest is independent of SQL` выполнен.
+
+## Тесты
+
+- `uv run python -m pytest -m 'not integration'` — 25 passed, 2 deselected.
+- `uv run python -m pytest -m integration` — 2 passed. Поднимаются PostgreSQL 17 и Valkey 8 через testcontainers; проверены ingest, receipt, pipeline, issues, tags, events, projects, keys, releases, rules, stats и auth.
+- `uv run python -m compileall -q errata migrations tests` — успешно.
+
+## Не проверено
+
+- Нагрузочные цели 1500 RPS / 2000 EPS / RSS не измерялись.
+- Реальные Python/JS/Go/Java SDK и `sentry-cli` в этой сессии не запускались.
+- Production-конфигурация reverse proxy, TLS, SSRF/egress и шифрование секретов каналов остаются задачами перед внешним трафиком.

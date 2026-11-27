@@ -34,6 +34,7 @@ curl -s http://localhost:8000/api/0/organizations/demo/projects/ -H "Authorizati
 
 ```python
 import sentry_sdk
+
 sentry_sdk.init(dsn="http://PUBLIC_KEY@localhost:8000/1", release="app@1")
 sentry_sdk.capture_message("Demo error")
 sentry_sdk.flush(timeout=5)
