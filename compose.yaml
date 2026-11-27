@@ -1,0 +1,97 @@
+x-app: &app
+  image: errata:local
+  build: .
+  environment: &env
+    DATABASE_URL: postgresql+asyncpg://errata:${POSTGRES_PASSWORD:-errata}@postgres:5432/errata
+    VALKEY_URL: redis://valkey:6379/0
+    SECRET_KEY: ${SECRET_KEY:-development-only-change-me}
+    PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
+    METRICS_TOKEN: ${METRICS_TOKEN:-}
+    ENABLE_USER_REGISTRATION: ${ENABLE_USER_REGISTRATION:-false}
+    EMAIL_URL: ${EMAIL_URL:-}
+    FRONTEND_ORIGINS: '${FRONTEND_ORIGINS:-["http://localhost:3000"]}'
+  volumes:
+    - files:/data
+  stop_grace_period: 90s
+  depends_on: &deps
+    postgres:
+      condition: service_healthy
+    valkey:
+      condition: service_healthy
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: errata
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-errata}
+      POSTGRES_DB: errata
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U errata -d errata']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: [valkey-server, --appendonly, 'yes', --appendfsync, everysec, --maxmemory-policy, noeviction]
+    volumes:
+      - valkey:/data
+    healthcheck:
+      test: [CMD, valkey-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    command: [python, -m, errata, migrate]
+    restart: 'no'
+  api:
+    <<: *app
+    environment:
+      <<: *env
+      SERVER_ROLE: api
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      <<: *deps
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  worker:
+    <<: *app
+    environment:
+      <<: *env
+      SERVER_ROLE: worker
+    depends_on:
+      <<: *deps
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  beat:
+    <<: *app
+    environment:
+      <<: *env
+      SERVER_ROLE: beat
+    depends_on:
+      <<: *deps
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  all:
+    <<: *app
+    profiles: [single]
+    environment:
+      <<: *env
+      SERVER_ROLE: all
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      <<: *deps
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+volumes:
+  postgres:
+  valkey:
+  files:

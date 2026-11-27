@@ -1,0 +1,31 @@
+.PHONY: install lock format lint typecheck test integration migrate run-api run-worker run-beat run-all bench check
+install:
+	uv sync
+lock:
+	uv lock
+format:
+	uv run ruff format .
+lint:
+	uv run ruff format --check .
+	uv run ruff check .
+	uv run lint-imports
+typecheck:
+	uv run pyright
+test:
+	uv run python -m pytest -m 'not integration' --cov=errata
+integration:
+	uv run python -m pytest -m integration -v
+check: lint typecheck test
+migrate:
+	uv run python -m errata migrate
+run-api:
+	SERVER_ROLE=api uv run python -m errata run
+run-worker:
+	SERVER_ROLE=worker uv run python -m errata run
+run-beat:
+	SERVER_ROLE=beat uv run python -m errata run
+run-all:
+	SERVER_ROLE=all uv run python -m errata run
+bench:
+	uv run python -m scripts.bench_ingest --help
+	uv run python -m scripts.bench_pipeline --help

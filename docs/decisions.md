@@ -1,0 +1,27 @@
+# Решения и отступления / backlog
+
+Статус: **implementation draft**, не все критерии v1 выполнены. Порядок приёмки: сначала воспроизводимая установка и integration, затем совместимость, безопасность и нагрузка.
+
+| Раздел ТЗ | Реализация / ограничения |
+|---|---|
+| 3, 7, 8 | Сырой Starlette endpoint, cache TTL single-flight, атомарный Lua dedup + XLEN + XADD; не отдельный SET NX (устраняет потерю между SET и XADD). На cache miss загрузчик SQL — исключение, прямо описанное в ТЗ. Квоты при включении требуют дополнительных Redis операций. Кэшированный XLEN refresh не реализован: атомарный XLEN надёжнее, O(1), требует замера. Legacy store декодирует только event_id. Фильтры glob по сырым данным приблизительны, IP exact, старые браузеры не реализованы. gzip/deflate/zstd ограничены; br API выдаёт результат порциями, возможен промежуточный аллок большого блока. Тело сначала ограниченно буферизуется. Нет аварийного MAXLEN намеренно (не терять unacked). |
+| 9 | `event_receipts` в PostgreSQL + COPY во временную таблицу; durable dedup и для несохранённых событий, нет окна double count между commit и Redis done marker. Отдельный журнал занимает место, чистится порциями. Проекты блокируются в порядке id; исключает дубли issue, но ограничивает parallelism горячего проекта. COPY events, агрегаты на ключ, однако остаются SQL round trips на issue/tag/release и блоки short_id пока не выделяются. Нужен bulk rewrite и замер. HLL/frequency/SSE best effort после commit; при сбое Redis возможна потеря этих side effects. |
+| 10 | Последнее исключение в цепочке; in-app фреймы предпочтительнее. Тесты на синтетических языковых структурах; оригинальный Python SDK envelope сохранён. Не идентично внутренней группировке Sentry. |
+| 11 | Точный hourly sampling по фактически записанным событиям под блокировкой проекта, не Redis INCRBY — нет расхождения при rollback/перезапуске. Ценой дополнительного SQL. Глобальный partition retention реализован; проектное retention_days хранится, индивидуальная очистка не применяется. HLL ключи не очищаются вместе с issues. GC файлов, attachment download API и дисковый quota отсутствуют. |
+| 12 | 4 канала, outbox, retry queue, frequency. Cooldown в Redis не атомарен с SQL; при падении в промежутке доставка может быть пропущена. Доставки at-least-once, внешний HTTP/SMTP не даёт exactly-once. Фильтры по агрегатам issue, а не конкретному событию; project-wide filters ограничены. Перед production ограничить SSRF/egress, зашифровать channel secrets, проверять настройки каналов, протестировать retry/crash recovery и убрать гонки defer. |
+| 13, 20 | Основные маршруты и scoped auth, org membership, выдача DSN, issue search/keyset, events/tags/stats, SSE. DTO части endpoint — словари, OpenAPI не полный; строгое разделение controller/service/repository не везде выдержано. Пагинация не всех списков, stats_v2 не полная форма Sentry, API teams не реализован (таблицы есть). Приглашения выдаются токеном без SMTP. SSE отправляет batch с issue types; bearer требует fetch-based SSE client. |
+| 14 | Legacy multipart, chunk-upload, ZIP manifest, Source Map v3 VLQ и debug ID/release/dist. Не поддержаны indexed maps, lookup нестандартных sourceMappingURL, полноценный state machine/асинхронная сборка и compressed chunks; требуется smoke CLI + изоляция artifact на уровне проектов. Ограничение bundle 128 МиБ; reverse proxy должен ограничивать multipart request. |
+| 15 | Uvicorn + uvloop по умолчанию, Granian указан как альтернативная зависимость. Выбор нужен для простого запуска с фабрикой и graceful shutdown; сравнение не проведено. Procrastinate отдельный pool; миграция схемы очереди initial-only, upgrade её версий отдельная задача. |
+| 16, 18, 22 | Проверены pure/core тесты и синтаксис, не проверены реальная DB, Docker, настоящие JS/Go/Java SDK и sentry-cli, полный lint/strict types. Не считать v1 готовой. |
+
+## Дополнительные зависимости
+
+redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; cachetools LRU для fingerprint/source maps; boto3 для S3; httpx/aiosmtplib для каналов; python-multipart для API; prometheus-client для /metrics; uvicorn/uvloop — запасной сервер. structlog предусмотрен, JSON logging сейчас стандартной библиотекой. psutil для бенчмарков. Никаких Celery, Kafka, ClickHouse, Elasticsearch.
+
+## P0 перед внешним трафиком
+
+1. `uv lock && uv sync`, `make format`, устранить нарушения ruff/pyright/import-linter; улучшить типизацию и DTO. Проверить Alembic и очередь на актуальной версии Procrastinate. Зафиксировать lock.
+2. Прогнать testcontainers + Python/JS SDK + sentry-cli, сценарии конкурентных worker, reclaim, XADD failure, poison event, sampling и regression. Разобрать любой сбой, не ослаблять проверки.
+3. Обеспечить обработку временных сбоев БД/Redis без DLQ валидных событий, надёжный post-commit outbox для HLL/frequency, dedup outcomes flush и durable delivery state. Нужен мониторинг readiness worker.
+4. Threat model: SSRF через webhooks, PII и секреты в payload/attachments, token scopes и межпроектная изоляция артефактов, лимиты multipart, XSS downstream UI, auth/cors, PII scrubbing, защита public ingress от abuse.
+5. Измерить RPS, EPS, p50/p99, lag и RSS. Заменить per-key round trips в pipeline bulk SQL после профилирования. Доработать retention, GC orphan blobs/HLL и per-project settings.
