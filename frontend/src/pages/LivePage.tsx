@@ -59,6 +59,7 @@ export function LivePage() {
         setStatus("error");
         setError(message);
       },
+      () => setStatus("live"),
     );
     return close;
   }, [orgSlug, active]);

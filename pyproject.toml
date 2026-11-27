@@ -25,7 +25,7 @@ max-complexity = 10
 "errata/domains/pipeline/symbolication.py" = ["C901"]
 "errata/domains/releases/service.py" = ["C901"]
 "migrations/*" = ["E501"]
-"scripts/*" = ["T201"]
+"scripts/*" = ["C901", "S105", "S311", "T201"]
 [tool.pyright]
 include = ["errata"]
 typeCheckingMode = "strict"

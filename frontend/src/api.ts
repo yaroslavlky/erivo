@@ -549,6 +549,7 @@ export function openLive(
   org: string,
   onBatch: (batch: LiveBatch) => void,
   onError: (message: string) => void,
+  onOpen?: () => void,
 ): () => void {
   const controller = new AbortController();
   const token = getToken();
@@ -565,6 +566,7 @@ export function openLive(
       if (!response.body) {
         throw new Error("stream has no body");
       }
+      onOpen?.();
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";

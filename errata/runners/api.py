@@ -106,14 +106,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     setup_dishka(container=container, app=app)
     app.add_middleware(ManagementCors, settings=settings)
 
-    static_directory = Path(__file__).resolve().parent.parent / "static"
-    app.mount("/demo", StaticFiles(directory=static_directory, html=True), name="demo")
-
-    @app.get("/", include_in_schema=False)
-    async def root() -> RedirectResponse:
-        return RedirectResponse("/demo/")
-
     health = APIRouter(route_class=DishkaRoute, tags=["system"])
+
+    @health.post("/demo/webhook", include_in_schema=False)
+    async def demo_webhook() -> dict[str, bool]:
+        return {"ok": True}
 
     @health.get("/health/live")
     async def health_live() -> dict[str, str]:
@@ -156,6 +153,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"version": "0", "auth": None}
 
     app.include_router(health)
+
+    static_directory = Path(__file__).resolve().parent.parent / "static"
+    app.mount("/demo", StaticFiles(directory=static_directory, html=True), name="demo")
+
+    @app.get("/", include_in_schema=False)
+    async def root() -> RedirectResponse:
+        return RedirectResponse("/demo/")
 
     def raw_endpoint(kind: str) -> Any:
         async def endpoint(request: Request) -> Any:
