@@ -1,0 +1,571 @@
+import { useEffect, useState, type FormEvent } from "react";
+
+import {
+  createKey,
+  createProject,
+  deleteKey,
+  deleteProject,
+  errorMessage,
+  listKeys,
+  updateKey,
+  updateProject,
+} from "../api";
+import { slugify } from "../app/format";
+import { useQuery } from "../app/query";
+import { useApp } from "../app/session";
+import {
+  CopyButton,
+  EmptyState,
+  Field,
+  Loading,
+  Modal,
+  PageHeader,
+  Panel,
+  Toggle,
+} from "../components/ui";
+import type { Project, ProjectKey } from "../types";
+
+interface SettingsForm {
+  name: string;
+  platform: string;
+  retention: string;
+  active: boolean;
+  perHour: string;
+  dailyQuota: string;
+  monthlyQuota: string;
+  spikePerMinute: string;
+}
+
+interface KeyForm {
+  label: string;
+  rateCount: string;
+  rateWindow: string;
+}
+
+const EMPTY_PROJECT = { name: "", slug: "", platform: "" };
+const EMPTY_KEY: KeyForm = { label: "", rateCount: "0", rateWindow: "60" };
+
+function settingsFrom(project: Project): SettingsForm {
+  const text = (value: unknown) => (value === undefined || value === null ? "" : String(value));
+  return {
+    name: project.name,
+    platform: project.platform ?? "",
+    retention: text(project.retention_days),
+    active: project.is_active,
+    perHour: text(project.settings.store_per_issue_hourly),
+    dailyQuota: text(project.settings.daily_quota),
+    monthlyQuota: text(project.settings.monthly_quota),
+    spikePerMinute: text(project.settings.spike_per_minute),
+  };
+}
+
+function applyNumber(target: Record<string, unknown>, key: string, value: string) {
+  if (value.trim() === "") delete target[key];
+  else target[key] = Number(value);
+}
+
+export function ProjectsPage() {
+  const { org, projects, project, selectProject, refreshProjects, refreshKey, notify, confirm } =
+    useApp();
+  const [section, setSection] = useState<"keys" | "settings">("keys");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState(EMPTY_PROJECT);
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [keyModal, setKeyModal] = useState<{ key: ProjectKey | null } | null>(null);
+  const [keyForm, setKeyForm] = useState<KeyForm>(EMPTY_KEY);
+  const [settings, setSettings] = useState<SettingsForm | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const orgSlug = org?.slug;
+  const projectSlug = project?.slug;
+  const keys = useQuery(
+    orgSlug && projectSlug ? () => listKeys(orgSlug, projectSlug) : null,
+    [orgSlug, projectSlug],
+  );
+
+  useEffect(() => {
+    if (project) setSettings(settingsFrom(project));
+  }, [project]);
+
+  async function handleCreateProject(event: FormEvent) {
+    event.preventDefault();
+    if (!orgSlug) return;
+    setBusy(true);
+    try {
+      const created = await createProject(orgSlug, {
+        name: createForm.name.trim(),
+        slug: createForm.slug.trim(),
+        platform: createForm.platform.trim() || null,
+      });
+      notify(`Проект «${created.name}» создан`, "success");
+      setCreateOpen(false);
+      setCreateForm(EMPTY_PROJECT);
+      setSlugTouched(false);
+      await refreshProjects(created.slug);
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSaveSettings(event: FormEvent) {
+    event.preventDefault();
+    if (!orgSlug || !project || !settings) return;
+    const merged: Record<string, unknown> = { ...project.settings };
+    applyNumber(merged, "store_per_issue_hourly", settings.perHour);
+    applyNumber(merged, "daily_quota", settings.dailyQuota);
+    applyNumber(merged, "monthly_quota", settings.monthlyQuota);
+    applyNumber(merged, "spike_per_minute", settings.spikePerMinute);
+    setBusy(true);
+    try {
+      await updateProject(orgSlug, project.slug, {
+        name: settings.name.trim(),
+        platform: settings.platform.trim() || null,
+        retention_days: settings.retention ? Number(settings.retention) : null,
+        is_active: settings.active,
+        settings: merged,
+      });
+      notify("Настройки сохранены", "success");
+      await refreshProjects(project.slug);
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteProject(target: Project) {
+    if (!orgSlug) return;
+    const ok = await confirm({
+      title: `Удалить проект «${target.name}»?`,
+      message: "Вместе с проектом удалятся ключи, правила алертов и все события.",
+      confirmLabel: "Удалить проект",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteProject(orgSlug, target.slug);
+      notify("Проект удалён", "success");
+      await refreshProjects();
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    }
+  }
+
+  function openKeyModal(key: ProjectKey | null) {
+    setKeyForm(
+      key
+        ? { label: key.name, rateCount: String(key.rateLimit.count), rateWindow: String(key.rateLimit.window) }
+        : EMPTY_KEY,
+    );
+    setKeyModal({ key });
+  }
+
+  async function handleSaveKey(event: FormEvent) {
+    event.preventDefault();
+    if (!orgSlug || !projectSlug || !keyModal) return;
+    const body = {
+      label: keyForm.label.trim() || "Default",
+      rate_limit_count: Number(keyForm.rateCount) || 0,
+      rate_limit_window: Math.max(1, Number(keyForm.rateWindow) || 60),
+    };
+    setBusy(true);
+    try {
+      if (keyModal.key) {
+        await updateKey(orgSlug, projectSlug, keyModal.key.id, { ...body, is_active: keyModal.key.isActive });
+        notify("Ключ обновлён", "success");
+      } else {
+        await createKey(orgSlug, projectSlug, { ...body, is_active: true });
+        notify("Ключ создан", "success");
+      }
+      setKeyModal(null);
+      keys.reload();
+      await refreshKey();
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleKey(key: ProjectKey) {
+    if (!orgSlug || !projectSlug) return;
+    try {
+      await updateKey(orgSlug, projectSlug, key.id, {
+        label: key.name,
+        is_active: !key.isActive,
+        rate_limit_count: key.rateLimit.count,
+        rate_limit_window: key.rateLimit.window,
+      });
+      keys.reload();
+      await refreshKey();
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    }
+  }
+
+  async function handleDeleteKey(key: ProjectKey) {
+    if (!orgSlug || !projectSlug) return;
+    const ok = await confirm({
+      title: "Удалить ключ?",
+      message: "SDK с этим DSN перестанут присылать события.",
+      confirmLabel: "Удалить",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteKey(orgSlug, projectSlug, key.id);
+      keys.reload();
+      await refreshKey();
+      notify("Ключ удалён", "success");
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    }
+  }
+
+  if (!org) {
+    return <EmptyState title="Сначала создайте организацию" description="Организация нужна, чтобы держать проекты. Создать её можно в разделе «Организация»." />;
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Проекты"
+        description={`${org.name} · проектов: ${projects.length}`}
+        actions={
+          <button type="button" className="btn btn-sm" onClick={() => setCreateOpen(true)}>
+            Новый проект
+          </button>
+        }
+      />
+
+      {projects.length === 0 ? (
+        <EmptyState
+          title="Проектов пока нет"
+          description="Проект — это источник ошибок: одно приложение или сервис с собственным DSN."
+          action={
+            <button type="button" className="btn btn-sm" onClick={() => setCreateOpen(true)}>
+              Создать первый проект
+            </button>
+          }
+        />
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {projects.map((item) => {
+            const selected = item.id === project?.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectProject(item.slug)}
+                className={`rounded-box border bg-base-200 p-4 text-left transition hover:border-base-content/40 ${
+                  selected ? "border-base-content/60" : "border-base-300"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-medium">{item.name}</span>
+                  {selected ? (
+                    <span className="badge badge-sm">выбран</span>
+                  ) : (
+                    <span className={`badge badge-sm badge-soft ${item.is_active ? "badge-success" : ""}`}>
+                      {item.is_active ? "активен" : "выключен"}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 font-mono text-xs text-base-content/50">{item.slug}</div>
+                <div className="mt-3 flex gap-4 text-xs text-base-content/60">
+                  <span>{item.platform ?? "платформа не указана"}</span>
+                  <span>задач: {item.issue_counter}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {project && settings && (
+        <div className="mt-8 space-y-4">
+          <div role="tablist" className="tabs tabs-border">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={section === "keys"}
+              className={`tab ${section === "keys" ? "tab-active" : ""}`}
+              onClick={() => setSection("keys")}
+            >
+              Ключи (DSN)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={section === "settings"}
+              className={`tab ${section === "settings" ? "tab-active" : ""}`}
+              onClick={() => setSection("settings")}
+            >
+              Настройки
+            </button>
+          </div>
+
+          {section === "keys" && (
+            <Panel
+              title={`Ключи проекта ${project.name}`}
+              description="DSN нужен SDK, чтобы отправлять события. Выключенный ключ перестаёт принимать данные."
+              actions={
+                <button type="button" className="btn btn-sm" onClick={() => openKeyModal(null)}>
+                  Новый ключ
+                </button>
+              }
+              flush
+            >
+              {keys.error ? (
+                <p className="p-5 text-sm text-error">{keys.error}</p>
+              ) : !keys.data ? (
+                <Loading />
+              ) : keys.data.length === 0 ? (
+                <div className="p-5">
+                  <EmptyState title="Ключей нет" />
+                </div>
+              ) : (
+                <ul className="divide-y divide-base-300">
+                  {keys.data.map((key) => (
+                    <li key={key.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{key.name}</span>
+                          <span className={`badge badge-sm badge-soft ${key.isActive ? "badge-success" : ""}`}>
+                            {key.isActive ? "активен" : "выключен"}
+                          </span>
+                        </div>
+                        <code className="mt-1 block truncate font-mono text-xs text-base-content/70">
+                          {key.dsn.public}
+                        </code>
+                        <div className="mt-1 text-xs text-base-content/50">
+                          лимит:{" "}
+                          {key.rateLimit.count > 0
+                            ? `${key.rateLimit.count} событий за ${key.rateLimit.window} с`
+                            : "без ограничения"}
+                        </div>
+                      </div>
+                      <Toggle
+                        checked={key.isActive}
+                        label=""
+                        onChange={() => void toggleKey(key)}
+                      />
+                      <CopyButton value={key.dsn.public} label="Скопировать DSN" />
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => openKeyModal(key)}>
+                        Изменить
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm text-error"
+                        onClick={() => void handleDeleteKey(key)}
+                      >
+                        Удалить
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          )}
+
+          {section === "settings" && (
+            <form onSubmit={(event) => void handleSaveSettings(event)} className="space-y-4">
+              <Panel title="Основное">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Field label="Название">
+                    <input
+                      className="input w-full"
+                      value={settings.name}
+                      onChange={(event) => setSettings({ ...settings, name: event.target.value })}
+                      required
+                    />
+                  </Field>
+                  <Field label="Платформа" hint="Например: python, javascript, go">
+                    <input
+                      className="input w-full"
+                      value={settings.platform}
+                      onChange={(event) => setSettings({ ...settings, platform: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Хранить события, дней" hint="Пусто — общий срок из настроек сервера">
+                    <input
+                      className="input w-full"
+                      type="number"
+                      min={1}
+                      max={3650}
+                      value={settings.retention}
+                      onChange={(event) => setSettings({ ...settings, retention: event.target.value })}
+                    />
+                  </Field>
+                  <div className="flex items-end">
+                    <Toggle
+                      checked={settings.active}
+                      label="Проект принимает события"
+                      onChange={(active) => setSettings({ ...settings, active })}
+                    />
+                  </div>
+                </div>
+              </Panel>
+
+              <Panel title="Лимиты" description="Пустое поле — лимит не задан.">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Field label="Полных событий на задачу в час" hint="Остальные события учитываются только в счётчиках">
+                    <input
+                      className="input w-full"
+                      type="number"
+                      min={0}
+                      value={settings.perHour}
+                      onChange={(event) => setSettings({ ...settings, perHour: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Квота в день">
+                    <input
+                      className="input w-full"
+                      type="number"
+                      min={0}
+                      value={settings.dailyQuota}
+                      onChange={(event) => setSettings({ ...settings, dailyQuota: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Квота в месяц">
+                    <input
+                      className="input w-full"
+                      type="number"
+                      min={0}
+                      value={settings.monthlyQuota}
+                      onChange={(event) => setSettings({ ...settings, monthlyQuota: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Всплеск в минуту">
+                    <input
+                      className="input w-full"
+                      type="number"
+                      min={0}
+                      value={settings.spikePerMinute}
+                      onChange={(event) => setSettings({ ...settings, spikePerMinute: event.target.value })}
+                    />
+                  </Field>
+                </div>
+              </Panel>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm text-error"
+                  onClick={() => void handleDeleteProject(project)}
+                >
+                  Удалить проект
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={busy}>
+                  Сохранить настройки
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      <Modal
+        open={createOpen}
+        title="Новый проект"
+        onClose={() => setCreateOpen(false)}
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => setCreateOpen(false)}>
+              Отмена
+            </button>
+            <button type="submit" form="create-project" className="btn btn-primary" disabled={busy}>
+              Создать
+            </button>
+          </>
+        }
+      >
+        <form id="create-project" className="space-y-4" onSubmit={(event) => void handleCreateProject(event)}>
+          <Field label="Название">
+            <input
+              className="input w-full"
+              value={createForm.name}
+              onChange={(event) => {
+                const name = event.target.value;
+                setCreateForm((current) => ({
+                  ...current,
+                  name,
+                  slug: slugTouched ? current.slug : slugify(name),
+                }));
+              }}
+              required
+            />
+          </Field>
+          <Field label="Адрес (slug)" hint="Латиница, цифры и дефисы">
+            <input
+              className="input w-full font-mono"
+              value={createForm.slug}
+              pattern="[a-z0-9][a-z0-9-]{0,62}"
+              onChange={(event) => {
+                setSlugTouched(true);
+                setCreateForm((current) => ({ ...current, slug: event.target.value }));
+              }}
+              required
+            />
+          </Field>
+          <Field label="Платформа" hint="Необязательно">
+            <input
+              className="input w-full"
+              value={createForm.platform}
+              onChange={(event) => setCreateForm((current) => ({ ...current, platform: event.target.value }))}
+            />
+          </Field>
+        </form>
+      </Modal>
+
+      <Modal
+        open={keyModal !== null}
+        title={keyModal?.key ? "Изменить ключ" : "Новый ключ"}
+        onClose={() => setKeyModal(null)}
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => setKeyModal(null)}>
+              Отмена
+            </button>
+            <button type="submit" form="project-key" className="btn btn-primary" disabled={busy}>
+              Сохранить
+            </button>
+          </>
+        }
+      >
+        <form id="project-key" className="space-y-4" onSubmit={(event) => void handleSaveKey(event)}>
+          <Field label="Название ключа">
+            <input
+              className="input w-full"
+              value={keyForm.label}
+              onChange={(event) => setKeyForm({ ...keyForm, label: event.target.value })}
+              placeholder="Default"
+            />
+          </Field>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Лимит событий" hint="0 — без лимита">
+              <input
+                className="input w-full"
+                type="number"
+                min={0}
+                value={keyForm.rateCount}
+                onChange={(event) => setKeyForm({ ...keyForm, rateCount: event.target.value })}
+              />
+            </Field>
+            <Field label="Окно, секунд">
+              <input
+                className="input w-full"
+                type="number"
+                min={1}
+                value={keyForm.rateWindow}
+                onChange={(event) => setKeyForm({ ...keyForm, rateWindow: event.target.value })}
+              />
+            </Field>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}

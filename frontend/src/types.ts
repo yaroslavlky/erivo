@@ -1,0 +1,192 @@
+export interface Me {
+  id: number;
+  email: string;
+  is_superuser: boolean;
+  scopes: string[];
+}
+
+export interface Organization {
+  id: number;
+  name: string;
+  slug: string;
+  settings: Record<string, unknown>;
+  role?: string | null;
+}
+
+export interface OrganizationSummary {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface Project {
+  id: number;
+  organization_id: number;
+  slug: string;
+  name: string;
+  platform: string | null;
+  issue_counter: number;
+  retention_days: number | null;
+  settings: Record<string, unknown>;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface ProjectKey {
+  id: string;
+  public: string;
+  name: string;
+  isActive: boolean;
+  dsn: { public: string };
+  rateLimit: { count: number; window: number };
+}
+
+export interface CreatedProject extends Project {
+  keys: ProjectKey[];
+}
+
+export interface Issue {
+  id: string;
+  shortId: string;
+  title: string;
+  culprit: string;
+  level: string;
+  platform: string;
+  type: string;
+  metadata: Record<string, unknown>;
+  status: "unresolved" | "resolved" | "ignored" | string;
+  firstSeen: string;
+  lastSeen: string;
+  count: string;
+  userCount: number;
+  firstRelease: string | null;
+  lastRelease: string | null;
+  assignedTo: { id: string; type: string } | null;
+  project: { id: string; slug: string; name: string };
+  stats: { "24h": Array<[number, number]> };
+}
+
+export interface IssueUpdate {
+  status?: Issue["status"];
+  assignedTo?: string | null;
+}
+
+export interface EventOut {
+  id: string;
+  eventID: string;
+  groupID: string;
+  projectID: string;
+  dateCreated: string;
+  title: string;
+  message: string;
+  platform: string;
+  release: string | null;
+  environment: string | null;
+}
+
+export type EventDetail = EventOut & Record<string, unknown>;
+
+export interface TagSummary {
+  key: string;
+  uniqueValues: number;
+  totalValues: number;
+}
+
+export interface TagValue {
+  value: string;
+  timesSeen: number;
+  firstSeen: string;
+  lastSeen: string;
+}
+
+export interface Member {
+  id: number;
+  email: string;
+  role: string;
+}
+
+export interface Membership {
+  organization_id: number;
+  user_id: number;
+  role: string;
+}
+
+export interface Invitation {
+  id: number;
+  email: string;
+  role: string;
+  token: string;
+}
+
+export interface ReleaseProject {
+  id: number;
+  slug: string;
+  name: string;
+}
+
+export interface Release {
+  version: string;
+  ref: string | null;
+  dateCreated: string;
+  dateReleased: string | null;
+  projects: ReleaseProject[];
+}
+
+export interface ReleaseFile {
+  id: number;
+  name: string;
+  sha1: string;
+  headers: Record<string, unknown>;
+  dist: string;
+}
+
+export interface RuleAction {
+  type: "email" | "webhook" | "slack" | "telegram";
+  url?: string;
+  secret?: string;
+  token?: string;
+  chat_id?: string;
+  to?: string;
+  from?: string;
+}
+
+export interface AlertRule {
+  id: number;
+  project_id: number;
+  name: string;
+  kind: "new_issue" | "regression" | "event_frequency";
+  filters: Record<string, unknown>;
+  actions: RuleAction[];
+  cooldown: number;
+  threshold: number;
+  window_minutes: number;
+  is_active: boolean;
+}
+
+export interface Outcome {
+  bucket: string;
+  category: string;
+  outcome: string;
+  reason: string;
+  count: number;
+}
+
+export interface IssuedToken {
+  id: number;
+  name: string;
+  scopes: string[];
+  token: string;
+}
+
+export interface PaginatedIssues {
+  issues: Issue[];
+  previous: string | null;
+  next: string | null;
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
+export interface LiveBatch {
+  type: string;
+  issues: Array<Record<string, unknown>>;
+}

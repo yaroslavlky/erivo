@@ -1,0 +1,76 @@
+import { useEffect, useState } from "react";
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+
+import { getToken, me as fetchMe, setToken } from "./api";
+import { AppProvider } from "./app/session";
+import { Layout } from "./components/Layout";
+import { Loading } from "./components/ui";
+import { AlertsPage } from "./pages/AlertsPage";
+import { IssueDetailPage } from "./pages/IssueDetailPage";
+import { IssuesPage } from "./pages/IssuesPage";
+import { LivePage } from "./pages/LivePage";
+import { LoginPage } from "./pages/LoginPage";
+import { OrganizationPage } from "./pages/OrganizationPage";
+import { ProjectsPage } from "./pages/ProjectsPage";
+import { ReleasesPage } from "./pages/ReleasesPage";
+import { StatsPage } from "./pages/StatsPage";
+import type { Me } from "./types";
+
+export default function App() {
+  const [user, setUser] = useState<Me | null>(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function restore() {
+      if (!getToken()) {
+        if (active) setChecking(false);
+        return;
+      }
+      try {
+        const current = await fetchMe();
+        if (active) setUser(current);
+      } catch {
+        setToken(null);
+      } finally {
+        if (active) setChecking(false);
+      }
+    }
+    void restore();
+    const expired = () => setUser(null);
+    window.addEventListener("errata:unauthorized", expired);
+    return () => {
+      active = false;
+      window.removeEventListener("errata:unauthorized", expired);
+    };
+  }, []);
+
+  if (checking) {
+    return <Loading label="Открываем Errata" />;
+  }
+
+  if (!user) {
+    return <LoginPage onLogin={setUser} />;
+  }
+
+  return (
+    <HashRouter>
+      <AppProvider me={user} onLogout={() => setUser(null)}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Navigate to="/issues" replace />} />
+            <Route path="/issues" element={<IssuesPage />} />
+            <Route path="/issues/:id" element={<IssueDetailPage />} />
+            <Route path="/live" element={<LivePage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/releases" element={<ReleasesPage />} />
+            <Route path="/alerts" element={<AlertsPage />} />
+            <Route path="/stats" element={<StatsPage />} />
+            <Route path="/organization" element={<OrganizationPage />} />
+            <Route path="*" element={<Navigate to="/issues" replace />} />
+          </Route>
+        </Routes>
+      </AppProvider>
+    </HashRouter>
+  );
+}
