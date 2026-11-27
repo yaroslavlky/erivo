@@ -16,6 +16,7 @@ from errata.core.db import Database
 from errata.domains.events.storage import FileStorage
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.organizations.access import OrganizationAccess
+from errata.domains.projects.models import Project
 from errata.domains.releases.models import Release, ReleaseFile
 from errata.domains.releases.repository import ReleaseRepository
 from errata.domains.releases.schemas import AssembleInput
@@ -148,7 +149,7 @@ class ReleaseService:
                 raise not_found()
             return await repository.files(release.id)
 
-    async def release_projects(self, release: Release) -> list[Any]:
+    async def release_projects(self, release: Release) -> list[Project]:
         async with self._database.session() as session:
             return await ReleaseRepository(session).projects(release.id)
 
