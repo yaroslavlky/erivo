@@ -65,6 +65,44 @@ FEATURES = [
     "notifications",
 ]
 
+PLATFORM_FRAMES = {
+    "javascript": (
+        "src/cache.js",
+        "acquireCache",
+        "node_modules/react/cjs/react.production.min.js",
+        "dispatch",
+        "js",
+    ),
+    "node": (
+        "src/cache.ts",
+        "acquireCache",
+        "node_modules/express/lib/router/index.js",
+        "handle",
+        "ts",
+    ),
+    "python": (
+        "app/cache.py",
+        "acquire_cache",
+        "vendor/requests/sessions.py",
+        "send",
+        "py",
+    ),
+    "go": (
+        "internal/cache/cache.go",
+        "AcquireCache",
+        "vendor/google.golang.org/grpc/clientconn.go",
+        "connect",
+        "go",
+    ),
+    "java": (
+        "src/main/java/com/acme/CacheClient.java",
+        "acquireCache",
+        "org/springframework/web/servlet/DispatcherServlet.java",
+        "doDispatch",
+        "java",
+    ),
+}
+
 EXCEPTIONS = [
     (
         "TypeError",
@@ -283,12 +321,22 @@ def issue_events(
                 }
             )
         elif exception_template is not None:
-            exc_type, value, filename, function, level = exception_template
-            function = f"{function}_{index}"
+            exc_type, value, _filename, _function, level = exception_template
+            filename, function, vendor_file, vendor_function, extension = PLATFORM_FRAMES.get(
+                platform,
+                PLATFORM_FRAMES["python"],
+            )
+            suffix = f"_{index}" if extension == "py" else str(index)
+            function = f"{function}{suffix}"
+            context = (
+                f"const result = {function}(payload)"
+                if extension in ("js", "ts")
+                else f"result = {function}(payload)"
+            )
             frames = [
                 {
-                    "filename": f"vendor/{rng.choice(['react', 'requests', 'grpc', 'fastapi'])}.py",
-                    "function": "dispatch",
+                    "filename": vendor_file,
+                    "function": vendor_function,
                     "lineno": rng.randint(10, 300),
                     "in_app": False,
                 },
@@ -297,7 +345,7 @@ def issue_events(
                     "function": function,
                     "lineno": rng.randint(20, 480),
                     "in_app": True,
-                    "context_line": f"result = {function}(payload)",
+                    "context_line": context,
                 },
             ]
             event.update(
