@@ -1,11 +1,10 @@
 """Транзакционные операции pipeline."""
 
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, cast
 from uuid import UUID
 
-import orjson
 from pydash import get as get_setting
 from sqlalchemy import case, func, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -87,7 +86,6 @@ class PipelineRepository:
     async def resolve_issues(
         self,
         events: list[Normalized],
-        projects: dict[int, Project],
         cache: Any,
     ) -> tuple[dict[IssueKey, int], set[int]]:
         grouped: defaultdict[IssueKey, list[Normalized]] = defaultdict(list)
@@ -111,7 +109,7 @@ class PipelineRepository:
                 )
                 issue = await self._session.scalar(statement)
             if issue is None:
-                issue = await self._create_issue(grouped[key][0], projects)
+                issue = await self._create_issue(grouped[key][0])
                 new.add(issue.id)
             result[key] = issue.id
         return result, new
@@ -119,7 +117,6 @@ class PipelineRepository:
     async def _create_issue(
         self,
         event: Normalized,
-        projects: dict[int, Project],
     ) -> Issue:
         counter = await ProjectRepository(self._session).next_issue_counter(event.entry.project_id)
         group = event.group
@@ -485,10 +482,4 @@ def _event_record(event: Normalized, issue_id: int) -> EventRecord:
 
 
 def _next_hour(value: datetime) -> datetime:
-    from datetime import timedelta
-
     return value + timedelta(hours=1)
-
-
-def _json(value: Any) -> str:
-    return orjson.dumps(value).decode()

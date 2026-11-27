@@ -13,7 +13,6 @@ import orjson
 
 from errata.api.errors import DomainError, not_found
 from errata.core.db import Database
-from errata.core.settings import Settings
 from errata.domains.events.storage import FileStorage
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.organizations.access import OrganizationAccess
@@ -76,11 +75,9 @@ class ReleaseService:
         self,
         database: Database,
         storage: FileStorage,
-        settings: Settings,
     ) -> None:
         self._database = database
         self._storage = storage
-        self._settings = settings
 
     async def list_releases(
         self,
@@ -304,9 +301,13 @@ class ReleaseService:
 
         prepared: list[tuple[str, str | None, dict[str, str], bytes, str]] = []
         for name, debug_id, headers, content in files:
-            sha1 = checksum(content)
-            await self._storage.put(f"blobs/{organization_id}/{sha1}", content)
-            prepared.append((name, debug_id, headers, content, sha1))
+            prepared.append((name, debug_id, headers, content, checksum(content)))
+        await asyncio.gather(
+            *(
+                self._storage.put(f"blobs/{organization_id}/{sha1}", content)
+                for _name, _debug, _headers, content, sha1 in prepared
+            )
+        )
 
         async with self._database.transaction() as session:
             repository = ReleaseRepository(session)
@@ -334,8 +335,6 @@ class ReleaseService:
                 )
 
             for name, debug_id, headers, _content, sha1 in prepared:
-                if release_id is None:
-                    continue
                 await repository.upsert_file(
                     organization_id=organization_id,
                     release_id=release_id,

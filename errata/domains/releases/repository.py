@@ -129,7 +129,7 @@ class ReleaseRepository:
     async def upsert_file(
         self,
         organization_id: int,
-        release_id: int,
+        release_id: int | None,
         debug_id: str | None,
         name: str,
         dist: str,

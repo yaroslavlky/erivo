@@ -1,5 +1,6 @@
 """Операции проектов, ключей и загрузка кэша ключей."""
 
+from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
@@ -103,7 +104,7 @@ class ProjectService:
         *,
         name: str | None,
         platform: str | None,
-        settings: dict[str, object] | None,
+        settings: dict[str, Any] | None,
         is_active: bool | None,
         retention_days: int | None,
     ) -> Project:

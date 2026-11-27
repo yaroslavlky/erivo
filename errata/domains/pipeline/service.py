@@ -52,7 +52,6 @@ class IngestPipelineService:
             )
             mapping, new = await repository.resolve_issues(
                 events,
-                projects,
                 self._cache,
             )
             groups: defaultdict[int, list[Normalized]] = defaultdict(list)

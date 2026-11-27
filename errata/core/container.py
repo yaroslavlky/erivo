@@ -59,7 +59,10 @@ class TaskSupervisor:
                 result,
                 asyncio.CancelledError,
             ):
-                logger.error("background_task_failed", exc_info=result)
+                logger.error(
+                    "background_task_failed",
+                    exc_info=(type(result), result, result.__traceback__),
+                )
 
 
 class AppProvider(Provider):
@@ -170,9 +173,8 @@ class AppProvider(Provider):
         self,
         database: Database,
         storage: FileStorage,
-        settings: Settings,
     ) -> ReleaseService:
-        return ReleaseService(database, storage, settings)
+        return ReleaseService(database, storage)
 
     @provide
     async def http_client(self) -> AsyncIterator[httpx.AsyncClient]:
@@ -201,13 +203,12 @@ class AppProvider(Provider):
     @provide
     def ingest(
         self,
-        settings: Settings,
         key_cache: ProjectKeyCache,
         rate_limiter: RateLimiter,
         buffer: EventBuffer,
         outcomes: OutcomeService,
     ) -> IngestService:
-        return IngestService(settings, key_cache, rate_limiter, buffer, outcomes)
+        return IngestService(key_cache, rate_limiter, buffer, outcomes)
 
     @provide
     def ingest_controller(

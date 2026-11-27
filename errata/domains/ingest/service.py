@@ -3,7 +3,6 @@
 import fnmatch
 from typing import Any
 
-from errata.core.settings import Settings
 from errata.domains.ingest.auth import ProjectKey, ProjectKeyCache
 from errata.domains.ingest.buffer import Entry, EventBuffer
 from errata.domains.ingest.limits import RateLimiter
@@ -42,13 +41,11 @@ class EventFilter:
 class IngestService:
     def __init__(
         self,
-        settings: Settings,
         keys: ProjectKeyCache,
         limiter: RateLimiter,
         buffer: EventBuffer,
         outcomes: OutcomeSink,
     ) -> None:
-        self._settings = settings
         self._keys = keys
         self._limiter = limiter
         self._buffer = buffer
