@@ -3,7 +3,7 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter
 
-from errata.domains.alerts.schemas import RuleIn, RuleOut
+from errata.domains.alerts.schemas import DeliveryOut, RuleIn, RuleOut
 from errata.domains.alerts.service import AlertService
 from errata.domains.identity.entities import AuthenticatedUser
 
@@ -88,6 +88,20 @@ async def delete_rule(
 ) -> None:
     user.require_scope("project:admin")
     await service.delete_rule(user, org, project, rule_id)
+
+
+@router.get(
+    "/projects/{org}/{project}/deliveries/",
+    response_model=list[DeliveryOut],
+)
+async def list_deliveries(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[AlertService],
+) -> list[DeliveryOut]:
+    user.require_scope("project:read", "project:write", "project:admin", "event:read")
+    return await service.deliveries(user, org, project)
 
 
 @router.post(

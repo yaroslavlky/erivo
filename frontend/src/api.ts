@@ -26,6 +26,7 @@ import type {
   TagSummary,
   TagValue,
   Dashboard,
+  AlertDelivery,
   IssueView,
   OwnershipRule,
   Profile,
@@ -673,6 +674,12 @@ export async function uploadReleaseFile(
   return request<ReleaseFile>(
     `/organizations/${encodeURIComponent(org)}/releases/${encodePath(version)}/files/`,
     { method: "POST", body: form },
+  );
+}
+
+export async function listDeliveries(org: string, project: string): Promise<AlertDelivery[]> {
+  return request<AlertDelivery[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/deliveries/`,
   );
 }
 

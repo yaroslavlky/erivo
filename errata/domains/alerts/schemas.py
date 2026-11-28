@@ -1,5 +1,6 @@
 """Схемы HTTP-слоя алертов."""
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
@@ -49,3 +50,14 @@ class RuleOut(BaseModel):
         return self.model_copy(
             update={"actions": [omit(action, "secret", "token", "url") for action in self.actions]}
         )
+
+
+class DeliveryOut(BaseModel):
+    id: int
+    rule_id: int | None
+    rule_name: str | None
+    status: str
+    attempts: int
+    error: str | None
+    created_at: datetime
+    payload: dict[str, Any]

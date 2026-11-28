@@ -15,7 +15,7 @@ from errata.core.settings import Settings
 from errata.domains.alerts.channels import channel
 from errata.domains.alerts.models import AlertRule
 from errata.domains.alerts.repository import AlertRepository, OutboxEvent
-from errata.domains.alerts.schemas import RuleIn
+from errata.domains.alerts.schemas import DeliveryOut, RuleIn
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.projects.access import ProjectAccess
 
@@ -127,6 +127,34 @@ class AlertService:
                 write=True,
             )
             await AlertRepository(session).delete_rule(project.id, rule_id)
+
+    async def deliveries(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        limit: int = 100,
+    ) -> list[DeliveryOut]:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await AlertRepository(session).deliveries(project.id, limit)
+        return [
+            DeliveryOut(
+                id=delivery.id,
+                rule_id=delivery.rule_id,
+                rule_name=rule_name,
+                status=delivery.status,
+                attempts=delivery.attempts,
+                error=delivery.error,
+                created_at=delivery.created_at,
+                payload=delivery.payload,
+            )
+            for delivery, rule_name in rows
+        ]
 
     async def test_rule(
         self,

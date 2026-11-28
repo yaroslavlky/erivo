@@ -97,3 +97,7 @@
 - Integration-тест отправляет `replay_event` и `replay_recording`: список содержит одну сессию, детали — два сегмента.
 - `profile` сохраняется и читается через `/profiles/`.
 - `alembic check` чистый; frontend build успешный.
+
+## История доставок
+
+- API и UI истории доставок собираются; `make check` и frontend build успешны.

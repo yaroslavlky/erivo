@@ -4,13 +4,14 @@ import {
   createRule,
   deleteRule,
   errorMessage,
+  listDeliveries,
   listRules,
   testRule,
   updateRule,
 } from "../api";
 import { useQuery } from "../app/query";
 import { useApp } from "../app/session";
-import { EmptyState, Field, Loading, Modal, PageHeader, Toggle } from "../components/ui";
+import { EmptyState, Field, Loading, Modal, PageHeader, Panel, TimeAgo, Toggle } from "../components/ui";
 import type { AlertRule, RuleAction } from "../types";
 
 type ActionType = RuleAction["type"];
@@ -182,6 +183,10 @@ export function AlertsPage() {
     orgSlug && projectSlug ? () => listRules(orgSlug, projectSlug) : null,
     [orgSlug, projectSlug],
   );
+  const deliveries = useQuery(
+    orgSlug && projectSlug ? () => listDeliveries(orgSlug, projectSlug) : null,
+    [orgSlug, projectSlug],
+  );
   const [modal, setModal] = useState<{ rule: AlertRule | null } | null>(null);
   const [form, setForm] = useState<RuleForm>(emptyForm());
   const [busy, setBusy] = useState(false);
@@ -324,6 +329,45 @@ export function AlertsPage() {
           ))}
         </div>
       )}
+
+      <Panel title="История доставок" description="Последние попытки отправки уведомлений">
+        {!deliveries.data ? (
+          <Loading />
+        ) : deliveries.data.length === 0 ? (
+          <p className="text-sm text-base-content/55">Доставок пока нет.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table table-sm">
+              <thead>
+                <tr>
+                  <th>Правило</th>
+                  <th>Статус</th>
+                  <th className="text-right">Попыток</th>
+                  <th>Ошибка</th>
+                  <th>Когда</th>
+                </tr>
+              </thead>
+              <tbody>
+                {deliveries.data.map((delivery) => (
+                  <tr key={delivery.id}>
+                    <td className="text-xs">{delivery.rule_name ?? "—"}</td>
+                    <td>
+                      <span className={`badge badge-sm ${delivery.status === "sent" ? "badge-success" : delivery.status === "failed" ? "badge-error" : "badge-ghost"}`}>
+                        {delivery.status}
+                      </span>
+                    </td>
+                    <td className="text-right tabular-nums">{delivery.attempts}</td>
+                    <td className="max-w-xs truncate text-xs text-error">{delivery.error ?? "—"}</td>
+                    <td className="whitespace-nowrap text-xs text-base-content/55">
+                      <TimeAgo value={delivery.created_at} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
 
       <Modal
         open={modal !== null}

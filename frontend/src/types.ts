@@ -172,6 +172,17 @@ export interface AlertRule {
   is_active: boolean;
 }
 
+export interface AlertDelivery {
+  id: number;
+  rule_id: number | null;
+  rule_name: string | null;
+  status: string;
+  attempts: number;
+  error: string | null;
+  created_at: string;
+  payload: Record<string, unknown>;
+}
+
 export interface Outcome {
   bucket: string;
   category: string;

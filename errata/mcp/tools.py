@@ -388,6 +388,20 @@ class McpTools:
                 f"/api/0/projects/{organization}/{selected_project}/profiles/{profile_id}/"
             )
 
+    async def list_alert_deliveries(
+        self,
+        ctx: Context,
+        org: str | None = None,
+        project: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """List recent alert delivery attempts and errors."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/deliveries/"
+            )
+
     async def search_logs(
         self,
         ctx: Context,
@@ -638,6 +652,11 @@ def register_read_tools(server: MCPServer, tools: McpTools) -> None:
     server.add_tool(
         tools.get_profile,
         description="Get one raw profile payload.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.list_alert_deliveries,
+        description="List recent alert delivery attempts, statuses and errors.",
         annotations=READ,
     )
     server.add_tool(

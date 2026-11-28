@@ -229,6 +229,21 @@ class AlertRepository:
             )
         )
 
+    async def deliveries(
+        self,
+        project_id: int,
+        limit: int,
+    ) -> list[tuple[AlertDelivery, str]]:
+        statement = (
+            select(AlertDelivery, AlertRule.name)
+            .join(AlertRule, AlertRule.id == AlertDelivery.rule_id)
+            .where(AlertRule.project_id == project_id)
+            .order_by(AlertDelivery.id.desc())
+            .limit(limit)
+        )
+        rows = (await self._session.execute(statement)).all()
+        return [(row[0], row[1]) for row in rows]
+
     async def metric_rules(self) -> list[AlertRule]:
         statement = (
             select(AlertRule)
