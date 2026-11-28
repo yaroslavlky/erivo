@@ -14,17 +14,17 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
+from errata.core.types import bigint_pk_type, json_type
 
 
 class Project(Base):
     __tablename__ = "projects"
     __table_args__ = (UniqueConstraint("organization_id", "slug"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     organization_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("organizations.id", ondelete="CASCADE"),
@@ -39,9 +39,9 @@ class Project(Base):
     )
     retention_days: Mapped[int | None] = mapped_column(Integer)
     settings: Mapped[dict[str, Any]] = mapped_column(
-        JSONB,
+        json_type(),
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(
@@ -53,7 +53,7 @@ class Project(Base):
 class ProjectKey(Base):
     __tablename__ = "project_keys"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("projects.id", ondelete="CASCADE"),

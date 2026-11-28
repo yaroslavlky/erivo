@@ -4,10 +4,10 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, LargeBinary, Text, text
-from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
+from errata.core.types import uuid_type
 
 
 class Event(Base):
@@ -17,7 +17,7 @@ class Event(Base):
         {"postgresql_partition_by": "RANGE (received_at)"},
     )
 
-    event_id: Mapped[UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
@@ -47,7 +47,7 @@ class EventReceipt(Base):
         ForeignKey("projects.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    event_id: Mapped[UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
@@ -59,7 +59,7 @@ class Attachment(Base):
         ForeignKey("projects.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    event_id: Mapped[UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
     stream_id: Mapped[str] = mapped_column(Text, primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     storage_key: Mapped[str] = mapped_column(Text)

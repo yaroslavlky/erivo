@@ -14,17 +14,17 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
+from errata.core.types import bigint_pk_type, json_type
 
 
 class Release(Base):
     __tablename__ = "releases"
     __table_args__ = (UniqueConstraint("organization_id", "version"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     organization_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("organizations.id", ondelete="CASCADE"),
@@ -84,7 +84,7 @@ class ReleaseFile(Base):
         Index("release_files_debug", "organization_id", "debug_id"),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     organization_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("organizations.id", ondelete="CASCADE"),
@@ -98,9 +98,9 @@ class ReleaseFile(Base):
     dist: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
     sha1: Mapped[str] = mapped_column(Text)
     headers: Mapped[dict[str, Any]] = mapped_column(
-        JSONB,
+        json_type(),
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
     )
 
 

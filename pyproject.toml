@@ -29,6 +29,8 @@ dependencies = [
     "dishka>=1.10.1",
     "pydash>=8.1.0",
     "cryptography>=50.0.2",
+    "aiosqlite>=0.22.1",
+    "fakeredis[lua]>=2.41.0",
 ]
 [dependency-groups]
 dev = [

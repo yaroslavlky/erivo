@@ -76,6 +76,8 @@ class AppProvider(Provider):
     @provide
     async def database(self, settings: Settings) -> AsyncIterator[Database]:
         database = Database(settings)
+        if settings.lite:
+            await database.create_schema()
         yield database
         await database.dispose()
 
@@ -264,9 +266,33 @@ def create_container(settings: Settings) -> AsyncContainer:
     )
 
 
+async def lite_maintenance(
+    alerts: AlertService,
+    outcomes: OutcomeService,
+    issues: IssueService,
+    partitions: PartitionManager,
+    stop: asyncio.Event,
+) -> None:
+    while not stop.is_set():
+        try:
+            await outcomes.drain()
+            await alerts.dispatch_outbox()
+            await alerts.check_frequency()
+            await issues.refresh_user_counts()
+            await partitions.cleanup()
+        except Exception:
+            logger.exception("lite_maintenance_failed")
+        try:
+            async with asyncio.timeout(10):
+                await stop.wait()
+        except TimeoutError:
+            pass
+
+
 @asynccontextmanager
 async def running(container: AsyncContainer) -> AsyncIterator[AsyncContainer]:
     settings = await container.get(Settings)
+    lite = settings.lite
     supervisor = await container.get(TaskSupervisor)
     stop = asyncio.Event()
     jobs = None
@@ -283,7 +309,7 @@ async def running(container: AsyncContainer) -> AsyncIterator[AsyncContainer]:
             supervisor.start(live.run(stop), "pubsub")
             supervisor.start(outcomes.flush_loop(stop), "outcomes-flush")
 
-        if role in ("worker", "beat", "all"):
+        if role in ("worker", "beat", "all") and not lite:
             jobs, deliver_task = await create_jobs(container, role in ("beat", "all"))
             await jobs.open_async()
             queues = (
@@ -311,6 +337,18 @@ async def running(container: AsyncContainer) -> AsyncIterator[AsyncContainer]:
                     outbox_loop(container, deliver_task, stop),
                     "outbox",
                 )
+
+        if lite and role in ("api", "all"):
+            supervisor.start(
+                lite_maintenance(
+                    await container.get(AlertService),
+                    outcomes or await container.get(OutcomeService),
+                    await container.get(IssueService),
+                    await container.get(PartitionManager),
+                    stop,
+                ),
+                "lite-maintenance",
+            )
 
         yield container
     finally:

@@ -52,3 +52,21 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Issue comments хранятся в `issue_comments`; транзакции, логи, check-in, user reports и сессии — в отдельном домене `telemetry`.
 - Для Sentry `span_id` хранится как 16-hex строка, `trace_id` — UUID.
 
+
+## Lite и Pro
+
+Два профиля запуска используют одну кодовую базу и одни доменные сервисы, отличается только инфраструктура.
+
+- **Lite** — один контейнер: Granian + SQLite + in-process `fakeredis`. `DATABASE_URL` начинается с `sqlite`, `VALKEY_URL` пустой, `SERVER_ROLE=all`. Схема создаётся через `Base.metadata.create_all`; Alembic и Procrastinate не запускаются. Worker один: `SERVER_WORKERS` игнорируется для SQLite. Compose: `compose.lite.yaml`.
+- **Pro** — PostgreSQL + Valkey, несколько ролей (`api`, `worker`, `beat`, `all`), Alembic, Procrastinate, партиции и `COPY`. Compose: `compose.yaml`. `pg_duckdb` остаётся опциональным и в текущую поставку не входит.
+
+Портируемость обеспечена небольшими адаптерами, а не раздвоением домена:
+
+- `errata/core/types.py` — JSON/UUID/BIGINT с вариантами для PostgreSQL и SQLite.
+- `errata/core/sql.py` — `insert_for`, `for_update`, `is_sqlite`; upsert и блокировки не протекают в сервисы.
+- `errata/core/valkey.py` — пустой `VALKEY_URL` даёт `fakeredis.aioredis.FakeRedis`; Streams и Lua проверены.
+- SQLite получает функции `least`/`greatest` на connect, WAL, `synchronous=NORMAL`, `foreign_keys=ON` и `busy_timeout` через `timeout`.
+- На SQLite нет партиций, `COPY`, `SKIP LOCKED` и Procrastinate. Pipeline пишет события обычным bulk insert с `ON CONFLICT DO NOTHING`; retention удаляет `events` напрямую.
+- Lite-maintenance в процессе делает flush/drain outcomes, outbox и доставки алертов, frequency-правила, пересчёт user counts и retention.
+
+`redislite` не используется: он поднимает отдельный старый процесс Redis без современных Streams. `fakeredis` работает в процессе и поддерживает нужные команды.

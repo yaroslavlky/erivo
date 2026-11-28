@@ -4,9 +4,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import String, cast, delete, literal, or_, select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from errata.core.sql import insert_for
 from errata.domains.identity.models import User
 from errata.domains.organizations.models import Invitation, Membership, Organization
 
@@ -56,7 +56,7 @@ class OrganizationRepository:
 
     async def add_member(self, organization_id: int, user_id: int, role: str) -> None:
         statement = (
-            insert(Membership)
+            insert_for(self._session, Membership)
             .values(organization_id=organization_id, user_id=user_id, role=role)
             .on_conflict_do_nothing()
         )
@@ -103,7 +103,7 @@ class OrganizationRepository:
         expires_at: datetime,
     ) -> Invitation:
         statement = (
-            insert(Invitation)
+            insert_for(self._session, Invitation)
             .values(
                 organization_id=organization_id,
                 email=email,

@@ -15,16 +15,16 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
+from errata.core.types import bigint_pk_type, json_type
 
 
 class AlertRule(Base):
     __tablename__ = "alert_rules"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("projects.id", ondelete="CASCADE"),
@@ -32,14 +32,14 @@ class AlertRule(Base):
     name: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(Text)
     filters: Mapped[dict[str, Any]] = mapped_column(
-        JSONB,
+        json_type(),
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
     )
     actions: Mapped[list[dict[str, Any]]] = mapped_column(
-        JSONB,
+        json_type(),
         default=list,
-        server_default=text("'[]'::jsonb"),
+        server_default=text("'[]'"),
     )
     cooldown: Mapped[int] = mapped_column(Integer, default=1800, server_default=text("1800"))
     threshold: Mapped[int] = mapped_column(Integer, default=10, server_default=text("10"))
@@ -53,7 +53,7 @@ class NotificationOutbox(Base):
         Index("notification_pending", "id", postgresql_where=text("processed_at IS NULL")),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("projects.id", ondelete="CASCADE"),
@@ -74,7 +74,7 @@ class AlertDelivery(Base):
     __tablename__ = "alert_deliveries"
     __table_args__ = (UniqueConstraint("rule_id", "outbox_id", "action_index"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     rule_id: Mapped[int | None] = mapped_column(
         BigInteger,
         ForeignKey("alert_rules.id", ondelete="CASCADE"),
@@ -84,7 +84,7 @@ class AlertDelivery(Base):
         ForeignKey("notification_outbox.id", ondelete="CASCADE"),
     )
     action_index: Mapped[int] = mapped_column(Integer)
-    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    payload: Mapped[dict[str, Any]] = mapped_column(json_type())
     status: Mapped[str] = mapped_column(Text, default="pending", server_default=text("'pending'"))
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     error: Mapped[str | None] = mapped_column(Text)

@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import case, delete, select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from errata.core.sql import for_update, insert_for
 from errata.domains.alerts.models import (
     AlertDelivery,
     AlertRule,
@@ -54,7 +54,11 @@ class AlertRepository:
         return await self._session.scalar(statement)
 
     async def create_rule(self, project_id: int, values: dict[str, Any]) -> AlertRule:
-        statement = insert(AlertRule).values(project_id=project_id, **values).returning(AlertRule)
+        statement = (
+            insert_for(self._session, AlertRule)
+            .values(project_id=project_id, **values)
+            .returning(AlertRule)
+        )
         rule = await self._session.scalar(statement)
         if rule is None:
             raise RuntimeError("rule was not created")
@@ -83,7 +87,7 @@ class AlertRepository:
         )
 
     async def pending_outbox(self, limit: int = 100) -> list[OutboxEvent]:
-        statement = (
+        statement = for_update(
             select(
                 NotificationOutbox,
                 Issue.title,
@@ -93,10 +97,12 @@ class AlertRepository:
             .outerjoin(Issue, Issue.id == NotificationOutbox.issue_id)
             .where(NotificationOutbox.processed_at.is_(None))
             .order_by(NotificationOutbox.id)
-            .limit(limit)
-            .with_for_update(of=NotificationOutbox, skip_locked=True)
+            .limit(limit),
+            self._session,
+            of=NotificationOutbox,
+            skip_locked=True,
         )
-        rows = (await self._session.execute(statement)).all()
+        rows: Any = (await self._session.execute(statement)).all()
         events: list[OutboxEvent] = []
         for row in rows:
             outbox = row[0]
@@ -144,7 +150,7 @@ class AlertRepository:
         payload: dict[str, Any],
     ) -> None:
         statement = (
-            insert(AlertDelivery)
+            insert_for(self._session, AlertDelivery)
             .values(
                 rule_id=rule_id,
                 outbox_id=outbox_id,
@@ -172,16 +178,17 @@ class AlertRepository:
         return list((await self._session.scalars(statement)).all())
 
     async def lock_delivery(self, delivery_id: int) -> DeliveryRecord | None:
-        statement = (
+        statement = for_update(
             select(AlertDelivery, AlertRule.actions)
             .join(AlertRule, AlertRule.id == AlertDelivery.rule_id)
             .where(
                 AlertDelivery.id == delivery_id,
                 AlertDelivery.status == "pending",
-            )
-            .with_for_update(of=AlertDelivery)
+            ),
+            self._session,
+            of=AlertDelivery,
         )
-        row = (await self._session.execute(statement)).first()
+        row: Any = (await self._session.execute(statement)).first()
         if row is None:
             return None
         delivery = row[0]
@@ -246,7 +253,7 @@ class AlertRepository:
         kind: str,
     ) -> None:
         await self._session.execute(
-            insert(NotificationOutbox).values(
+            insert_for(self._session, NotificationOutbox).values(
                 project_id=project_id,
                 issue_id=issue_id,
                 kind=kind,

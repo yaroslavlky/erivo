@@ -1,0 +1,32 @@
+# Errata Lite: один контейнер, SQLite, без PostgreSQL и Valkey.
+# docker compose -f compose.lite.yaml up --build
+services:
+  app:
+    image: errata:lite
+    build: .
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/errata.db
+      VALKEY_URL: ''
+      SERVER_ROLE: all
+      SERVER_WORKERS: 1
+      SECRET_KEY: ${SECRET_KEY:-development-only-change-me}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
+      ENABLE_USER_REGISTRATION: ${ENABLE_USER_REGISTRATION:-true}
+      ENABLE_DOCS: ${ENABLE_DOCS:-true}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      EMAIL_URL: ${EMAIL_URL:-}
+      FRONTEND_ORIGINS: '${FRONTEND_ORIGINS:-["http://localhost:3000"]}'
+      FILE_STORAGE_PATH: /data
+    volumes:
+      - data:/data
+    ports:
+      - '127.0.0.1:${LITE_PORT:-8000}:8000'
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    stop_grace_period: 30s
+    restart: unless-stopped
+volumes:
+  data:

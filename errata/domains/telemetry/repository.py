@@ -4,9 +4,9 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import inspect, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from errata.core.sql import insert_for
 from errata.domains.events.models import Event
 from errata.domains.telemetry.ingest import TelemetryRecord
 from errata.domains.telemetry.models import (
@@ -27,7 +27,7 @@ class TelemetryRepository:
             grouped.setdefault(type(record), []).append(record)
         for model, items in grouped.items():
             rows = [_values(item) for item in items]
-            statement = insert(model).values(rows).on_conflict_do_nothing()
+            statement = insert_for(self._session, model).values(rows).on_conflict_do_nothing()
             await self._session.execute(statement)
 
     async def transactions(self, project_id: int, limit: int) -> list[Transaction]:

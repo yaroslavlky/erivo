@@ -5,22 +5,22 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Text, func, text
-from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
+from errata.core.types import json_type, uuid_type
 
 
 class Transaction(Base):
     __tablename__ = "transactions"
     __table_args__ = (Index("transactions_project_started", "project_id", "started_at"),)
 
-    id: Mapped[UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("projects.id", ondelete="CASCADE"),
     )
-    trace_id: Mapped[UUID | None] = mapped_column(postgresql.UUID(as_uuid=True))
+    trace_id: Mapped[UUID | None] = mapped_column(uuid_type())
     span_id: Mapped[str | None] = mapped_column(Text)
     parent_span_id: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
@@ -33,21 +33,21 @@ class Transaction(Base):
     release: Mapped[str | None] = mapped_column(Text)
     environment: Mapped[str | None] = mapped_column(Text)
     tags: Mapped[dict[str, Any]] = mapped_column(
-        postgresql.JSONB,
+        json_type(),
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
     )
     measurements: Mapped[dict[str, Any]] = mapped_column(
-        postgresql.JSONB,
+        json_type(),
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
     )
     spans: Mapped[list[dict[str, Any]]] = mapped_column(
-        postgresql.JSONB,
+        json_type(),
         default=list,
-        server_default=text("'[]'::jsonb"),
+        server_default=text("'[]'"),
     )
-    payload: Mapped[dict[str, Any]] = mapped_column(postgresql.JSONB)
+    payload: Mapped[dict[str, Any]] = mapped_column(json_type())
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -61,7 +61,7 @@ class LogRecord(Base):
         Index("logs_level_timestamp", "level", "timestamp"),
     )
 
-    id: Mapped[UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("projects.id", ondelete="CASCADE"),
@@ -69,14 +69,14 @@ class LogRecord(Base):
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     level: Mapped[str] = mapped_column(Text, default="info")
     body: Mapped[str] = mapped_column(Text)
-    trace_id: Mapped[UUID | None] = mapped_column(postgresql.UUID(as_uuid=True))
+    trace_id: Mapped[UUID | None] = mapped_column(uuid_type())
     span_id: Mapped[str | None] = mapped_column(Text)
     attributes: Mapped[dict[str, Any]] = mapped_column(
-        postgresql.JSONB,
+        json_type(),
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
     )
-    payload: Mapped[dict[str, Any]] = mapped_column(postgresql.JSONB)
+    payload: Mapped[dict[str, Any]] = mapped_column(json_type())
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -87,7 +87,7 @@ class CheckIn(Base):
     __tablename__ = "check_ins"
     __table_args__ = (Index("check_ins_project_timestamp", "project_id", "timestamp"),)
 
-    id: Mapped[UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("projects.id", ondelete="CASCADE"),
@@ -96,7 +96,7 @@ class CheckIn(Base):
     status: Mapped[str] = mapped_column(Text)
     duration_ms: Mapped[int | None] = mapped_column(BigInteger)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    payload: Mapped[dict[str, Any]] = mapped_column(postgresql.JSONB)
+    payload: Mapped[dict[str, Any]] = mapped_column(json_type())
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -107,17 +107,17 @@ class UserReport(Base):
     __tablename__ = "user_reports"
     __table_args__ = (Index("user_reports_project_timestamp", "project_id", "timestamp"),)
 
-    id: Mapped[UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("projects.id", ondelete="CASCADE"),
     )
-    event_id: Mapped[UUID | None] = mapped_column(postgresql.UUID(as_uuid=True))
+    event_id: Mapped[UUID | None] = mapped_column(uuid_type())
     name: Mapped[str | None] = mapped_column(Text)
     email: Mapped[str | None] = mapped_column(Text)
     comments: Mapped[str] = mapped_column(Text)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    payload: Mapped[dict[str, Any]] = mapped_column(postgresql.JSONB)
+    payload: Mapped[dict[str, Any]] = mapped_column(json_type())
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -142,11 +142,11 @@ class Session(Base):
     release: Mapped[str | None] = mapped_column(Text)
     environment: Mapped[str | None] = mapped_column(Text)
     attributes: Mapped[dict[str, Any]] = mapped_column(
-        postgresql.JSONB,
+        json_type(),
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
     )
-    payload: Mapped[dict[str, Any]] = mapped_column(postgresql.JSONB)
+    payload: Mapped[dict[str, Any]] = mapped_column(json_type())
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

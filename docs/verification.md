@@ -24,3 +24,12 @@
 - Нагрузочные цели 1500 RPS / 2000 EPS / RSS не измерялись.
 - Реальные Python/JS/Go/Java SDK и `sentry-cli` в этой сессии не запускались.
 - Production-конфигурация reverse proxy, TLS, SSRF/egress и шифрование секретов каналов остаются задачами перед внешним трафиком.
+
+## Lite profile (SQLite + fakeredis)
+
+- `uv run python -m errata run` с `DATABASE_URL=sqlite+aiosqlite:///...` и пустым `VALKEY_URL`: старт, `/health/ready`, регистрация, логин, организация, проект, ключ.
+- Ingest через `/api/{project_id}/store/`: событие принято, issue создан, `/issues/`, `/issues/{id}/events/`, `/issues/{id}/stats/`, `/organizations/{org}/stats/` отвечают.
+- Envelope с `transaction`, `log`, `check_in`, `user_report`: записи появились в telemetry API и monitors; user counts обновились фоновой задачей.
+- `docker compose -f compose.lite.yaml -p errata-lite up -d --build`: контейнер healthy, тот же smoke-сценарий прошёл внутри Docker.
+- `make check` — успешно. `make integration` — 2 passed на PostgreSQL 17 + Valkey 8.
+- `alembic check` на чистом PostgreSQL 17 после `upgrade head` — «No new upgrade operations detected».

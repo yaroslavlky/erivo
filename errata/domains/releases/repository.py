@@ -4,9 +4,9 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import delete, literal, or_, select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from errata.core.sql import insert_for
 from errata.domains.projects.models import Project
 from errata.domains.releases.models import (
     ArtifactBundle,
@@ -45,7 +45,7 @@ class ReleaseRepository:
         date_released: datetime | None,
     ) -> Release:
         statement = (
-            pg_insert(Release)
+            insert_for(self._session, Release)
             .values(
                 organization_id=organization_id,
                 version=version,
@@ -108,7 +108,7 @@ class ReleaseRepository:
         if not slugs:
             return
         statement = (
-            pg_insert(ReleaseProject)
+            insert_for(self._session, ReleaseProject)
             .from_select(
                 ["release_id", "project_id"],
                 select(literal(release_id), Project.id).where(
@@ -137,7 +137,7 @@ class ReleaseRepository:
         headers: dict[str, Any],
     ) -> ReleaseFile:
         statement = (
-            pg_insert(ReleaseFile)
+            insert_for(self._session, ReleaseFile)
             .values(
                 organization_id=organization_id,
                 release_id=release_id,
@@ -181,7 +181,7 @@ class ReleaseRepository:
         storage_key: str,
     ) -> None:
         statement = (
-            pg_insert(FileBlob)
+            insert_for(self._session, FileBlob)
             .values(
                 organization_id=organization_id,
                 sha1=sha1,
@@ -201,7 +201,7 @@ class ReleaseRepository:
 
     async def mark_artifact(self, organization_id: int, checksum: str) -> None:
         statement = (
-            pg_insert(ArtifactBundle)
+            insert_for(self._session, ArtifactBundle)
             .values(organization_id=organization_id, checksum=checksum, state="ok")
             .on_conflict_do_nothing()
         )

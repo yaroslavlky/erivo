@@ -79,7 +79,9 @@ def main() -> None:
         from granian.constants import Interfaces, Loops
         from granian.log import LogLevels
 
-        workers = settings.SERVER_WORKERS if settings.SERVER_ROLE == "api" else 1
+        workers = (
+            settings.SERVER_WORKERS if settings.SERVER_ROLE == "api" and not settings.lite else 1
+        )
         Granian(
             "errata.runners.api:create_app",
             address=settings.HOST,

@@ -1,4 +1,4 @@
-.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all bench speed-test check
+.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all lite run-lite lite-up lite-down bench speed-test check
 install:
 	uv sync
 lock:
@@ -28,6 +28,13 @@ run-beat:
 	SERVER_ROLE=beat uv run python -m errata run
 run-all:
 	SERVER_ROLE=all uv run python -m errata run
+lite-up:
+	docker compose -f compose.lite.yaml up --build
+lite-down:
+	docker compose -f compose.lite.yaml down
+run-lite:
+	mkdir -p data
+	DATABASE_URL=sqlite+aiosqlite:///./data/errata.db VALKEY_URL= SERVER_ROLE=all uv run python -m errata run
 bench:
 	uv run python -m scripts.bench_ingest --help
 	uv run python -m scripts.bench_pipeline --help

@@ -14,10 +14,10 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
+from errata.core.types import bigint_pk_type, json_type
 
 
 class Issue(Base):
@@ -45,7 +45,7 @@ class Issue(Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("projects.id", ondelete="CASCADE"),
@@ -56,7 +56,7 @@ class Issue(Base):
     level: Mapped[str] = mapped_column(Text)
     platform: Mapped[str] = mapped_column(Text)
     type: Mapped[str] = mapped_column(Text)
-    meta: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB)
+    meta: Mapped[dict[str, Any]] = mapped_column("metadata", json_type())
     status: Mapped[str] = mapped_column(
         Text,
         default="unresolved",
@@ -122,7 +122,7 @@ class IssueComment(Base):
     __tablename__ = "issue_comments"
     __table_args__ = (Index("issue_comments_issue_created", "issue_id", "created_at"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     issue_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("issues.id", ondelete="CASCADE"),

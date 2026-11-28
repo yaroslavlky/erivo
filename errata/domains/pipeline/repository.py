@@ -7,11 +7,11 @@ from uuid import UUID
 
 from pydash import get as get_setting
 from sqlalchemy import case, func, select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from errata.core.sql import insert_for, is_sqlite
 from errata.domains.alerts.models import NotificationOutbox
-from errata.domains.events.models import Attachment, Event
+from errata.domains.events.models import Attachment, Event, EventReceipt
 from errata.domains.ingest.buffer import Entry
 from errata.domains.issues.models import (
     Issue,
@@ -56,6 +56,31 @@ class PipelineRepository:
     async def reserve_events(self, events: list[Normalized]) -> list[Normalized]:
         if not events:
             return []
+
+        if is_sqlite(self._session):
+            rows = [
+                {
+                    "project_id": event.entry.project_id,
+                    "event_id": event.event_id,
+                    "received_at": event.received,
+                }
+                for event in events
+            ]
+            statement = (
+                insert_for(self._session, EventReceipt)
+                .values(rows)
+                .on_conflict_do_nothing()
+                .returning(EventReceipt.project_id, EventReceipt.event_id)
+            )
+            accepted: Any = (await self._session.execute(statement)).all()
+            keys = {(row[0], row[1]) for row in accepted}
+            result: list[Normalized] = []
+            for event in events:
+                key = (event.entry.project_id, event.event_id)
+                if key in keys:
+                    result.append(event)
+                    keys.remove(key)
+            return result
 
         raw = await (await self._session.connection()).get_raw_connection()
         driver = cast("Any", raw.driver_connection)
@@ -247,7 +272,7 @@ class PipelineRepository:
         buckets = Counter(event.hour for event in events)
         if not buckets:
             return
-        statement = insert(IssueStatBucket).values(
+        statement = insert_for(self._session, IssueStatBucket).values(
             [
                 {"issue_id": issue_id, "bucket": hour, "count": count}
                 for hour, count in sorted(buckets.items())
@@ -333,7 +358,7 @@ class PipelineRepository:
         if not rows:
             return
 
-        statement = insert(IssueTagValue).values(rows)
+        statement = insert_for(self._session, IssueTagValue).values(rows)
         statement = statement.on_conflict_do_update(
             index_elements=[
                 IssueTagValue.issue_id,
@@ -356,6 +381,27 @@ class PipelineRepository:
 
     async def copy_events(self, records: list[EventRecord]) -> None:
         if not records:
+            return
+        if is_sqlite(self._session):
+            columns = (
+                "event_id",
+                "received_at",
+                "project_id",
+                "issue_id",
+                "timestamp",
+                "level",
+                "platform",
+                "release",
+                "environment",
+                "transaction",
+                "title",
+                "user_key",
+                "payload",
+            )
+            rows = [dict(zip(columns, record, strict=True)) for record in records]
+            await self._session.execute(
+                insert_for(self._session, Event).values(rows).on_conflict_do_nothing()
+            )
             return
         raw = await (await self._session.connection()).get_raw_connection()
         driver = cast("Any", raw.driver_connection)
@@ -396,7 +442,9 @@ class PipelineRepository:
             }
             for entry, key in attachments
         ]
-        await self._session.execute(insert(Attachment).values(rows).on_conflict_do_nothing())
+        await self._session.execute(
+            insert_for(self._session, Attachment).values(rows).on_conflict_do_nothing()
+        )
 
     async def persist_releases_outcomes(
         self,
@@ -417,7 +465,7 @@ class PipelineRepository:
             key=lambda item: (item[0], item[1], item[2]),
         ):
             release = await self._session.scalar(
-                insert(Release)
+                insert_for(self._session, Release)
                 .values(organization_id=organization_id, version=version)
                 .on_conflict_do_nothing()
                 .returning(Release.id)
@@ -431,7 +479,7 @@ class PipelineRepository:
                 )
             if release is not None:
                 await self._session.execute(
-                    insert(ReleaseProject)
+                    insert_for(self._session, ReleaseProject)
                     .values(release_id=release, project_id=project_id)
                     .on_conflict_do_nothing()
                 )
@@ -449,7 +497,7 @@ class PipelineRepository:
                 }
                 for (project_id, hour), count in sorted(counts.items())
             ]
-            statement = insert(Outcome).values(rows)
+            statement = insert_for(self._session, Outcome).values(rows)
             statement = statement.on_conflict_do_update(
                 index_elements=[
                     Outcome.project_id,

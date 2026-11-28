@@ -7,8 +7,9 @@ from sqlalchemy import delete, select, text, tuple_
 
 from errata.core.db import Database
 from errata.core.settings import Settings
+from errata.core.sql import for_update, is_sqlite
 from errata.domains.alerts.models import AlertDelivery, NotificationOutbox
-from errata.domains.events.models import EventReceipt
+from errata.domains.events.models import Event, EventReceipt
 from errata.domains.issues.models import Issue, IssueStatBucket
 from errata.domains.outcomes.models import Outcome
 
@@ -29,6 +30,9 @@ class PartitionManager:
         self._settings = settings
 
     async def maintain(self) -> None:
+        async with self._database.session() as check:
+            if is_sqlite(check):
+                return
         today = datetime.now(UTC).date()
         cutoff = today - timedelta(days=self._settings.EVENT_RETENTION_DAYS)
         async with self._database.transaction() as session:
@@ -66,23 +70,31 @@ class PartitionManager:
         issue_cutoff = now - timedelta(days=self._settings.ISSUE_RETENTION_DAYS)
 
         async with self._database.transaction() as session:
+            if is_sqlite(session):
+                await session.execute(delete(Event).where(Event.received_at < event_cutoff))
             await session.execute(
                 delete(EventReceipt).where(
                     tuple_(EventReceipt.project_id, EventReceipt.event_id).in_(
-                        select(EventReceipt.project_id, EventReceipt.event_id)
-                        .where(EventReceipt.received_at < event_cutoff)
-                        .limit(1000)
-                        .with_for_update(skip_locked=True)
+                        for_update(
+                            select(EventReceipt.project_id, EventReceipt.event_id)
+                            .where(EventReceipt.received_at < event_cutoff)
+                            .limit(1000),
+                            session,
+                            skip_locked=True,
+                        )
                     )
                 )
             )
             await session.execute(
                 delete(IssueStatBucket).where(
                     tuple_(IssueStatBucket.issue_id, IssueStatBucket.bucket).in_(
-                        select(IssueStatBucket.issue_id, IssueStatBucket.bucket)
-                        .where(IssueStatBucket.bucket < event_cutoff)
-                        .limit(1000)
-                        .with_for_update(skip_locked=True)
+                        for_update(
+                            select(IssueStatBucket.issue_id, IssueStatBucket.bucket)
+                            .where(IssueStatBucket.bucket < event_cutoff)
+                            .limit(1000),
+                            session,
+                            skip_locked=True,
+                        )
                     )
                 )
             )

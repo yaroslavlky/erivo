@@ -28,8 +28,20 @@ async def migrate_queue() -> None:
 
 
 def main() -> None:
+    settings = Settings()
+    if settings.lite:
+        asyncio.run(_create_sqlite_schema(settings))
+        return
     command.upgrade(Config("alembic.ini"), "head")
     asyncio.run(migrate_queue())
+
+
+async def _create_sqlite_schema(settings: Settings) -> None:
+    database = Database(settings)
+    try:
+        await database.create_schema()
+    finally:
+        await database.dispose()
 
 
 if __name__ == "__main__":

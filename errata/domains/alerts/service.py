@@ -150,13 +150,17 @@ class AlertService:
                     type(exc).__name__,
                 ) from exc
 
-    async def dispatch_outbox(self, task: Any) -> None:
+    async def dispatch_outbox(self, task: Any | None = None) -> None:
         async with self._database.transaction() as session:
             repository = AlertRepository(session)
             events = await repository.pending_outbox()
             for event in events:
                 await self._dispatch_event(repository, event)
                 await repository.mark_outbox_processed(event.id)
+
+        if task is None:
+            await self.deliver_pending()
+            return
 
         async with self._database.session() as session:
             pending = await AlertRepository(session).pending_delivery_ids()
@@ -168,6 +172,15 @@ class AlertService:
             except Exception as exc:
                 if type(exc).__name__ != "AlreadyEnqueued":
                     raise
+
+    async def deliver_pending(self) -> None:
+        async with self._database.session() as session:
+            pending = await AlertRepository(session).pending_delivery_ids()
+        for delivery_id in pending:
+            try:
+                await self.deliver(delivery_id)
+            except Exception:
+                logger.exception("alert_delivery_failed", extra={"delivery_id": delivery_id})
 
     async def _dispatch_event(
         self,

@@ -54,3 +54,7 @@ class Settings(BaseSettings):
 
     SOURCEMAP_CACHE_BYTES: int = 64 * 1024 * 1024
     SESSION_TTL_SECONDS: int = 86400 * 7
+
+    @property
+    def lite(self) -> bool:
+        return self.DATABASE_URL.startswith("sqlite")

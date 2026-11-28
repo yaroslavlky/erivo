@@ -3,9 +3,9 @@
 from datetime import datetime
 
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from errata.core.sql import insert_for
 from errata.domains.outcomes.models import Outcome
 from errata.domains.projects.models import Project
 
@@ -17,7 +17,7 @@ class OutcomeRepository:
     async def upsert_many(self, rows: list[dict[str, object]]) -> None:
         if not rows:
             return
-        statement = insert(Outcome).values(rows)
+        statement = insert_for(self._session, Outcome).values(rows)
         statement = statement.on_conflict_do_update(
             index_elements=[
                 Outcome.project_id,

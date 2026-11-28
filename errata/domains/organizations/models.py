@@ -4,22 +4,22 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Text, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
+from errata.core.types import bigint_pk_type, json_type
 
 
 class Organization(Base):
     __tablename__ = "organizations"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     slug: Mapped[str] = mapped_column(Text, unique=True)
     settings: Mapped[dict[str, Any]] = mapped_column(
-        JSONB,
+        json_type(),
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
     )
 
 
@@ -43,7 +43,7 @@ class Invitation(Base):
     __tablename__ = "invitations"
     __table_args__ = (UniqueConstraint("organization_id", "email"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     organization_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("organizations.id", ondelete="CASCADE"),
@@ -58,7 +58,7 @@ class Team(Base):
     __tablename__ = "teams"
     __table_args__ = (UniqueConstraint("organization_id", "slug"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
     organization_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("organizations.id", ondelete="CASCADE"),
