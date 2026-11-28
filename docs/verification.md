@@ -64,7 +64,7 @@
 
 - `tests/test_mcp_shaping.py`, `tests/test_mcp_tools.py` — 10 passed: сжатие, PII, scope, write-gating, маппинг triage.
 - In-process вызовы `MCPServer.call_tool` против заполненного стенда: `list_organizations`, `search_issues`, `get_issue_context`, `list_members`, `update_issue`.
-- HTTP transport: `python -m errata mcp --transport streamable-http` и официальный `mcp.Client` — 17 read-tools, вызовы вернули данные.
+- HTTP transport: `python -m errata mcp --transport streamable-http` и официальный `mcp.Client` — 19 read-tools, вызовы вернули данные.
 - Docker Lite + MCP: `docker compose -f compose.lite.yaml --profile ai up` — контейнер MCP поднялся, клиент получил организации, issues и контекст `APP-1`.
 - `update_issue` меняет статус и возвращает issue; статус восстановлен после проверки.
 - `make check` — 49 passed, pyright 0 errors.
