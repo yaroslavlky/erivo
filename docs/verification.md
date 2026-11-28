@@ -59,3 +59,12 @@
 - pg_duckdb стоит включать, когда аналитических строк много; для маленьких инсталляций выгоднее обычный PostgreSQL. Lite остаётся самым простым и самым дешёвым по инфраструктуре.
 
 Цифры получены на одной машине без ограничения CPU/RAM, это ориентир, а не SLA. Сырые результаты: `speed-test/profiles.json` и `speed-test/errata-bench-*-api.json`.
+
+## MCP
+
+- `tests/test_mcp_shaping.py`, `tests/test_mcp_tools.py` — 10 passed: сжатие, PII, scope, write-gating, маппинг triage.
+- In-process вызовы `MCPServer.call_tool` против заполненного стенда: `list_organizations`, `search_issues`, `get_issue_context`, `list_members`, `update_issue`.
+- HTTP transport: `python -m errata mcp --transport streamable-http` и официальный `mcp.Client` — 17 read-tools, вызовы вернули данные.
+- Docker Lite + MCP: `docker compose -f compose.lite.yaml --profile ai up` — контейнер MCP поднялся, клиент получил организации, issues и контекст `APP-1`.
+- `update_issue` меняет статус и возвращает issue; статус восстановлен после проверки.
+- `make check` — 49 passed, pyright 0 errors.

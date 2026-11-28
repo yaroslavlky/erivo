@@ -6,9 +6,12 @@ import getpass
 import json
 import logging
 import signal
+import sys
 
 from errata.core.container import create_container, running
+from errata.core.db import Database
 from errata.core.settings import Settings
+from errata.domains.identity.repository import IdentityRepository
 from errata.domains.identity.service import IdentityService
 
 
@@ -50,12 +53,41 @@ async def create_superuser(settings: Settings, email: str, password: str) -> Non
         await container.close()
 
 
+async def create_token(settings: Settings, email: str, name: str, scopes: list[str]) -> None:
+    container = create_container(settings)
+    try:
+        database = await container.get(Database)
+        async with database.session() as session:
+            user = await IdentityRepository(session).find_user_by_email(email)
+        if user is None:
+            raise SystemExit(f"user not found: {email}")
+        service = await container.get(IdentityService)
+        token = await service.issue_token(user.id, name, scopes)
+        print({"id": token.id, "name": token.name, "scopes": token.scopes, "token": token.token})
+    finally:
+        await container.close()
+
+
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "mcp":
+        from errata.mcp.main import main as mcp_main
+
+        mcp_main(sys.argv[2:])
+        return
+
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "command", choices=["run", "create-user", "migrate"], default="run", nargs="?"
+        "command",
+        choices=["run", "create-user", "create-token", "migrate", "mcp"],
+        default="run",
+        nargs="?",
     )
     parser.add_argument("--email")
+    parser.add_argument("--name", default="mcp")
+    parser.add_argument(
+        "--scopes",
+        default="org:read,project:read,project:releases,event:read,event:write",
+    )
     args = parser.parse_args()
     settings = Settings()
     configure_logging()
@@ -72,6 +104,13 @@ def main() -> None:
         if len(password) < 8:
             parser.error("Password must be at least 8 characters")
         asyncio.run(create_superuser(settings, email, password))
+        return
+
+    if args.command == "create-token":
+        if not args.email:
+            parser.error("--email is required")
+        scopes = [scope.strip() for scope in args.scopes.split(",") if scope.strip()]
+        asyncio.run(create_token(settings, args.email, args.name, scopes))
         return
 
     if settings.SERVER_ROLE in ("api", "all"):

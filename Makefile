@@ -1,4 +1,4 @@
-.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all lite run-lite lite-up lite-down analytics-up analytics-down compare-profiles chart-profiles bench speed-test check
+.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all lite run-lite lite-up lite-down analytics-up analytics-down mcp-up mcp-lite-up compare-profiles chart-profiles bench speed-test check
 install:
 	uv sync
 lock:
@@ -36,6 +36,10 @@ analytics-up:
 	docker compose -f compose.yaml -f compose.analytics.yaml --profile single up --build
 analytics-down:
 	docker compose -f compose.yaml -f compose.analytics.yaml --profile single down
+mcp-up:
+	docker compose --profile single --profile ai up -d --build all mcp
+mcp-lite-up:
+	docker compose -f compose.lite.yaml --profile ai up -d --build
 compare-profiles:
 	uv run python -m scripts.compare_profiles
 chart-profiles:

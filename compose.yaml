@@ -79,6 +79,33 @@ services:
       migrate:
         condition: service_completed_successfully
     restart: unless-stopped
+  mcp:
+    image: errata:local
+    build: .
+    profiles: [ai]
+    environment:
+      ERRATA_URL: ${MCP_ERRATA_URL:-http://all:8000}
+      ERRATA_TOKEN: ${MCP_TOKEN:-}
+      MCP_ORG: ${MCP_ORG:-}
+      MCP_PROJECT: ${MCP_PROJECT:-}
+      MCP_ENABLE_WRITES: ${MCP_ENABLE_WRITES:-false}
+    command:
+      - python
+      - -m
+      - errata
+      - mcp
+      - --transport
+      - streamable-http
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8001"
+    ports:
+      - '127.0.0.1:${MCP_PORT:-8001}:8001'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
   all:
     <<: *app
     profiles: [single]

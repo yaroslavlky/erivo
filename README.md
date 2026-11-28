@@ -75,6 +75,14 @@ make integration    # Docker, Postgres 17, Valkey 8
 
 В исходной среде: Python 3.13.5, 15 pure/core тестов прошли, `compileall` успешно. Полный `make check` не подтверждён: нет доступа к PyPI, нет Redis/asyncpg/msgspec/zstandard/procrastinate/ruff/pyright, нет Docker. Lock-файл не создан. Подробности в [docs/verification.md](docs/verification.md).
 
+## MCP для AI-агентов
+
+Сервер `errata mcp` отдаёт issues, события, трейсы, логи и релизы через Model Context Protocol. Запуск, токены и настройка Cursor/Claude: [docs/mcp.md](docs/mcp.md).
+
+```sh
+MCP_TOKEN='<token>' MCP_ORG=demo make mcp-up
+```
+
 ## Сравнение
 
 - Sentry self-hosted: [speed-test/comparison/sentry.md](speed-test/comparison/sentry.md)
