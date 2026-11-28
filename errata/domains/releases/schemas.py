@@ -64,3 +64,13 @@ class ChunkOptionsOut(BaseModel):
     hash_algorithm: str = Field(alias="hashAlgorithm")
     compression: list[str]
     accept: list[str]
+
+
+class DebugFileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    debug_id: str
+    arch: str
+    file_format: str
+    size: int

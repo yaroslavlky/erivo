@@ -138,3 +138,11 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Точки складываются в `metric_points`; scrubber применяется к attributes до записи.
 - API: список точек и summary по name (count/sum/avg/min/max/p50/p95). Summary считается в Python по последним 20k точкам за период.
 - UI Metrics показывает summary и последние точки. MCP: `list_metrics`, `get_metric_summary`.
+
+## Нативная символикация
+
+- Для DIF используется Python-обёртка `symbolic` (MIT, Rust Symbolic). Загруженный ELF/PDB/Breakpad/PE-файл превращается в SymCache в thread pool, SymCache хранится в FileStorage.
+- `debug_files` хранит project/debug_id/arch/file_format/storage_key/size. API: upload/list/delete в `/projects/{org}/{project}/debug-files/`.
+- Pipeline проверяет `instruction_addr` и `debug_meta.images` до JavaScript-символикации. `ObjectLookup` находит образ по адресу, `SymCache.lookup` заполняет function/filename/lineno.
+- Ошибки символикации не роняют событие: инкрементится `errata_native_symbolication_errors_total`, payload остаётся исходным.
+- Поддержан формат ELF (проверено на скомпилированном C-бинарнике); PDB/Breakpad/PE обрабатываются тем же Symbolic, но реальными файлами на стенде не проверялись.

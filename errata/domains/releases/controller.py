@@ -5,13 +5,16 @@ from typing import Annotated, Any, cast
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, File, Form, Request, UploadFile
 
+from errata.api.errors import DomainError
 from errata.core.settings import Settings
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.projects.models import Project
 from errata.domains.releases.models import Release
+from errata.domains.releases.native import NativeSymbolicationService
 from errata.domains.releases.schemas import (
     AssembleInput,
     ChunkOptionsOut,
+    DebugFileOut,
     ProjectRefOut,
     ReleaseCreate,
     ReleaseFileOut,
@@ -52,6 +55,52 @@ def require_release_scope(user: AuthenticatedUser, *, write: bool = False) -> No
         "project:admin",
         "org:ci",
     )
+
+
+@router.post(
+    "/projects/{org}/{project}/debug-files/",
+    response_model=list[DebugFileOut],
+)
+async def upload_debug_file(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[NativeSymbolicationService],
+    file: Annotated[UploadFile, File()],
+) -> list[DebugFileOut]:
+    require_release_scope(user, write=True)
+    data = await file.read()
+    if len(data) > MAX_FILE_BYTES:
+        raise DomainError(413, "file_too_large", "Debug file is too large")
+    rows = await service.upload(user, org, project, data)
+    return [DebugFileOut.model_validate(row) for row in rows]
+
+
+@router.get(
+    "/projects/{org}/{project}/debug-files/",
+    response_model=list[DebugFileOut],
+)
+async def list_debug_files(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[NativeSymbolicationService],
+) -> list[DebugFileOut]:
+    require_release_scope(user)
+    rows = await service.list(user, org, project)
+    return [DebugFileOut.model_validate(row) for row in rows]
+
+
+@router.delete("/projects/{org}/{project}/debug-files/{file_id}/", status_code=204)
+async def delete_debug_file(
+    org: str,
+    project: str,
+    file_id: int,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[NativeSymbolicationService],
+) -> None:
+    require_release_scope(user, write=True)
+    await service.delete(user, org, project, file_id)
 
 
 @router.get("/organizations/{org}/releases/", response_model=list[ReleaseOut])

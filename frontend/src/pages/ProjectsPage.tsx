@@ -4,14 +4,17 @@ import {
   createKey,
   createOwnership,
   createProject,
+  deleteDebugFile,
   deleteKey,
   deleteOwnership,
   deleteProject,
   errorMessage,
   listKeys,
+  listDebugFiles,
   listMembers,
   listOwnership,
   updateKey,
+  uploadDebugFile,
   updateProject,
 } from "../api";
 import { slugify } from "../app/format";
@@ -27,7 +30,7 @@ import {
   Panel,
   Toggle,
 } from "../components/ui";
-import type { OwnershipRule, Project, ProjectKey } from "../types";
+import type { DebugFile, OwnershipRule, Project, ProjectKey } from "../types";
 
 interface SettingsForm {
   name: string;
@@ -126,6 +129,10 @@ export function ProjectsPage() {
     [orgSlug, projectSlug],
   );
   const members = useQuery(orgSlug ? () => listMembers(orgSlug) : null, [orgSlug]);
+  const debugFiles = useQuery(
+    orgSlug && projectSlug ? () => listDebugFiles(orgSlug, projectSlug) : null,
+    [orgSlug, projectSlug],
+  );
 
   useEffect(() => {
     if (project) setSettings(settingsFrom(project));
@@ -234,6 +241,28 @@ export function ProjectsPage() {
       await deleteOwnership(orgSlug, projectSlug, rule.id);
       ownership.reload();
       notify("Правило удалено", "success");
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    }
+  }
+
+  async function uploadDif(file: File | undefined) {
+    if (!orgSlug || !projectSlug || !file) return;
+    try {
+      await uploadDebugFile(orgSlug, projectSlug, file);
+      debugFiles.reload();
+      notify("Debug-файл загружен", "success");
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    }
+  }
+
+  async function removeDif(file: DebugFile) {
+    if (!orgSlug || !projectSlug) return;
+    try {
+      await deleteDebugFile(orgSlug, projectSlug, file.id);
+      debugFiles.reload();
+      notify("Debug-файл удалён", "success");
     } catch (error) {
       notify(errorMessage(error), "error");
     }
@@ -668,6 +697,41 @@ export function ProjectsPage() {
                     Добавить
                   </button>
                 </div>
+              </Panel>
+
+              <Panel
+                title="Native debug files"
+                description="ELF/PDB/Breakpad-файлы для нативной символикации."
+              >
+                <input
+                  type="file"
+                  className="file-input file-input-sm w-full"
+                  onChange={(event) => {
+                    void uploadDif(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+                {debugFiles.data && debugFiles.data.length > 0 ? (
+                  <ul className="mt-4 divide-y divide-base-300">
+                    {debugFiles.data.map((file) => (
+                      <li key={file.id} className="flex flex-wrap items-center gap-2 py-2 text-xs">
+                        <code className="font-mono">{file.debug_id}</code>
+                        <span className="badge badge-ghost badge-sm">{file.arch}</span>
+                        <span className="text-base-content/55">{file.file_format}</span>
+                        <span className="text-base-content/55">{file.size} B</span>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-xs ml-auto text-error"
+                          onClick={() => void removeDif(file)}
+                        >
+                          Удалить
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-base-content/55">Файлов пока нет.</p>
+                )}
               </Panel>
 
               <Panel title="Лимиты" description="Пустое поле — лимит не задан.">

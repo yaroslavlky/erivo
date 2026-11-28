@@ -13,6 +13,7 @@ from errata.core.db import Database
 from errata.core.settings import Settings
 from errata.domains.events.storage import FileStorage
 from errata.domains.ingest.buffer import Entry
+from errata.domains.releases.native import NativeSymbolicator
 from errata.domains.releases.repository import ReleaseRepository
 from errata.domains.releases.service import normalize_path
 from errata.domains.releases.sourcemap import SourceMap
@@ -34,14 +35,18 @@ class Symbolicator:
             maxsize=settings.SOURCEMAP_CACHE_BYTES,
             getsizeof=lambda value: value.size,
         )
+        self._native = NativeSymbolicator(database, storage)
 
     async def symbolicate(self, entry: Entry) -> bytes:
-        if b"javascript" not in entry.payload and b"node" not in entry.payload:
-            return entry.payload
+        payload = entry.payload
+        if b"instruction_addr" in payload:
+            payload = await self._native.symbolicate(entry.project_id, payload)
+        if b"javascript" not in payload and b"node" not in payload:
+            return payload
         try:
-            data = cast("dict[str, Any]", orjson.loads(entry.payload))
+            data = cast("dict[str, Any]", orjson.loads(payload))
             if data.get("platform") not in ("javascript", "node"):
-                return entry.payload
+                return payload
 
             frames = list(
                 flatten(
@@ -120,8 +125,8 @@ class Symbolicator:
                     frame.update(mapped)
                     changed = True
 
-            return orjson.dumps(data) if changed else entry.payload
+            return orjson.dumps(data) if changed else payload
         except Exception:
             ERRORS.inc()
             logger.exception("symbolication_failed")
-            return entry.payload
+            return payload

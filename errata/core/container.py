@@ -40,6 +40,7 @@ from errata.domains.pipeline.service import IngestPipelineService
 from errata.domains.pipeline.symbolication import Symbolicator
 from errata.domains.projects.service import ProjectKeyLoader, ProjectService
 from errata.domains.projects.vcs import VcsService
+from errata.domains.releases.native import NativeSymbolicationService
 from errata.domains.releases.service import ReleaseService
 from errata.domains.telemetry.service import TelemetryService
 from errata.tasks.jobs import create_jobs, outbox_loop
@@ -159,6 +160,14 @@ class AppProvider(Provider):
     @provide
     def telemetry(self, database: Database) -> TelemetryService:
         return TelemetryService(database)
+
+    @provide
+    def native_symbolication(
+        self,
+        database: Database,
+        storage: FileStorage,
+    ) -> NativeSymbolicationService:
+        return NativeSymbolicationService(database, storage)
 
     @provide
     def symbolicator(

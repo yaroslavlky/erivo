@@ -27,6 +27,7 @@ from errata.domains.outcomes.models import Outcome
 from errata.domains.projects.models import OwnershipRule, Project, ProjectKey, ProjectTeam
 from errata.domains.releases.models import (
     ArtifactBundle,
+    DebugFile,
     FileBlob,
     Release,
     ReleaseFile,
@@ -52,6 +53,7 @@ __all__ = [
     "ArtifactBundle",
     "Attachment",
     "CheckIn",
+    "DebugFile",
     "Event",
     "EventReceipt",
     "FileBlob",

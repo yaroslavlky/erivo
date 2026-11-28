@@ -112,3 +112,9 @@
 
 - Integration-тест отправляет `trace_metric` item и проверяет `/metrics/` и `/metrics/summary/`.
 - Alembic check чистый, frontend build успешный.
+
+## Нативная символикация
+
+- `tests/test_native.py`: gcc-бинарник → SymCache → lookup функции `helper` и строки 2.
+- End-to-end на Lite: загрузка ELF через `/debug-files/`, событие с `debug_meta.images` и `instruction_addr`; итоговый frame получил `function=helper`, `filename=...sample.c`, `lineno=2`.
+- `make check` — 50 passed; integration — 3 passed; Alembic check чистый; frontend build успешный.

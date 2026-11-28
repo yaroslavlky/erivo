@@ -104,6 +104,29 @@ class ReleaseFile(Base):
     )
 
 
+class DebugFile(Base):
+    __tablename__ = "debug_files"
+    __table_args__ = (
+        UniqueConstraint("project_id", "debug_id", "arch"),
+        Index("debug_files_project", "project_id", "debug_id"),
+    )
+
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("projects.id", ondelete="CASCADE"),
+    )
+    debug_id: Mapped[str] = mapped_column(Text)
+    arch: Mapped[str] = mapped_column(Text)
+    file_format: Mapped[str] = mapped_column(Text)
+    storage_key: Mapped[str] = mapped_column(Text)
+    size: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+
 class ArtifactBundle(Base):
     __tablename__ = "artifact_bundles"
 

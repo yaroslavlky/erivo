@@ -32,6 +32,7 @@ dependencies = [
     "aiosqlite>=0.22.1",
     "fakeredis[lua]>=2.41.0",
     "mcp>=2.3.0",
+    "symbolic>=13.9.0",
 ]
 [dependency-groups]
 dev = [

@@ -10,6 +10,7 @@ from errata.core.sql import insert_for
 from errata.domains.projects.models import Project
 from errata.domains.releases.models import (
     ArtifactBundle,
+    DebugFile,
     FileBlob,
     Release,
     ReleaseFile,
@@ -20,6 +21,34 @@ from errata.domains.releases.models import (
 class ReleaseRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def debug_files(self, project_id: int, debug_ids: list[str]) -> list[DebugFile]:
+        if not debug_ids:
+            return []
+        statement = select(DebugFile).where(
+            DebugFile.project_id == project_id,
+            DebugFile.debug_id.in_(debug_ids),
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def all_debug_files(self, project_id: int) -> list[DebugFile]:
+        statement = (
+            select(DebugFile)
+            .where(DebugFile.project_id == project_id)
+            .order_by(DebugFile.created_at.desc())
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def find_debug_file(self, project_id: int, file_id: int) -> DebugFile | None:
+        statement = select(DebugFile).where(
+            DebugFile.project_id == project_id,
+            DebugFile.id == file_id,
+        )
+        return await self._session.scalar(statement)
+
+    async def delete_debug_file(self, file: DebugFile) -> None:
+        await self._session.delete(file)
+        await self._session.flush()
 
     async def find(self, organization_id: int, version: str) -> Release | None:
         statement = select(Release).where(

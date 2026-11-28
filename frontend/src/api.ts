@@ -26,6 +26,7 @@ import type {
   TagSummary,
   TagValue,
   Dashboard,
+  DebugFile,
   AlertDelivery,
   IssueView,
   MetricPoint,
@@ -167,6 +168,36 @@ export async function updateOrganization(
     method: "PUT",
     body,
   });
+}
+
+export async function listDebugFiles(org: string, project: string): Promise<DebugFile[]> {
+  return request<DebugFile[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/debug-files/`,
+  );
+}
+
+export async function uploadDebugFile(
+  org: string,
+  project: string,
+  file: File,
+): Promise<DebugFile[]> {
+  const form = new FormData();
+  form.set("file", file);
+  return request<DebugFile[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/debug-files/`,
+    { method: "POST", body: form },
+  );
+}
+
+export async function deleteDebugFile(
+  org: string,
+  project: string,
+  fileId: number,
+): Promise<void> {
+  await request<void>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/debug-files/${fileId}/`,
+    { method: "DELETE" },
+  );
 }
 
 export async function listOwnership(

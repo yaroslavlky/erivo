@@ -19,6 +19,14 @@ export interface OrganizationSummary {
   slug: string;
 }
 
+export interface DebugFile {
+  id: number;
+  debug_id: string;
+  arch: string;
+  file_format: string;
+  size: number;
+}
+
 export interface OwnershipRule {
   id: number;
   project_id: number;
