@@ -1,5 +1,7 @@
 # Errata vs GlitchTip
 
+Сравнение с Sentry self-hosted: [sentry.md](sentry.md).
+
 Одинаковый HTTP-ingest-нагрузчик, одинаковые уровни конкурентности, одинаковые операции API. Оба стека запущены на одном хосте.
 
 ## Ingest

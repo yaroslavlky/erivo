@@ -75,6 +75,12 @@ make integration    # Docker, Postgres 17, Valkey 8
 
 В исходной среде: Python 3.13.5, 15 pure/core тестов прошли, `compileall` успешно. Полный `make check` не подтверждён: нет доступа к PyPI, нет Redis/asyncpg/msgspec/zstandard/procrastinate/ruff/pyright, нет Docker. Lock-файл не создан. Подробности в [docs/verification.md](docs/verification.md).
 
+## Сравнение
+
+- Sentry self-hosted: [speed-test/comparison/sentry.md](speed-test/comparison/sentry.md)
+- GlitchTip (Sentry-совместимый аналог): [speed-test/comparison/README.md](speed-test/comparison/README.md)
+- Профили Lite / Pro / Pro+DuckDB: [speed-test/profiles.md](speed-test/profiles.md)
+
 ## Бенчмарки
 
 ```sh
