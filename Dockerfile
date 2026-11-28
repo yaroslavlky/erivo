@@ -9,10 +9,10 @@ FROM python:3.13-slim AS runtime
 RUN groupadd -g 10001 app && useradd -u 10001 -g app -m app && mkdir -p /data /app && chown app:app /data /app
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
-COPY --chown=app:app errata errata
+COPY --chown=app:app erivo erivo
 COPY --chown=app:app migrations migrations
 COPY --chown=app:app alembic.ini pyproject.toml ./
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 FILE_STORAGE_PATH=/data
 USER app
 EXPOSE 8000
-CMD ["python", "-m", "errata", "run"]
+CMD ["python", "-m", "erivo", "run"]

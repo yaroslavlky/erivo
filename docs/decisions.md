@@ -38,7 +38,7 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 
 ## Миграции
 
-- Alembic настроен на `Base.metadata`; все модели регистрируются через `errata/models.py`.
+- Alembic настроен на `Base.metadata`; все модели регистрируются через `erivo/models.py`.
 - Ревизии создаются стандартной командой `make migration m="..."` → `alembic revision --autogenerate`, имена файлов и revision id — как у Alembic по умолчанию, без ручных `0001`, `0002`.
 - Начальная ревизия `bd903e897fae` сгенерирована из ORM. В неё вручную добавлены только вещи, которые не выражает autogenerate: расширение `pg_trgm`, партиции `events`, `STORAGE EXTERNAL` для payload и игнорирование дочерних партиций при `alembic check`.
 - Для проверки расхождений схемы с моделями: `uv run alembic check` при поднятой БД.
@@ -62,9 +62,9 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 
 Портируемость обеспечена небольшими адаптерами, а не раздвоением домена:
 
-- `errata/core/types.py` — JSON/UUID/BIGINT с вариантами для PostgreSQL и SQLite.
-- `errata/core/sql.py` — `insert_for`, `for_update`, `is_sqlite`; upsert и блокировки не протекают в сервисы.
-- `errata/core/valkey.py` — пустой `VALKEY_URL` даёт `fakeredis.aioredis.FakeRedis`; Streams и Lua проверены.
+- `erivo/core/types.py` — JSON/UUID/BIGINT с вариантами для PostgreSQL и SQLite.
+- `erivo/core/sql.py` — `insert_for`, `for_update`, `is_sqlite`; upsert и блокировки не протекают в сервисы.
+- `erivo/core/valkey.py` — пустой `VALKEY_URL` даёт `fakeredis.aioredis.FakeRedis`; Streams и Lua проверены.
 - SQLite получает функции `least`/`greatest` на connect, WAL, `synchronous=NORMAL`, `foreign_keys=ON` и `busy_timeout` через `timeout`.
 - На SQLite нет партиций, `COPY`, `SKIP LOCKED` и Procrastinate. Pipeline пишет события обычным bulk insert с `ON CONFLICT DO NOTHING`; retention удаляет `events` напрямую.
 - Lite-maintenance в процессе делает flush/drain outcomes, outbox и доставки алертов, frequency-правила, пересчёт user counts и retention.
@@ -77,18 +77,18 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 
 - Образ: `pgduckdb/pgduckdb:17-v1.2.2`, `shared_preload_libraries=pg_duckdb`. Compose-оверлей: `compose.analytics.yaml`.
 - `duckdb.max_memory` и `duckdb.threads` задаются параметрами PostgreSQL, а не на сессию: их нельзя менять после инициализации DuckDB в соединении.
-- Расширение создаёт `python -m errata migrate` до Alembic, в autocommit-соединении. `CREATE EXTENSION` нельзя смешивать с миграционной транзакцией: после него PostgreSQL перестаёт видеть обычные таблицы в той же транзакции.
+- Расширение создаёт `python -m erivo migrate` до Alembic, в autocommit-соединении. `CREATE EXTENSION` нельзя смешивать с миграционной транзакцией: после него PostgreSQL перестаёт видеть обычные таблицы в той же транзакции.
 - Аналитические сессии используются только там, где запрос не выбирает JSONB: `outcomes` и `issue_stat_buckets`. Проверка доступа выполняется отдельно в обычной сессии. `issues` и `projects` содержат JSONB, а pg_duckdb отдаёт его как `json`; asyncpg-декодер JSONB на таком ответе падает. Поэтому поиск issues остаётся на PostgreSQL.
 - При `ANALYTICS_ENGINE=duckdb` приложение проверяет наличие расширения на старте и падает с понятной ошибкой, если его нет.
 - На SQLite `ANALYTICS_ENGINE=duckdb` запрещён на уровне настроек.
 
 ## MCP
 
-- `python -m errata mcp` запускает отдельный процесс в том же образе. Он не подключается к БД и не использует backend-настройки: только `ERRATA_URL` и токен.
-- Инструменты ходят в management API через `httpx`; авторизация — обычный Errata API-токен. HTTP-клиент может присылать `Authorization` на каждый запрос, stdio использует `ERRATA_TOKEN`.
+- `python -m erivo mcp` запускает отдельный процесс в том же образе. Он не подключается к БД и не использует backend-настройки: только `ERIVO_URL` и токен.
+- Инструменты ходят в management API через `httpx`; авторизация — обычный Erivo API-токен. HTTP-клиент может присылать `Authorization` на каждый запрос, stdio использует `ERIVO_TOKEN`.
 - `MCP_ORG` и `MCP_PROJECT` ограничивают все вызовы; write-tools не регистрируются при `MCP_ENABLE_WRITES=false`.
 - `get_issue_context` собирает issue, теги, статистику, события, последний event, user reports и релиз параллельными запросами. Отдельный агрегирующий endpoint не нужен, пока latency приемлема.
-- Ответы сжимаются в `errata/mcp/shaping.py`: без сырого payload/attachment, стек до 30 фреймов, breadcrumbs до 50, лимит 256 KB; email/IP/заголовки запроса не отдаются.
+- Ответы сжимаются в `erivo/mcp/shaping.py`: без сырого payload/attachment, стек до 30 фреймов, breadcrumbs до 50, лимит 256 KB; email/IP/заголовки запроса не отдаются.
 - Встроенной LLM нет. Сервер отдаёт контекст, рассуждает клиентская модель. OAuth и multi-tenant hosted MCP оставлены на следующий этап.
 - Пакет `mcp` (MIT) входит в основной образ, чтобы Lite и Pro использовали один Dockerfile. Lite по умолчанию остаётся одним контейнером; MCP включается профилем `ai`.
 
@@ -144,7 +144,7 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Для DIF используется Python-обёртка `symbolic` (MIT, Rust Symbolic). Загруженный ELF/PDB/Breakpad/PE-файл превращается в SymCache в thread pool, SymCache хранится в FileStorage.
 - `debug_files` хранит project/debug_id/arch/file_format/storage_key/size. API: upload/list/delete в `/projects/{org}/{project}/debug-files/`.
 - Pipeline проверяет `instruction_addr` и `debug_meta.images` до JavaScript-символикации. `ObjectLookup` находит образ по адресу, `SymCache.lookup` заполняет function/filename/lineno.
-- Ошибки символикации не роняют событие: инкрементится `errata_native_symbolication_errors_total`, payload остаётся исходным.
+- Ошибки символикации не роняют событие: инкрементится `erivo_native_symbolication_errors_total`, payload остаётся исходным.
 - Поддержан формат ELF (проверено на скомпилированном C-бинарнике); PDB/Breakpad/PE обрабатываются тем же Symbolic, но реальными файлами на стенде не проверялись.
 
 ## Кастомные дашборды

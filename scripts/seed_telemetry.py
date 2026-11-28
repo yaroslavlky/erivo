@@ -29,7 +29,7 @@ def main() -> None:
     with httpx.Client(base_url=base, timeout=30) as client:
         login = client.post(
             "/api/0/auth/login/",
-            json={"email": "demo@errata.local", "password": "demo-password"},
+            json={"email": "demo@erivo.local", "password": "demo-password"},
         )
         login.raise_for_status()
         headers = {"Authorization": f"Bearer {login.json()['token']}"}

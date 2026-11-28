@@ -1,13 +1,13 @@
 # MCP-сервер
 
-Errata MCP даёт AI-агентам доступ к issues, событиям, трейсам, логам, релизам и мониторам через management API. Сервер не подключается к БД, не хранит данные и не содержит встроенной LLM: контекст получает клиентская модель Cursor, Claude Code, VSCode и т.п.
+Erivo MCP даёт AI-агентам доступ к issues, событиям, трейсам, логам, релизам и мониторам через management API. Сервер не подключается к БД, не хранит данные и не содержит встроенной LLM: контекст получает клиентская модель Cursor, Claude Code, VSCode и т.п.
 
 ## Быстрый старт
 
 1. Создайте API-токен с правами чтения и, если нужен триаж, записи:
 
 ```sh
-docker compose exec api python -m errata create-token \
+docker compose exec api python -m erivo create-token \
   --email admin@example.com \
   --name mcp \
   --scopes org:read,project:read,project:releases,event:read,event:write
@@ -16,13 +16,13 @@ docker compose exec api python -m errata create-token \
 Для Lite:
 
 ```sh
-docker compose -f compose.lite.yaml exec app python -m errata create-token \
+docker compose -f compose.lite.yaml exec app python -m erivo create-token \
   --email admin@example.com \
   --name mcp \
   --scopes org:read,project:read,project:releases,event:read,event:write
 ```
 
-2. Запустите MCP рядом с Errata:
+2. Запустите MCP рядом с Erivo:
 
 ```sh
 MCP_TOKEN='<token>' MCP_ORG=demo MCP_ENABLE_WRITES=true \
@@ -45,7 +45,7 @@ Cursor / VSCode / другие HTTP MCP-клиенты:
 ```json
 {
   "mcpServers": {
-    "errata": {
+    "erivo": {
       "url": "http://127.0.0.1:8001/mcp",
       "headers": {
         "Authorization": "Bearer <token>"
@@ -58,7 +58,7 @@ Cursor / VSCode / другие HTTP MCP-клиенты:
 Claude Code:
 
 ```sh
-claude mcp add --transport http errata http://127.0.0.1:8001/mcp \
+claude mcp add --transport http erivo http://127.0.0.1:8001/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
@@ -67,12 +67,12 @@ stdio, без отдельного контейнера:
 ```json
 {
   "mcpServers": {
-    "errata": {
+    "erivo": {
       "command": "python",
-      "args": ["-m", "errata", "mcp", "--transport", "stdio"],
+      "args": ["-m", "erivo", "mcp", "--transport", "stdio"],
       "env": {
-        "ERRATA_URL": "http://127.0.0.1:8000",
-        "ERRATA_TOKEN": "<token>",
+        "ERIVO_URL": "http://127.0.0.1:8000",
+        "ERIVO_TOKEN": "<token>",
         "MCP_ORG": "demo"
       }
     }
@@ -84,15 +84,15 @@ stdio, без отдельного контейнера:
 
 | Переменная | Значение |
 | --- | --- |
-| `ERRATA_URL` | URL management API, по умолчанию `http://127.0.0.1:8000` |
-| `ERRATA_TOKEN` | Токен для stdio и как fallback для HTTP |
+| `ERIVO_URL` | URL management API, по умолчанию `http://127.0.0.1:8000` |
+| `ERIVO_TOKEN` | Токен для stdio и как fallback для HTTP |
 | `MCP_ORG` | Ограничить все вызовы одной организацией |
 | `MCP_PROJECT` | Ограничить все вызовы одним проектом |
 | `MCP_ENABLE_WRITES` | `true` включает `update_issue` и `add_comment` |
 | `MCP_TRANSPORT` | `streamable-http`, `stdio` или `sse` |
 | `MCP_HOST` / `MCP_PORT` | Адрес HTTP-сервера, по умолчанию `127.0.0.1:8001` |
 
-HTTP-клиент может присылать свой `Authorization: Bearer <token>` на каждый запрос; заголовок имеет приоритет над `ERRATA_TOKEN`.
+HTTP-клиент может присылать свой `Authorization: Bearer <token>` на каждый запрос; заголовок имеет приоритет над `ERIVO_TOKEN`.
 
 ## Инструменты
 
@@ -130,8 +130,8 @@ HTTP-клиент может присылать свой `Authorization: Bearer 
 
 ```sh
 uv run python -m pytest tests/test_mcp_shaping.py tests/test_mcp_tools.py
-ERRATA_URL=http://127.0.0.1:8010 ERRATA_TOKEN='<token>' MCP_ORG=demo \
-  uv run python -m errata mcp --transport streamable-http --port 8002
+ERIVO_URL=http://127.0.0.1:8010 ERIVO_TOKEN='<token>' MCP_ORG=demo \
+  uv run python -m erivo mcp --transport streamable-http --port 8002
 ```
 
 В другом терминале:

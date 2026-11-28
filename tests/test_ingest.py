@@ -4,10 +4,10 @@ import zlib
 
 import pytest
 
-from errata.domains.ingest.auth import ProjectKey, ProjectKeyCache, public_key
-from errata.domains.ingest.buffer import Entry, InMemoryBuffer
-from errata.domains.ingest.compression import decompress
-from errata.domains.ingest.envelope import EnvelopeError, TooLargeError, parse_envelope
+from erivo.domains.ingest.auth import ProjectKey, ProjectKeyCache, public_key
+from erivo.domains.ingest.buffer import Entry, InMemoryBuffer
+from erivo.domains.ingest.compression import decompress
+from erivo.domains.ingest.envelope import EnvelopeError, TooLargeError, parse_envelope
 
 EID = "c1bfa4471b9d4e67a9ff0b175abca73c"
 

@@ -46,7 +46,7 @@ import type {
 } from "./types";
 
 const API_ROOT = "/api/0";
-const TOKEN_KEY = "errata_token";
+const TOKEN_KEY = "erivo_token";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -122,7 +122,7 @@ export async function requestWithMeta<T>(
   if (!response.ok) {
     if (response.status === 401) {
       setToken(null);
-      window.dispatchEvent(new Event("errata:unauthorized"));
+      window.dispatchEvent(new Event("erivo:unauthorized"));
     }
     throw new ApiError(response.status, response.statusText, parsed);
   }
@@ -875,8 +875,8 @@ export async function sendTestError(
     release: "demo@1.0.0",
     environment: "demo",
     tags: { demo: "true", source: "react-ui" },
-    user: { id: "demo-user", email: "demo@errata.local" },
-    sdk: { name: "errata-demo-ui", version: "1.0.0" },
+    user: { id: "demo-user", email: "demo@erivo.local" },
+    sdk: { name: "erivo-demo-ui", version: "1.0.0" },
     ...(kind === "message"
       ? { level: "warning", message: "Demo warning: cart total is negative" }
       : {

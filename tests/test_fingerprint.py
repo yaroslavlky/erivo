@@ -1,6 +1,6 @@
 import pytest
 
-from errata.domains.pipeline.fingerprint import fingerprint, normalize_message
+from erivo.domains.pipeline.fingerprint import fingerprint, normalize_message
 
 
 @pytest.mark.parametrize(

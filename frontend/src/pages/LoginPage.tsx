@@ -5,7 +5,7 @@ import { Field } from "../components/ui";
 import type { Me } from "../types";
 
 export function LoginPage({ onLogin }: { onLogin: (user: Me) => void }) {
-  const [email, setEmail] = useState("demo@errata.local");
+  const [email, setEmail] = useState("demo@erivo.local");
   const [password, setPassword] = useState("demo-password");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,7 @@ export function LoginPage({ onLogin }: { onLogin: (user: Me) => void }) {
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="text-2xl font-semibold tracking-tight">Errata</div>
+          <div className="text-2xl font-semibold tracking-tight">Erivo</div>
           <div className="mt-1 text-sm text-base-content/55">Вход в панель учёта ошибок</div>
         </div>
 

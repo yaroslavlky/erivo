@@ -1,12 +1,13 @@
 x-app: &app
-  image: errata:local
+  image: erivo:local
   build: .
   environment: &env
-    DATABASE_URL: postgresql+asyncpg://errata:${POSTGRES_PASSWORD:-errata}@postgres:5432/errata
+    DATABASE_URL: postgresql+asyncpg://erivo:${POSTGRES_PASSWORD:-erivo}@postgres:5432/erivo
     VALKEY_URL: redis://valkey:6379/0
     SECRET_KEY: ${SECRET_KEY:-development-only-change-me}
     PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
     METRICS_TOKEN: ${METRICS_TOKEN:-}
+    ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
     ANALYTICS_ENGINE: ${ANALYTICS_ENGINE:-postgres}
     ENABLE_USER_REGISTRATION: ${ENABLE_USER_REGISTRATION:-false}
     EMAIL_URL: ${EMAIL_URL:-}
@@ -23,13 +24,13 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: errata
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-errata}
-      POSTGRES_DB: errata
+      POSTGRES_USER: erivo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erivo}
+      POSTGRES_DB: erivo
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U errata -d errata']
+      test: [CMD-SHELL, 'pg_isready -U erivo -d erivo']
       interval: 3s
       timeout: 3s
       retries: 30
@@ -45,7 +46,7 @@ services:
       retries: 30
   migrate:
     <<: *app
-    command: [python, -m, errata, migrate]
+    command: [python, -m, erivo, migrate]
     restart: 'no'
   api:
     <<: *app
@@ -80,19 +81,19 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
   mcp:
-    image: errata:local
+    image: erivo:local
     build: .
     profiles: [ai]
     environment:
-      ERRATA_URL: ${MCP_ERRATA_URL:-http://all:8000}
-      ERRATA_TOKEN: ${MCP_TOKEN:-}
+      ERIVO_URL: ${MCP_ERIVO_URL:-http://all:8000}
+      ERIVO_TOKEN: ${MCP_TOKEN:-}
       MCP_ORG: ${MCP_ORG:-}
       MCP_PROJECT: ${MCP_PROJECT:-}
       MCP_ENABLE_WRITES: ${MCP_ENABLE_WRITES:-false}
     command:
       - python
       - -m
-      - errata
+      - erivo
       - mcp
       - --transport
       - streamable-http

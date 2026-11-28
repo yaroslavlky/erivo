@@ -18,7 +18,7 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "speed-test" / "profiles.json"
-EMAIL = "bench@errata.local"
+EMAIL = "bench@erivo.local"
 PASSWORD = "bench-password"
 ORG = "bench"
 PROJECT = "ingest"
@@ -26,20 +26,20 @@ PROJECT = "ingest"
 PROFILES: dict[str, dict[str, Any]] = {
     "lite": {
         "compose": ["-f", "compose.lite.yaml"],
-        "project": "errata-bench-lite",
+        "project": "erivo-bench-lite",
         "port": 8101,
-        "app": "errata-bench-lite-app-1",
-        "db": "errata-bench-lite-app-1",
+        "app": "erivo-bench-lite-app-1",
+        "db": "erivo-bench-lite-app-1",
         "env": {"LITE_PORT": "8101"},
         "engine": "sqlite",
         "service": "app",
     },
     "pro": {
         "compose": ["-f", "compose.yaml", "--profile", "single"],
-        "project": "errata-bench-pro",
+        "project": "erivo-bench-pro",
         "port": 8102,
-        "app": "errata-bench-pro-all-1",
-        "db": "errata-bench-pro-postgres-1",
+        "app": "erivo-bench-pro-all-1",
+        "db": "erivo-bench-pro-postgres-1",
         "env": {"APP_PORT": "8102"},
         "engine": "postgres",
         "service": "all",
@@ -53,10 +53,10 @@ PROFILES: dict[str, dict[str, Any]] = {
             "--profile",
             "single",
         ],
-        "project": "errata-bench-duckdb",
+        "project": "erivo-bench-duckdb",
         "port": 8103,
-        "app": "errata-bench-duckdb-all-1",
-        "db": "errata-bench-duckdb-postgres-1",
+        "app": "erivo-bench-duckdb-all-1",
+        "db": "erivo-bench-duckdb-postgres-1",
         "env": {"APP_PORT": "8103"},
         "engine": "duckdb",
         "service": "all",
@@ -72,12 +72,12 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, text
 
-from errata.core.db import Database
-from errata.core.settings import Settings
-from errata.core.sql import insert_for
-from errata.domains.issues.models import Issue, IssueStatBucket
-from errata.domains.outcomes.models import Outcome
-from errata.domains.projects.models import Project
+from erivo.core.db import Database
+from erivo.core.settings import Settings
+from erivo.core.sql import insert_for
+from erivo.domains.issues.models import Issue, IssueStatBucket
+from erivo.domains.outcomes.models import Outcome
+from erivo.domains.projects.models import Project
 
 QUERY = """
 SELECT o.bucket, o.category, o.outcome, o.reason, sum(o.count) AS total
@@ -279,7 +279,7 @@ def db_count(profile: dict[str, Any], table: str) -> int:
                 profile["db"],
                 "python",
                 "-c",
-                "import sqlite3;print(sqlite3.connect('/data/errata.db')"
+                "import sqlite3;print(sqlite3.connect('/data/erivo.db')"
                 f".execute('select count(*) from {table}').fetchone()[0])",
             ]
         )
@@ -291,9 +291,9 @@ def db_count(profile: dict[str, Any], table: str) -> int:
                 profile["db"],
                 "psql",
                 "-U",
-                "errata",
+                "erivo",
                 "-d",
-                "errata",
+                "erivo",
                 "-tAc",
                 f"select count(*) from {table}",
             ]
@@ -356,7 +356,7 @@ def storage(profile: dict[str, Any]) -> int:
                 profile["db"],
                 "sh",
                 "-c",
-                "du -sb /data/errata.db* | awk '{s+=$1} END {print s}'",
+                "du -sb /data/erivo.db* | awk '{s+=$1} END {print s}'",
             ]
         )
     else:
@@ -367,11 +367,11 @@ def storage(profile: dict[str, Any]) -> int:
                 profile["db"],
                 "psql",
                 "-U",
-                "errata",
+                "erivo",
                 "-d",
-                "errata",
+                "erivo",
                 "-tAc",
-                "select pg_database_size('errata')",
+                "select pg_database_size('erivo')",
             ]
         )
     return int(output)

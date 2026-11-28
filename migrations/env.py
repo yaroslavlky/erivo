@@ -3,8 +3,8 @@ import asyncio
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from errata.core.settings import Settings
-from errata.models import metadata
+from erivo.core.settings import Settings
+from erivo.models import metadata
 
 target_metadata = metadata
 settings = Settings()

@@ -1,6 +1,6 @@
 """Проверки сжатия ответов MCP."""
 
-from errata.mcp.shaping import MAX_FRAMES, compact_event, compact_transaction, fit
+from erivo.mcp.shaping import MAX_FRAMES, compact_event, compact_transaction, fit
 
 
 def test_compact_event_drops_pii_and_large_context() -> None:

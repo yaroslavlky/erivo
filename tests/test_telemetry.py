@@ -3,10 +3,10 @@ from uuid import uuid4
 
 import orjson
 
-from errata.domains.ingest.buffer import Entry
-from errata.domains.pipeline.scrub import Scrubber
-from errata.domains.telemetry.ingest import parse_telemetry
-from errata.domains.telemetry.models import LogRecord, Transaction
+from erivo.domains.ingest.buffer import Entry
+from erivo.domains.pipeline.scrub import Scrubber
+from erivo.domains.telemetry.ingest import parse_telemetry
+from erivo.domains.telemetry.models import LogRecord, Transaction
 
 
 def entry(item_type: str, payload: dict[str, object]) -> Entry:

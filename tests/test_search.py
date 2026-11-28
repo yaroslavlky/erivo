@@ -2,9 +2,9 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.dialects import postgresql
 
-from errata.api.errors import DomainError
-from errata.domains.issues.models import Issue
-from errata.domains.issues.search import Term, compile_terms, parse
+from erivo.api.errors import DomainError
+from erivo.domains.issues.models import Issue
+from erivo.domains.issues.search import Term, compile_terms, parse
 
 
 def test_parse_quoted_and_negated():

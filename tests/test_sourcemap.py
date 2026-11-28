@@ -1,6 +1,6 @@
 import orjson
 
-from errata.domains.releases.sourcemap import SourceMap, vlq
+from erivo.domains.releases.sourcemap import SourceMap, vlq
 
 
 def test_vlq_negative():

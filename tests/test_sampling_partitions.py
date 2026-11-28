@@ -1,7 +1,7 @@
 from datetime import date
 
-from errata.domains.events.partitions import partition_days, partition_name
-from errata.domains.pipeline.sampling import allowed_count
+from erivo.domains.events.partitions import partition_days, partition_name
+from erivo.domains.pipeline.sampling import allowed_count
 
 
 def test_sampling_reserves_first_new_event():

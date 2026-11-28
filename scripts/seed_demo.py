@@ -7,7 +7,7 @@ import httpx
 import sentry_sdk
 
 DEMO = {
-    "email": "demo@errata.local",
+    "email": "demo@erivo.local",
     "password": "demo-password",
     "org": "demo",
     "project": "demo-app",

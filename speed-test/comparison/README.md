@@ -1,4 +1,4 @@
-# Errata vs GlitchTip
+# Erivo vs GlitchTip
 
 Сравнение с Sentry self-hosted: [sentry.md](sentry.md).
 
@@ -6,7 +6,7 @@
 
 ## Ingest
 
-| Клиенты | Errata RPS | GlitchTip RPS | Errata p99 | GlitchTip p99 |
+| Клиенты | Erivo RPS | GlitchTip RPS | Erivo p99 | GlitchTip p99 |
 |---:|---:|---:|---:|---:|
 | 1 | 419.2 | 215.9 | 5.6 мс | 10.7 мс |
 | 5 | 782.9 | 404.5 | 17.3 мс | 25.2 мс |
@@ -16,7 +16,7 @@
 
 ## API
 
-| Endpoint | Errata p50 | GlitchTip p50 | Errata p99 | GlitchTip p99 |
+| Endpoint | Erivo p50 | GlitchTip p50 | Erivo p99 | GlitchTip p99 |
 |---|---:|---:|---:|---:|
 | `issues` | 81.8 | 335.8 | 166.4 | 557.0 |
 | `issue_detail` | 45.6 | 148.5 | 187.6 | 183.6 |
@@ -26,10 +26,10 @@
 
 ## Вывод
 
-- Максимум Errata: **783 RPS** при 5 клиентах.
+- Максимум Erivo: **783 RPS** при 5 клиентах.
 - Максимум GlitchTip: **435 RPS** при 20 клиентах.
 - Отношение ingest RPS: **1.80×**.
 - Сравнение не включает UI, symbolication, очереди алертов и полный набор функций.
-- GlitchTip запущен как `all_in_one` на Granian; Errata — как `all` на Granian.
+- GlitchTip запущен как `all_in_one` на Granian; Erivo — как `all` на Granian.
 
 Графики: `charts/`, сырые данные: `raw/`.

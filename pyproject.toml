@@ -1,5 +1,5 @@
 [project]
-name = "errata-backend"
+name = "erivo"
 version = "0.1.0"
 description = "Lightweight error tracking backend"
 requires-python = ">=3.13"
@@ -59,17 +59,17 @@ select = ["E", "F", "I", "N", "T20", "UP", "B", "SIM", "C90", "ASYNC", "PERF", "
 max-complexity = 10
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
-"errata/core/settings.py" = ["S104", "S105"]
-"errata/runners/main.py" = ["T201"]
-"errata/runners/api.py" = ["C901"]
-"errata/domains/ingest/compression.py" = ["C901"]
-"errata/domains/ingest/envelope.py" = ["C901"]
-"errata/domains/pipeline/symbolication.py" = ["C901"]
-"errata/domains/releases/service.py" = ["C901"]
+"erivo/core/settings.py" = ["S104", "S105"]
+"erivo/runners/main.py" = ["T201"]
+"erivo/runners/api.py" = ["C901"]
+"erivo/domains/ingest/compression.py" = ["C901"]
+"erivo/domains/ingest/envelope.py" = ["C901"]
+"erivo/domains/pipeline/symbolication.py" = ["C901"]
+"erivo/domains/releases/service.py" = ["C901"]
 "migrations/*" = ["E501"]
 "scripts/*" = ["C901", "PERF401", "RUF001", "S", "T201"]
 [tool.pyright]
-include = ["errata"]
+include = ["erivo"]
 typeCheckingMode = "strict"
 stubPath = "typings"
 reportMissingTypeStubs = "warning"
@@ -84,11 +84,11 @@ reportDeprecated = "warning"
 asyncio_mode = "auto"
 markers = ["integration: requires Docker"]
 [tool.importlinter]
-root_package = "errata"
+root_package = "erivo"
 include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Ingest is independent of SQL"
 type = "forbidden"
-source_modules = ["errata.domains.ingest"]
+source_modules = ["erivo.domains.ingest"]
 forbidden_modules = ["sqlalchemy", "asyncpg"]
 allow_indirect_imports = true

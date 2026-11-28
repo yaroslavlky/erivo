@@ -8,7 +8,7 @@ export default defineConfig({
   base: "/demo/",
   plugins: [react(), tailwindcss()],
   build: {
-    outDir: fileURLToPath(new URL("../errata/static", import.meta.url)),
+    outDir: fileURLToPath(new URL("../erivo/static", import.meta.url)),
     emptyOutDir: true,
   },
   server: {

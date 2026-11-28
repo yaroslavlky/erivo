@@ -14,11 +14,11 @@ DATA = ROOT / "speed-test" / "profiles.json"
 CHARTS = ROOT / "speed-test" / "charts"
 REPORT = ROOT / "speed-test" / "profiles.md"
 
-ORDER = ["errata-bench-lite", "errata-bench-pro", "errata-bench-duckdb"]
+ORDER = ["erivo-bench-lite", "erivo-bench-pro", "erivo-bench-duckdb"]
 LABELS = {
-    "errata-bench-lite": "Lite\nSQLite",
-    "errata-bench-pro": "Pro\nPostgres+Valkey",
-    "errata-bench-duckdb": "Pro+DuckDB\nPostgres+Valkey+DuckDB",
+    "erivo-bench-lite": "Lite\nSQLite",
+    "erivo-bench-pro": "Pro\nPostgres+Valkey",
+    "erivo-bench-duckdb": "Pro+DuckDB\nPostgres+Valkey+DuckDB",
 }
 COLORS = ["#61afef", "#98c379", "#e5c07b"]
 ENDPOINT_LABELS = {
@@ -180,7 +180,7 @@ def chart_resources(items: list[dict[str, Any]]) -> None:
 
 def write_report(items: list[dict[str, Any]]) -> None:
     lines = [
-        "# Сравнение профилей Errata",
+        "# Сравнение профилей Erivo",
         "",
         "Lite, Pro и Pro+pg_duckdb на одинаковой нагрузке. "
         "Визуализация построена из [`profiles.json`](profiles.json).",

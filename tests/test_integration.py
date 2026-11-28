@@ -12,13 +12,13 @@ from sqlalchemy import func, select
 from testcontainers.postgres import PostgresContainer
 from testcontainers.redis import RedisContainer
 
-from errata.core.db import Database
-from errata.core.settings import Settings
-from errata.domains.events.models import Event, EventReceipt
-from errata.domains.identity.service import IdentityService
-from errata.domains.ingest.buffer import EventBuffer
-from errata.domains.pipeline.service import IngestPipelineService
-from errata.runners.api import create_app
+from erivo.core.db import Database
+from erivo.core.settings import Settings
+from erivo.domains.events.models import Event, EventReceipt
+from erivo.domains.identity.service import IdentityService
+from erivo.domains.ingest.buffer import EventBuffer
+from erivo.domains.pipeline.service import IngestPipelineService
+from erivo.runners.api import create_app
 
 pytestmark = pytest.mark.integration
 

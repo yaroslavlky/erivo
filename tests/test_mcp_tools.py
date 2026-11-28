@@ -5,9 +5,9 @@ from typing import Any
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from errata.mcp.config import McpConfig
-from errata.mcp.server import build_server
-from errata.mcp.tools import McpTools
+from erivo.mcp.config import McpConfig
+from erivo.mcp.server import build_server
+from erivo.mcp.tools import McpTools
 
 
 class FakeClient:
@@ -43,7 +43,7 @@ class FakeContext:
 
 def config(**overrides: Any) -> McpConfig:
     values = {
-        "base_url": "http://errata",
+        "base_url": "http://erivo",
         "token": "env-token",
         "org": None,
         "project": None,
@@ -64,7 +64,7 @@ def install(monkeypatch: pytest.MonkeyPatch, responses: dict[str, Any]) -> list[
         created.append(client)
         return client
 
-    monkeypatch.setattr("errata.mcp.tools.ErrataClient", factory)
+    monkeypatch.setattr("erivo.mcp.tools.ErivoClient", factory)
     return created
 
 

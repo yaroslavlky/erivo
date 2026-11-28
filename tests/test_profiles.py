@@ -3,23 +3,23 @@
 import pytest
 from pydantic import ValidationError
 
-from errata.core.settings import Settings
+from erivo.core.settings import Settings
 
 
 def test_sqlite_sets_lite() -> None:
-    settings = Settings(DATABASE_URL="sqlite+aiosqlite:///./data/errata.db", VALKEY_URL="")
+    settings = Settings(DATABASE_URL="sqlite+aiosqlite:///./data/erivo.db", VALKEY_URL="")
     assert settings.lite is True
 
 
 def test_postgres_is_not_lite() -> None:
-    settings = Settings(DATABASE_URL="postgresql+asyncpg://errata:errata@localhost/errata")
+    settings = Settings(DATABASE_URL="postgresql+asyncpg://erivo:erivo@localhost/erivo")
     assert settings.lite is False
 
 
 def test_duckdb_rejected_for_sqlite() -> None:
     with pytest.raises(ValidationError):
         Settings(
-            DATABASE_URL="sqlite+aiosqlite:///./data/errata.db",
+            DATABASE_URL="sqlite+aiosqlite:///./data/erivo.db",
             VALKEY_URL="",
             ANALYTICS_ENGINE="duckdb",
         )
@@ -27,7 +27,7 @@ def test_duckdb_rejected_for_sqlite() -> None:
 
 def test_duckdb_allowed_for_postgres() -> None:
     settings = Settings(
-        DATABASE_URL="postgresql+asyncpg://errata:errata@localhost/errata",
+        DATABASE_URL="postgresql+asyncpg://erivo:erivo@localhost/erivo",
         ANALYTICS_ENGINE="duckdb",
     )
     assert settings.ANALYTICS_ENGINE == "duckdb"

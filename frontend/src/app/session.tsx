@@ -26,8 +26,8 @@ import {
 } from "../components/ui";
 import type { Me, OrganizationSummary, Project, ProjectKey } from "../types";
 
-const ORG_STORAGE = "errata.org";
-const PROJECT_STORAGE = "errata.project";
+const ORG_STORAGE = "erivo.org";
+const PROJECT_STORAGE = "erivo.project";
 
 interface AppValue {
   me: Me;

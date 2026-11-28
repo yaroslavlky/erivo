@@ -1,4 +1,4 @@
-from errata.core.crypto import SecretBox
+from erivo.core.crypto import SecretBox
 
 
 def test_secret_box_round_trip_and_redacts_plaintext():

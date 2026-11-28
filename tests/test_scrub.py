@@ -1,4 +1,4 @@
-from errata.domains.pipeline.scrub import FILTERED, Scrubber
+from erivo.domains.pipeline.scrub import FILTERED, Scrubber
 
 
 def test_scrubber_removes_secrets_and_nested_values():

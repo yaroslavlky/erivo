@@ -12,22 +12,22 @@ lint:
 typecheck:
 	uv run pyright
 test:
-	uv run python -m pytest -m 'not integration' --cov=errata
+	uv run python -m pytest -m 'not integration' --cov=erivo
 integration:
 	uv run python -m pytest -m integration -v
 check: lint typecheck test
 migrate:
-	uv run python -m errata migrate
+	uv run python -m erivo migrate
 migration:
 	uv run alembic revision --autogenerate -m "$(m)"
 run-api:
-	SERVER_ROLE=api uv run python -m errata run
+	SERVER_ROLE=api uv run python -m erivo run
 run-worker:
-	SERVER_ROLE=worker uv run python -m errata run
+	SERVER_ROLE=worker uv run python -m erivo run
 run-beat:
-	SERVER_ROLE=beat uv run python -m errata run
+	SERVER_ROLE=beat uv run python -m erivo run
 run-all:
-	SERVER_ROLE=all uv run python -m errata run
+	SERVER_ROLE=all uv run python -m erivo run
 lite-up:
 	docker compose -f compose.lite.yaml up --build
 lite-down:
@@ -46,7 +46,7 @@ chart-profiles:
 	uv run python -m scripts.chart_profiles
 run-lite:
 	mkdir -p data
-	DATABASE_URL=sqlite+aiosqlite:///./data/errata.db VALKEY_URL= SERVER_ROLE=all uv run python -m errata run
+	DATABASE_URL=sqlite+aiosqlite:///./data/erivo.db VALKEY_URL= SERVER_ROLE=all uv run python -m erivo run
 bench:
 	uv run python -m scripts.bench_ingest --help
 	uv run python -m scripts.bench_pipeline --help

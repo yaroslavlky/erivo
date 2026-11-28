@@ -12,8 +12,8 @@ import orjson
 
 SEED = 42
 PASSWORD = "demo-password"
-DEMO_EMAIL = "demo@errata.local"
-TEAMMATE_EMAIL = "teammate@errata.local"
+DEMO_EMAIL = "demo@erivo.local"
+TEAMMATE_EMAIL = "teammate@erivo.local"
 
 REPOSITORIES = {
     "web": ("github", "https://github.com/getsentry/sentry-javascript", "master"),
@@ -308,7 +308,7 @@ def issue_events(
                 "url": f"https://{project_slug}.example.com/{features[0]}",
                 "method": rng.choice(["GET", "POST", "PUT"]),
             },
-            "sdk": {"name": f"errata-seed-{platform}", "version": "3.0.1"},
+            "sdk": {"name": f"erivo-seed-{platform}", "version": "3.0.1"},
             "dist": rng.choice(["", "", "canary"]),
             "breadcrumbs": {
                 "values": [

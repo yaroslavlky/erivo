@@ -99,7 +99,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8010")
     parser.add_argument("--token")
-    parser.add_argument("--email", default="demo@errata.local")
+    parser.add_argument("--email", default="demo@erivo.local")
     parser.add_argument("--password", default="demo-password")
     parser.add_argument("--org", default="demo")
     parser.add_argument("--issue-id", required=True)

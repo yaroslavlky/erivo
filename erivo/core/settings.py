@@ -1,0 +1,68 @@
+"""Настройки процесса, читаются один раз при сборке приложения."""
+
+from typing import Literal
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    SECRET_KEY: str = "development-only-change-me"
+    PUBLIC_URL: str = "http://localhost:8000"
+
+    DATABASE_URL: str = "postgresql+asyncpg://erivo:erivo@localhost:5432/erivo"
+    DB_POOL_SIZE: int = Field(default=5, ge=1)
+    VALKEY_URL: str = "redis://localhost:6379/0"
+
+    SERVER_ROLE: Literal["api", "worker", "beat", "all"] = "all"
+    HOST: str = "0.0.0.0"
+    PORT: int = Field(default=8000, ge=1, le=65535)
+    SERVER_WORKERS: int = Field(default=1, ge=1, le=64)
+
+    FRONTEND_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    ENABLE_USER_REGISTRATION: bool = False
+    ENABLE_DOCS: bool = True
+    METRICS_TOKEN: str = ""
+    ALLOW_PRIVATE_WEBHOOKS: bool = False
+
+    EMAIL_URL: str = ""
+    FILE_STORAGE: Literal["local", "s3"] = "local"
+    FILE_STORAGE_PATH: str = "./data"
+    S3_ENDPOINT: str | None = None
+    S3_BUCKET: str = "erivo"
+    S3_ACCESS_KEY: str | None = None
+    S3_SECRET_KEY: str | None = None
+
+    INGEST_MAX_ENVELOPE_BYTES: int = 20 * 1024 * 1024
+    INGEST_MAX_EVENT_BYTES: int = 1024 * 1024
+    INGEST_MAX_ATTACHMENT_BYTES: int = 20 * 1024 * 1024
+    INGEST_BUFFER_HIGH_WATERMARK: int = 200000
+    INGEST_BUFFER_HARD_MAXLEN: int = 500000
+
+    PIPELINE_BATCH_SIZE: int = Field(default=500, ge=1)
+    PIPELINE_BATCH_MAX_WAIT_MS: int = Field(default=100, ge=0)
+    PIPELINE_MAX_DELIVERIES: int = Field(default=5, ge=1)
+    FINGERPRINT_CACHE_SIZE: int = Field(default=50000, ge=1)
+    STORE_PER_ISSUE_HOURLY: int = Field(default=25, ge=0)
+    TAG_VALUES_PER_KEY_CAP: int = Field(default=100, ge=1)
+
+    EVENT_RETENTION_DAYS: int = Field(default=90, ge=1)
+    ISSUE_RETENTION_DAYS: int = Field(default=180, ge=1)
+    PARTITION_AHEAD_DAYS: int = Field(default=7, ge=1)
+
+    SOURCEMAP_CACHE_BYTES: int = 64 * 1024 * 1024
+    SESSION_TTL_SECONDS: int = 86400 * 7
+
+    ANALYTICS_ENGINE: Literal["postgres", "duckdb"] = "postgres"
+
+    @property
+    def lite(self) -> bool:
+        return self.DATABASE_URL.startswith("sqlite")
+
+    @model_validator(mode="after")
+    def validate_analytics(self) -> "Settings":
+        if self.lite and self.ANALYTICS_ENGINE == "duckdb":
+            raise ValueError("ANALYTICS_ENGINE=duckdb is not supported with SQLite")
+        return self

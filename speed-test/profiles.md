@@ -1,4 +1,4 @@
-# Сравнение профилей Errata
+# Сравнение профилей Erivo
 
 Lite, Pro и Pro+pg_duckdb на одинаковой нагрузке. Визуализация построена из [`profiles.json`](profiles.json).
 

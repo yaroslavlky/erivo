@@ -8,10 +8,10 @@ from uuid import uuid4
 
 import orjson
 
-from errata.core.container import create_container
-from errata.core.settings import Settings
-from errata.domains.ingest.buffer import Entry
-from errata.domains.pipeline.service import IngestPipelineService
+from erivo.core.container import create_container
+from erivo.core.settings import Settings
+from erivo.domains.ingest.buffer import Entry
+from erivo.domains.pipeline.service import IngestPipelineService
 
 
 def percentile(values: list[float], ratio: float) -> float:

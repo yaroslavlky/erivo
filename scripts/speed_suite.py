@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "speed-test"
 RAW = OUT / "raw"
 CHARTS = OUT / "charts"
-APP_CONTAINER = "errata-demo"
-POSTGRES_CONTAINER = "errata-backend-postgres-1"
-VALKEY_CONTAINER = "errata-backend-valkey-1"
+APP_CONTAINER = "erivo-demo"
+POSTGRES_CONTAINER = "erivo-postgres-1"
+VALKEY_CONTAINER = "erivo-valkey-1"
 
 
 def run(command: list[str], *, check: bool = True) -> str:
@@ -146,9 +146,9 @@ def counts() -> dict[str, int]:
             POSTGRES_CONTAINER,
             "psql",
             "-U",
-            "errata",
+            "erivo",
             "-d",
-            "errata",
+            "erivo",
             "-tAc",
             "select (select count(*) from events), (select count(*) from issues), "
             "(select count(*) from event_receipts), (select count(*) from projects);",
@@ -446,7 +446,7 @@ def main() -> None:
     CHARTS.mkdir(parents=True, exist_ok=True)
 
     with httpx.Client(timeout=30) as client:
-        token = login(client, base, "demo@errata.local", "demo-password")
+        token = login(client, base, "demo@erivo.local", "demo-password")
         project_id, key = setup_bench_project(client, base, token)
         issue_id, event_id = sample_issue(client, base, token)
 

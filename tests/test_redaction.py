@@ -1,4 +1,4 @@
-from errata.domains.events.redaction import redact_event
+from erivo.domains.events.redaction import redact_event
 
 
 def test_redacts_sensitive_local_variables_and_headers():

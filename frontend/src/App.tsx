@@ -49,15 +49,15 @@ export default function App() {
     }
     void restore();
     const expired = () => setUser(null);
-    window.addEventListener("errata:unauthorized", expired);
+    window.addEventListener("erivo:unauthorized", expired);
     return () => {
       active = false;
-      window.removeEventListener("errata:unauthorized", expired);
+      window.removeEventListener("erivo:unauthorized", expired);
     };
   }, []);
 
   if (checking) {
-    return <Loading label="Открываем Errata" />;
+    return <Loading label="Открываем Erivo" />;
   }
 
   if (!user) {

@@ -17,7 +17,7 @@
 
 - `uv run python -m pytest -m 'not integration'` — 35 passed, 2 deselected.
 - `uv run python -m pytest -m integration` — 2 passed. Поднимаются PostgreSQL 17 и Valkey 8 через testcontainers; проверены ingest, receipt, pipeline, issues, tags, events, projects, keys, releases, rules, stats и auth.
-- `uv run python -m compileall -q errata migrations tests` — успешно.
+- `uv run python -m compileall -q erivo migrations tests` — успешно.
 
 ## Не проверено
 
@@ -27,17 +27,17 @@
 
 ## Lite profile (SQLite + fakeredis)
 
-- `uv run python -m errata run` с `DATABASE_URL=sqlite+aiosqlite:///...` и пустым `VALKEY_URL`: старт, `/health/ready`, регистрация, логин, организация, проект, ключ.
+- `uv run python -m erivo run` с `DATABASE_URL=sqlite+aiosqlite:///...` и пустым `VALKEY_URL`: старт, `/health/ready`, регистрация, логин, организация, проект, ключ.
 - Ingest через `/api/{project_id}/store/`: событие принято, issue создан, `/issues/`, `/issues/{id}/events/`, `/issues/{id}/stats/`, `/organizations/{org}/stats/` отвечают.
 - Envelope с `transaction`, `log`, `check_in`, `user_report`: записи появились в telemetry API и monitors; user counts обновились фоновой задачей.
-- `docker compose -f compose.lite.yaml -p errata-lite up -d --build`: контейнер healthy, тот же smoke-сценарий прошёл внутри Docker.
+- `docker compose -f compose.lite.yaml -p erivo-lite up -d --build`: контейнер healthy, тот же smoke-сценарий прошёл внутри Docker.
 - `make check` — успешно. `make integration` — 2 passed на PostgreSQL 17 + Valkey 8.
 - `alembic check` на чистом PostgreSQL 17 после `upgrade head` — «No new upgrade operations detected».
 
 ## pg_duckdb
 
-- `docker compose -f compose.yaml -f compose.analytics.yaml --profile single up` на `pgduckdb/pgduckdb:17-v1.2.2`: PostgreSQL healthy, `pg_duckdb` загружен, `errata migrate` создаёт расширение и все таблицы.
-- `ANALYTICS_ENGINE=duckdb`, `python -m errata migrate`: расширение создано, схема на месте, `alembic check` без расхождений.
+- `docker compose -f compose.yaml -f compose.analytics.yaml --profile single up` на `pgduckdb/pgduckdb:17-v1.2.2`: PostgreSQL healthy, `pg_duckdb` загружен, `erivo migrate` создаёт расширение и все таблицы.
+- `ANALYTICS_ENGINE=duckdb`, `python -m erivo migrate`: расширение создано, схема на месте, `alembic check` без расхождений.
 - Старт приложения с DuckDB, smoke ingest, issue, events, `/issues/{id}/stats/`, `/organizations/{org}/stats/`: 200. `EXPLAIN` подтверждает `Custom Scan (DuckDBScan)`.
 - Ошибки JSONB при `force_execution` воспроизведены и устранены: под DuckDB уходят только запросы без JSONB-колонок.
 - `make check` — 39 passed. `make integration` — 2 passed на PostgreSQL 17 + Valkey 8.
@@ -58,13 +58,13 @@
 - На 300k строк и 60k групп pg_duckdb ускоряет аналитический запрос примерно в 1.7 раза (234 → 141 ms), но добавляет ~100 MiB RSS PostgreSQL и замедляет маленький `/organizations/{org}/stats/` (421 → 199 rps), пока данных мало.
 - pg_duckdb стоит включать, когда аналитических строк много; для маленьких инсталляций выгоднее обычный PostgreSQL. Lite остаётся самым простым и самым дешёвым по инфраструктуре.
 
-Цифры получены на одной машине без ограничения CPU/RAM, это ориентир, а не SLA. Сырые результаты: `speed-test/profiles.json` и `speed-test/errata-bench-*-api.json`.
+Цифры получены на одной машине без ограничения CPU/RAM, это ориентир, а не SLA. Сырые результаты: `speed-test/profiles.json` и `speed-test/erivo-bench-*-api.json`.
 
 ## MCP
 
 - `tests/test_mcp_shaping.py`, `tests/test_mcp_tools.py` — 10 passed: сжатие, PII, scope, write-gating, маппинг triage.
 - In-process вызовы `MCPServer.call_tool` против заполненного стенда: `list_organizations`, `search_issues`, `get_issue_context`, `list_members`, `update_issue`.
-- HTTP transport: `python -m errata mcp --transport streamable-http` и официальный `mcp.Client` — 19 read-tools, вызовы вернули данные.
+- HTTP transport: `python -m erivo mcp --transport streamable-http` и официальный `mcp.Client` — 19 read-tools, вызовы вернули данные.
 - Docker Lite + MCP: `docker compose -f compose.lite.yaml --profile ai up` — контейнер MCP поднялся, клиент получил организации, issues и контекст `APP-1`.
 - `update_issue` меняет статус и возвращает issue; статус восстановлен после проверки.
 - `make check` — 49 passed, pyright 0 errors.

@@ -100,7 +100,7 @@ export function Layout() {
         <label htmlFor="nav-drawer" aria-label="Закрыть меню" className="drawer-overlay" />
         <div className="flex min-h-full w-64 flex-col border-r border-base-300 bg-base-200">
           <div className="px-5 pb-4 pt-5">
-            <div className="text-lg font-semibold tracking-tight">Errata</div>
+            <div className="text-lg font-semibold tracking-tight">Erivo</div>
             <div className="text-xs text-base-content/50">Учёт ошибок</div>
           </div>
 

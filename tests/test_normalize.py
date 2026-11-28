@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 import orjson
 import zstandard
 
-from errata.domains.ingest.buffer import Entry
-from errata.domains.pipeline.normalize import normalize
+from erivo.domains.ingest.buffer import Entry
+from erivo.domains.pipeline.normalize import normalize
 
 
 def test_normalization_auto_ip_future_timestamp():

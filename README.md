@@ -1,4 +1,4 @@
-# Errata backend
+# Erivo backend
 
 Самостоятельный backend для сбора ошибок через SDK Sentry. Python 3.13, FastAPI, Valkey Streams, PostgreSQL, uv. Это рабочая заготовка для дальнейшей разработки, **не проверенный production-релиз**. Границы реализации и задачи перед эксплуатацией: [docs/decisions.md](docs/decisions.md).
 
@@ -9,7 +9,7 @@ cp .env.example .env
 uv sync             # создаёт uv.lock; закоммитьте его
 # Docker Compose: один образ, миграции до старта ролей
  docker compose up -d --build
- docker compose exec api python -m errata create-user --email admin@example.com
+ docker compose exec api python -m erivo create-user --email admin@example.com
 ```
 
 В режиме одного процесса: `docker compose --profile single up -d --build all` (не запускать одновременно с api/worker/beat на том же порту). Сервисы доступны локально на 127.0.0.1:8000. Для внешних SDK настройте TLS reverse proxy и PUBLIC_URL; ограничьте размер запросов, private network доступ и исходящий трафик worker. Не открывайте PostgreSQL/Valkey наружу. Замените POSTGRES_PASSWORD, SECRET_KEY, METRICS_TOKEN.
@@ -77,7 +77,7 @@ make integration    # Docker, Postgres 17, Valkey 8
 
 ## MCP для AI-агентов
 
-Сервер `errata mcp` отдаёт issues, события, трейсы, логи и релизы через Model Context Protocol. Запуск, токены и настройка Cursor/Claude: [docs/mcp.md](docs/mcp.md).
+Сервер `erivo mcp` отдаёт issues, события, трейсы, логи и релизы через Model Context Protocol. Запуск, токены и настройка Cursor/Claude: [docs/mcp.md](docs/mcp.md).
 
 ```sh
 MCP_TOKEN='<token>' MCP_ORG=demo make mcp-up

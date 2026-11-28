@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from symbolic.symcache import SymCache
 
-from errata.domains.releases.native import _build_symcaches
+from erivo.domains.releases.native import _build_symcaches
 
 pytestmark = pytest.mark.skipif(shutil.which("gcc") is None, reason="gcc is required")
 

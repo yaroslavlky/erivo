@@ -1,6 +1,6 @@
 import pytest
 
-from errata.domains.alerts.network import UnsafeWebhookError, ensure_public_url
+from erivo.domains.alerts.network import UnsafeWebhookError, ensure_public_url
 
 
 async def test_private_webhook_is_rejected():

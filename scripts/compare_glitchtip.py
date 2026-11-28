@@ -1,4 +1,4 @@
-"""Сравнительный benchmark Errata и GlitchTip."""
+"""Сравнительный benchmark Erivo и GlitchTip."""
 
 import argparse
 import asyncio
@@ -22,13 +22,13 @@ OUT = ROOT / "speed-test" / "comparison"
 RAW = OUT / "raw"
 CHARTS = OUT / "charts"
 
-ERRATA = "errata-demo"
+ERIVO = "erivo-demo"
 GLITCHTIP = "glitchtip-bench-web-1"
 CONTAINERS = [
-    ERRATA,
+    ERIVO,
     GLITCHTIP,
-    "errata-backend-postgres-1",
-    "errata-backend-valkey-1",
+    "erivo-postgres-1",
+    "erivo-valkey-1",
     "glitchtip-bench-postgres-1",
     "glitchtip-bench-valkey-1",
 ]
@@ -63,11 +63,11 @@ def percentile(values: list[float], ratio: float) -> float:
     return ordered[min(len(ordered) - 1, int((len(ordered) - 1) * ratio))]
 
 
-def prepare_errata(base: str) -> tuple[str, int, str, str, str | None]:
+def prepare_erivo(base: str) -> tuple[str, int, str, str, str | None]:
     with httpx.Client(base_url=base, timeout=30) as client:
         login = client.post(
             "/api/0/auth/login/",
-            json={"email": "demo@errata.local", "password": "demo-password"},
+            json={"email": "demo@erivo.local", "password": "demo-password"},
         )
         login.raise_for_status()
         token = login.json()["token"]
@@ -293,9 +293,9 @@ def parse_memory(value: str) -> float:
 
 
 def charts(
-    errata_ingest: list[dict[str, Any]],
+    erivo_ingest: list[dict[str, Any]],
     glitch_ingest: list[dict[str, Any]],
-    errata_api: list[dict[str, Any]],
+    erivo_api: list[dict[str, Any]],
     glitch_api: list[dict[str, Any]],
     resources: list[dict[str, Any]],
 ) -> None:
@@ -303,7 +303,7 @@ def charts(
     plt.style.use("dark_background")
 
     fig, ax = plt.subplots(figsize=(9, 5))
-    for name, rows in (("Errata", errata_ingest), ("GlitchTip", glitch_ingest)):
+    for name, rows in (("Erivo", erivo_ingest), ("GlitchTip", glitch_ingest)):
         ax.plot(
             [item["concurrency"] for item in rows],
             [item["rps"] for item in rows],
@@ -312,7 +312,7 @@ def charts(
         )
     ax.set_xlabel("Конкурентные клиенты")
     ax.set_ylabel("RPS")
-    ax.set_title("Ingest throughput: Errata vs GlitchTip")
+    ax.set_title("Ingest throughput: Erivo vs GlitchTip")
     ax.grid(alpha=0.25)
     ax.legend()
     fig.tight_layout()
@@ -320,7 +320,7 @@ def charts(
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(9, 5))
-    for name, rows in (("Errata", errata_ingest), ("GlitchTip", glitch_ingest)):
+    for name, rows in (("Erivo", erivo_ingest), ("GlitchTip", glitch_ingest)):
         ax.plot(
             [item["concurrency"] for item in rows],
             [item["p99_ms"] for item in rows],
@@ -329,21 +329,21 @@ def charts(
         )
     ax.set_xlabel("Конкурентные клиенты")
     ax.set_ylabel("p99, мс")
-    ax.set_title("Ingest p99: Errata vs GlitchTip")
+    ax.set_title("Ingest p99: Erivo vs GlitchTip")
     ax.grid(alpha=0.25)
     ax.legend()
     fig.tight_layout()
     fig.savefig(CHARTS / "ingest_p99_compare.png", dpi=150)
     plt.close(fig)
 
-    names = [item["endpoint"] for item in errata_api]
+    names = [item["endpoint"] for item in erivo_api]
     fig, ax = plt.subplots(figsize=(11, 5))
     x = range(len(names))
     ax.bar(
-        [i - 0.3 for i in x], [item["p50_ms"] for item in errata_api], width=0.2, label="Errata p50"
+        [i - 0.3 for i in x], [item["p50_ms"] for item in erivo_api], width=0.2, label="Erivo p50"
     )
     ax.bar(
-        [i - 0.1 for i in x], [item["p99_ms"] for item in errata_api], width=0.2, label="Errata p99"
+        [i - 0.1 for i in x], [item["p99_ms"] for item in erivo_api], width=0.2, label="Erivo p99"
     )
     ax.bar(
         [i + 0.1 for i in x],
@@ -359,7 +359,7 @@ def charts(
     )
     ax.set_xticks(list(x), names, rotation=20, ha="right")
     ax.set_ylabel("мс")
-    ax.set_title("API latency: Errata vs GlitchTip")
+    ax.set_title("API latency: Erivo vs GlitchTip")
     ax.grid(axis="y", alpha=0.25)
     ax.legend(fontsize=8)
     fig.tight_layout()
@@ -368,13 +368,13 @@ def charts(
 
     for metric, title, unit in (("cpu", "CPU", "%"), ("memory_mib", "RSS", "MiB")):
         fig, ax = plt.subplots(figsize=(9, 5))
-        for container, label in ((ERRATA, "Errata app"), (GLITCHTIP, "GlitchTip app")):
+        for container, label in ((ERIVO, "Erivo app"), (GLITCHTIP, "GlitchTip app")):
             rows = [row for row in resources if row["name"] == container]
             if rows:
                 ax.plot([row["t"] for row in rows], [row[metric] for row in rows], label=label)
         ax.set_xlabel("Время, сек")
         ax.set_ylabel(unit)
-        ax.set_title(f"{title}: Errata vs GlitchTip")
+        ax.set_title(f"{title}: Erivo vs GlitchTip")
         ax.grid(alpha=0.25)
         ax.legend()
         fig.tight_layout()
@@ -383,55 +383,55 @@ def charts(
 
 
 def write_report(
-    errata_ingest: list[dict[str, Any]],
+    erivo_ingest: list[dict[str, Any]],
     glitch_ingest: list[dict[str, Any]],
-    errata_api: list[dict[str, Any]],
+    erivo_api: list[dict[str, Any]],
     glitch_api: list[dict[str, Any]],
 ) -> None:
     lines = [
-        "# Errata vs GlitchTip",
+        "# Erivo vs GlitchTip",
         "",
         "Одинаковый HTTP-ingest-нагрузчик, одинаковые уровни конкурентности, "
         "одинаковые операции API. Оба стека запущены на одном хосте.",
         "",
         "## Ingest",
         "",
-        "| Клиенты | Errata RPS | GlitchTip RPS | Errata p99 | GlitchTip p99 |",
+        "| Клиенты | Erivo RPS | GlitchTip RPS | Erivo p99 | GlitchTip p99 |",
         "|---:|---:|---:|---:|---:|",
     ]
-    for errata, glitch in zip(errata_ingest, glitch_ingest, strict=True):
+    for erivo, glitch in zip(erivo_ingest, glitch_ingest, strict=True):
         lines.append(
-            f"| {errata['concurrency']} | {errata['rps']:.1f} | {glitch['rps']:.1f} | "
-            f"{errata['p99_ms']:.1f} мс | {glitch['p99_ms']:.1f} мс |"
+            f"| {erivo['concurrency']} | {erivo['rps']:.1f} | {glitch['rps']:.1f} | "
+            f"{erivo['p99_ms']:.1f} мс | {glitch['p99_ms']:.1f} мс |"
         )
     lines.extend(
         [
             "",
             "## API",
             "",
-            "| Endpoint | Errata p50 | GlitchTip p50 | Errata p99 | GlitchTip p99 |",
+            "| Endpoint | Erivo p50 | GlitchTip p50 | Erivo p99 | GlitchTip p99 |",
             "|---|---:|---:|---:|---:|",
         ]
     )
-    for errata, glitch in zip(errata_api, glitch_api, strict=True):
+    for erivo, glitch in zip(erivo_api, glitch_api, strict=True):
         lines.append(
-            f"| `{errata['endpoint']}` | {errata['p50_ms']:.1f} | {glitch['p50_ms']:.1f} | "
-            f"{errata['p99_ms']:.1f} | {glitch['p99_ms']:.1f} |"
+            f"| `{erivo['endpoint']}` | {erivo['p50_ms']:.1f} | {glitch['p50_ms']:.1f} | "
+            f"{erivo['p99_ms']:.1f} | {glitch['p99_ms']:.1f} |"
         )
-    best_errata = max(errata_ingest, key=lambda item: item["rps"])
+    best_erivo = max(erivo_ingest, key=lambda item: item["rps"])
     best_glitch = max(glitch_ingest, key=lambda item: item["rps"])
     lines.extend(
         [
             "",
             "## Вывод",
             "",
-            f"- Максимум Errata: **{best_errata['rps']:.0f} RPS** при "
-            f"{best_errata['concurrency']} клиентах.",
+            f"- Максимум Erivo: **{best_erivo['rps']:.0f} RPS** при "
+            f"{best_erivo['concurrency']} клиентах.",
             f"- Максимум GlitchTip: **{best_glitch['rps']:.0f} RPS** при "
             f"{best_glitch['concurrency']} клиентах.",
-            f"- Отношение ingest RPS: **{best_errata['rps'] / best_glitch['rps']:.2f}×**.",
+            f"- Отношение ingest RPS: **{best_erivo['rps'] / best_glitch['rps']:.2f}×**.",
             "- Сравнение не включает UI, symbolication, очереди алертов и полный набор функций.",
-            "- GlitchTip запущен как `all_in_one` на Granian; Errata — как `all` на Granian.",
+            "- GlitchTip запущен как `all_in_one` на Granian; Erivo — как `all` на Granian.",
             "",
             "Графики: `charts/`, сырые данные: `raw/`.",
             "",
@@ -442,7 +442,7 @@ def write_report(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--errata-url", default="http://127.0.0.1:8010")
+    parser.add_argument("--erivo-url", default="http://127.0.0.1:8010")
     parser.add_argument("--glitchtip-url", default="http://127.0.0.1:8020")
     parser.add_argument("--glitchtip-key", required=True)
     parser.add_argument("--glitchtip-token", required=True)
@@ -455,9 +455,7 @@ def main() -> None:
     RAW.mkdir(parents=True, exist_ok=True)
     CHARTS.mkdir(parents=True, exist_ok=True)
 
-    errata_token, errata_project, errata_key, errata_issue, errata_event = prepare_errata(
-        args.errata_url
-    )
+    erivo_token, erivo_project, erivo_key, erivo_issue, erivo_event = prepare_erivo(args.erivo_url)
     _glitch_issue, glitch_event = prepare_glitchtip(
         args.glitchtip_url,
         args.glitchtip_token,
@@ -469,33 +467,33 @@ def main() -> None:
     sampler.start()
 
     sampler.phase = "ingest"
-    errata_ingest = ingest_levels(
-        "errata",
-        f"{args.errata_url}/api/{errata_project}/envelope/",
-        errata_key,
+    erivo_ingest = ingest_levels(
+        "erivo",
+        f"{args.erivo_url}/api/{erivo_project}/envelope/",
+        erivo_key,
     )
     glitch_ingest = ingest_levels(
         "glitchtip",
         f"{args.glitchtip_url}/api/1/envelope/",
         args.glitchtip_key,
     )
-    (RAW / "ingest-errata.json").write_text(json.dumps(errata_ingest, indent=2), encoding="utf-8")
+    (RAW / "ingest-erivo.json").write_text(json.dumps(erivo_ingest, indent=2), encoding="utf-8")
     (RAW / "ingest-glitchtip.json").write_text(
         json.dumps(glitch_ingest, indent=2), encoding="utf-8"
     )
 
     time.sleep(8)
     sampler.phase = "api"
-    errata_api = api_bench(
-        args.errata_url,
-        errata_token,
+    erivo_api = api_bench(
+        args.erivo_url,
+        erivo_token,
         [
             ("issues", "/api/0/organizations/demo/issues/?query=&limit=25&project=web"),
-            ("issue_detail", f"/api/0/organizations/demo/issues/{errata_issue}/"),
-            ("issue_events", f"/api/0/organizations/demo/issues/{errata_issue}/events/"),
+            ("issue_detail", f"/api/0/organizations/demo/issues/{erivo_issue}/"),
+            ("issue_events", f"/api/0/organizations/demo/issues/{erivo_issue}/events/"),
             (
                 "event_detail",
-                f"/api/0/organizations/demo/issues/{errata_issue}/events/{errata_event}/",
+                f"/api/0/organizations/demo/issues/{erivo_issue}/events/{erivo_event}/",
             ),
             ("stats", "/api/0/organizations/demo/stats/"),
         ],
@@ -531,7 +529,7 @@ def main() -> None:
         args.api_n,
         args.api_concurrency,
     )
-    (RAW / "api-errata.json").write_text(json.dumps(errata_api, indent=2), encoding="utf-8")
+    (RAW / "api-erivo.json").write_text(json.dumps(erivo_api, indent=2), encoding="utf-8")
     (RAW / "api-glitchtip.json").write_text(json.dumps(glitch_api, indent=2), encoding="utf-8")
 
     resources = sampler.finish()
@@ -539,7 +537,7 @@ def main() -> None:
     (RAW / "meta.json").write_text(
         json.dumps(
             {
-                "errata_url": args.errata_url,
+                "erivo_url": args.erivo_url,
                 "glitchtip_url": args.glitchtip_url,
                 "api_n": args.api_n,
                 "api_concurrency": args.api_concurrency,
@@ -549,8 +547,8 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    charts(errata_ingest, glitch_ingest, errata_api, glitch_api, resources)
-    write_report(errata_ingest, glitch_ingest, errata_api, glitch_api)
+    charts(erivo_ingest, glitch_ingest, erivo_api, glitch_api, resources)
+    write_report(erivo_ingest, glitch_ingest, erivo_api, glitch_api)
     print(f"comparison written to {OUT}", flush=True)
 
 

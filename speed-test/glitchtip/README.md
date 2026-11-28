@@ -1,6 +1,6 @@
 # GlitchTip для сравнения
 
-Стенд поднимается отдельно от Errata на порту `8020`:
+Стенд поднимается отдельно от Erivo на порту `8020`:
 
 ```sh
 docker compose -p glitchtip-bench -f speed-test/glitchtip/compose.yml up -d
