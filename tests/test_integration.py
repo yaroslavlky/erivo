@@ -395,6 +395,17 @@ async def test_merge_issues(services, tmp_path):
             )
             project_id = project.json()["id"]
             key = project.json()["keys"][0]["public"]
+            me = (await client.get("/api/0/auth/me/", headers=headers)).json()
+            rule = await client.post(
+                f"/api/0/projects/{org_slug}/app/ownership/",
+                json={
+                    "matcher": "title",
+                    "pattern": "failure*",
+                    "assignee_user_id": me["id"],
+                },
+                headers=headers,
+            )
+            assert rule.status_code == 201, rule.text
 
             for fingerprint, tag in (("a", "a"), ("a", "a"), ("b", "b")):
                 event_id = uuid4().hex
@@ -459,6 +470,7 @@ async def test_merge_issues(services, tmp_path):
                 )
             ).json()
             assert len(issues) == 2
+            assert all(item["assignedTo"] for item in issues)
             target, source = sorted(issues, key=lambda item: int(item["count"]), reverse=True)
 
             merged = await client.post(

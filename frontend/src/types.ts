@@ -19,6 +19,15 @@ export interface OrganizationSummary {
   slug: string;
 }
 
+export interface OwnershipRule {
+  id: number;
+  project_id: number;
+  matcher: "transaction" | "path" | "culprit" | "title" | "tag";
+  pattern: string;
+  assignee_user_id: number;
+  is_active: boolean;
+}
+
 export interface Project {
   id: number;
   organization_id: number;
@@ -154,7 +163,7 @@ export interface AlertRule {
   id: number;
   project_id: number;
   name: string;
-  kind: "new_issue" | "regression" | "event_frequency";
+  kind: "new_issue" | "regression" | "event_frequency" | "metric";
   filters: Record<string, unknown>;
   actions: RuleAction[];
   cooldown: number;

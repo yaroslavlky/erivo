@@ -24,7 +24,7 @@ from errata.domains.organizations.models import (
     TeamMember,
 )
 from errata.domains.outcomes.models import Outcome
-from errata.domains.projects.models import Project, ProjectKey, ProjectTeam
+from errata.domains.projects.models import OwnershipRule, Project, ProjectKey, ProjectTeam
 from errata.domains.releases.models import (
     ArtifactBundle,
     FileBlob,
@@ -64,6 +64,7 @@ __all__ = [
     "NotificationOutbox",
     "Organization",
     "Outcome",
+    "OwnershipRule",
     "Project",
     "ProjectKey",
     "ProjectTeam",

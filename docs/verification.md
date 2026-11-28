@@ -85,3 +85,9 @@
 - `GET /organizations/{org}/dashboard/` на тестовых данных вернул issues/events/transactions/logs/outcomes и p50/p95/p99.
 - Создание, чтение и удаление `issue_views` проверено в integration-тесте.
 - `make check` — 49 passed; `make integration` — 3 passed; Alembic check чистый; frontend build успешный.
+
+## Ownership и metric alerts
+
+- Integration-тест: правило `title` → assignee назначает оба новых issue; после merge назначение сохраняется.
+- Metric alert с p95 > 100 на тестовом проекте создал outbox-событие `metric`.
+- `make check` — 49 passed; `make integration` — 3 passed; Alembic check чистый; frontend build успешный.

@@ -5,16 +5,19 @@ from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 from redis.asyncio import Redis
+from sqlalchemy import select
 
 from errata.api.errors import not_found
 from errata.core.db import Database
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.ingest.auth import ProjectKey, ProjectKeyCache
 from errata.domains.organizations.access import OrganizationAccess
+from errata.domains.organizations.models import Membership
 from errata.domains.projects.access import ProjectAccess
 from errata.domains.projects.models import Project
 from errata.domains.projects.models import ProjectKey as ProjectKeyModel
 from errata.domains.projects.repository import ProjectRepository
+from errata.domains.projects.schemas import OwnershipIn, OwnershipOut
 from errata.domains.projects.vcs import CommitInfo, VcsService
 
 
@@ -56,6 +59,73 @@ class ProjectService:
             return await ProjectRepository(session).list_for_organization(
                 organization.organization.id
             )
+
+    async def list_ownership(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+    ) -> list[OwnershipOut]:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await ProjectRepository(session).list_ownership(project.id)
+        return [OwnershipOut.model_validate(row) for row in rows]
+
+    async def create_ownership(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        body: OwnershipIn,
+    ) -> OwnershipOut:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            member = await session.scalar(
+                select(Membership).where(
+                    Membership.organization_id == project.organization_id,
+                    Membership.user_id == body.assignee_user_id,
+                )
+            )
+            if member is None:
+                raise not_found()
+            rule = await ProjectRepository(session).create_ownership(
+                {
+                    "project_id": project.id,
+                    "matcher": body.matcher,
+                    "pattern": body.pattern,
+                    "assignee_user_id": body.assignee_user_id,
+                    "is_active": body.is_active,
+                }
+            )
+        return OwnershipOut.model_validate(rule)
+
+    async def delete_ownership(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        rule_id: int,
+    ) -> None:
+        async with self._database.transaction() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+                write=True,
+            )
+            rule = await ProjectRepository(session).find_ownership(rule_id)
+            if rule is None or rule.project_id != project.id:
+                raise not_found()
+            await ProjectRepository(session).delete_ownership(rule)
 
     async def create(
         self,

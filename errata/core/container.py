@@ -284,6 +284,7 @@ async def lite_maintenance(
             await outcomes.drain()
             await alerts.dispatch_outbox()
             await alerts.check_frequency()
+            await alerts.check_metrics()
             await issues.refresh_user_counts()
             await partitions.cleanup()
         except Exception:

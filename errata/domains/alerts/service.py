@@ -1,7 +1,7 @@
 """Алерты, outbox, доставки и частотные правила."""
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 import httpx
@@ -201,13 +201,18 @@ class AlertService:
                 ex=rule.cooldown,
             ):
                 continue
+            title = event.title
+            level = event.level
+            if event.kind == "metric":
+                title = title or f"Metric alert: {rule.name}"
+                level = level or "error"
             payload = {
                 "id": event.id,
                 "project_id": event.project_id,
                 "issue_id": event.issue_id,
                 "kind": event.kind,
-                "title": event.title,
-                "level": event.level,
+                "title": title,
+                "level": level,
             }
             for index, _action in enumerate(rule.actions):
                 await repository.insert_delivery(rule.id, event.id, index, payload)
@@ -252,6 +257,33 @@ class AlertService:
 
         async with self._database.transaction() as session:
             await AlertRepository(session).mark_sent(delivery_id)
+
+    async def check_metrics(self) -> None:
+        async with self._database.session() as session:
+            rules = await AlertRepository(session).metric_rules()
+        now = datetime.now(UTC)
+        for rule in rules:
+            since = now - timedelta(minutes=rule.window_minutes)
+            async with self._database.session() as session:
+                rows = await AlertRepository(session).metric_transactions(
+                    rule.project_id,
+                    since,
+                )
+            if not rows:
+                continue
+            metric = str(rule.filters.get("metric", "error_rate"))
+            value = _metric_value(metric, rows)
+            if value is None or value < rule.threshold:
+                continue
+            key = f"alert:metric:{rule.id}"
+            if not await self._redis.set(key, "1", nx=True, ex=max(60, rule.cooldown)):
+                continue
+            async with self._database.transaction() as session:
+                await AlertRepository(session).enqueue_outbox(
+                    rule.project_id,
+                    None,
+                    "metric",
+                )
 
     async def check_frequency(self) -> None:
         async with self._database.session() as session:
@@ -317,3 +349,20 @@ def rule_values(body: RuleIn, secrets: SecretBox) -> dict[str, Any]:
         "window_minutes": body.window_minutes,
         "is_active": body.is_active,
     }
+
+
+def _metric_value(metric: str, rows: list[tuple[int | None, str | None]]) -> float | None:
+    if metric == "transactions":
+        return float(len(rows))
+    if metric == "error_rate":
+        errors = sum(1 for _, status in rows if status and status != "ok")
+        return errors / len(rows) * 100
+    if metric in ("p50_ms", "p95_ms", "p99_ms"):
+        durations = [duration for duration, _ in rows if duration is not None]
+        if not durations:
+            return None
+        ratio = {"p50_ms": 0.5, "p95_ms": 0.95, "p99_ms": 0.99}[metric]
+        ordered = sorted(durations)
+        index = int((len(ordered) - 1) * ratio + 0.5)
+        return float(ordered[min(len(ordered) - 1, index)])
+    return None

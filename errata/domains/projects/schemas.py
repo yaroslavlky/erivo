@@ -1,7 +1,7 @@
 """Схемы HTTP-слоя проектов."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -64,6 +64,26 @@ class ProjectOut(BaseModel):
     settings: dict[str, Any]
     is_active: bool
     created_at: datetime
+
+
+class OwnershipIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    matcher: Literal["transaction", "path", "culprit", "title", "tag"]
+    pattern: str = Field(min_length=1, max_length=500)
+    assignee_user_id: int
+    is_active: bool = True
+
+
+class OwnershipOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    matcher: str
+    pattern: str
+    assignee_user_id: int
+    is_active: bool
 
 
 class ProjectWithKeysOut(ProjectOut):

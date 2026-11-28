@@ -8,6 +8,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
@@ -63,6 +64,28 @@ class ProjectKey(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     rate_limit_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     rate_limit_window: Mapped[int] = mapped_column(Integer, default=60, server_default=text("60"))
+
+
+class OwnershipRule(Base):
+    __tablename__ = "ownership_rules"
+    __table_args__ = (Index("ownership_rules_project", "project_id", "id"),)
+
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("projects.id", ondelete="CASCADE"),
+    )
+    matcher: Mapped[str] = mapped_column(Text)
+    pattern: Mapped[str] = mapped_column(Text)
+    assignee_user_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("users.id", ondelete="CASCADE"),
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
 
 
 class ProjectTeam(Base):

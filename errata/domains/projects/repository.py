@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import String, cast, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from errata.domains.projects.models import Project, ProjectKey
+from errata.domains.projects.models import OwnershipRule, Project, ProjectKey
 
 
 class ProjectRepository:
@@ -163,6 +163,27 @@ class ProjectRepository:
             ProjectKey.id == key_id,
         )
         await self._session.execute(statement)
+
+    async def list_ownership(self, project_id: int) -> list[OwnershipRule]:
+        statement = (
+            select(OwnershipRule)
+            .where(OwnershipRule.project_id == project_id)
+            .order_by(OwnershipRule.id)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def create_ownership(self, values: dict[str, Any]) -> OwnershipRule:
+        rule = OwnershipRule(**values)
+        self._session.add(rule)
+        await self._session.flush()
+        return rule
+
+    async def find_ownership(self, rule_id: int) -> OwnershipRule | None:
+        return await self._session.get(OwnershipRule, rule_id)
+
+    async def delete_ownership(self, rule: OwnershipRule) -> None:
+        await self._session.delete(rule)
+        await self._session.flush()
 
     async def find_key(self, project_id: int, public_key: str) -> tuple[Project, ProjectKey] | None:
         statement = (

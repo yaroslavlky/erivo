@@ -105,3 +105,10 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Дашборд не хранит агрегаты: для Lite и Pro это приемлемый компромисс, пока объёмы небольшие. При росте нужно вынести rollup-таблицы.
 - `issue_views` хранит личные и общие сохранённые фильтры issues. Удалять может только владелец; чужие личные views не видны.
 - MCP получил `get_dashboard`; сохранённые views пока доступны только через HTTP/UI.
+
+## Ownership и metric alerts
+
+- `ownership_rules` матчатся по transaction/path/culprit/title/tag. Правила применяются при создании нового issue: первое совпадение выставляет assigned_to. Повторные события назначение не меняют.
+- Matcher `tag` использует формат `key:value`; значение и шаблон сравниваются через `fnmatch`.
+- `AlertRule.kind="metric"` хранит `filters.metric` (`error_rate`, `p50_ms`, `p95_ms`, `p99_ms`, `transactions`), threshold и window_minutes. Проверка идёт раз в минуту в beat и в Lite-maintenance; cooldown — Redis NX.
+- Metric alert создаёт outbox без issue_id; заголовок уведомления формируется из имени правила.

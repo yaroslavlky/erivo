@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
+from fnmatch import fnmatch
 from typing import Any, cast
 from uuid import UUID
 
@@ -22,7 +23,7 @@ from errata.domains.issues.models import (
 from errata.domains.outcomes.models import Outcome
 from errata.domains.pipeline.normalize import Normalized
 from errata.domains.pipeline.sampling import allowed_count
-from errata.domains.projects.models import Project
+from errata.domains.projects.models import OwnershipRule, Project
 from errata.domains.projects.repository import ProjectRepository
 from errata.domains.releases.models import Release, ReleaseProject
 
@@ -161,6 +162,9 @@ class PipelineRepository:
         )
         self._session.add(issue)
         await self._session.flush()
+        owner = await self._match_owner(event)
+        if owner is not None:
+            issue.assigned_to_user_id = owner
         self._session.add(
             IssueFingerprint(
                 project_id=event.entry.project_id,
@@ -169,6 +173,34 @@ class PipelineRepository:
             )
         )
         return issue
+
+    async def _match_owner(self, event: Normalized) -> int | None:
+        statement = (
+            select(OwnershipRule)
+            .where(
+                OwnershipRule.project_id == event.entry.project_id,
+                OwnershipRule.is_active.is_(True),
+            )
+            .order_by(OwnershipRule.id)
+        )
+        rules = list((await self._session.scalars(statement)).all())
+        for rule in rules:
+            pattern = rule.pattern
+            if rule.matcher == "transaction":
+                value = event.transaction or ""
+            elif rule.matcher == "path":
+                value = str(event.group.metadata.get("filename") or event.group.culprit)
+            elif rule.matcher == "culprit":
+                value = event.group.culprit
+            elif rule.matcher == "title":
+                value = event.group.title
+            else:
+                key, _, expected = pattern.partition(":")
+                value = event.tags.get(key, "")
+                pattern = expected
+            if fnmatch(value, pattern):
+                return rule.assignee_user_id
+        return None
 
     async def persist_aggregates(
         self,

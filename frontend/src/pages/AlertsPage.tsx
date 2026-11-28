@@ -35,6 +35,7 @@ interface RuleForm {
   cooldownMinutes: string;
   threshold: string;
   windowMinutes: string;
+  metric: string;
   active: boolean;
   actions: ActionDraft[];
 }
@@ -43,6 +44,7 @@ const KIND_LABELS: Record<RuleKind, { title: string; description: string }> = {
   new_issue: { title: "Новая ошибка", description: "Сработает, когда появилась ошибка, которой раньше не было" },
   regression: { title: "Возврат ошибки", description: "Сработает, когда решённая ошибка появилась снова" },
   event_frequency: { title: "Частота событий", description: "Сработает, когда событий много за короткое время" },
+  metric: { title: "Метрика производительности", description: "Сработает при превышении p95/p99, error rate или числа транзакций" },
 };
 
 const ACTION_LABELS: Record<ActionType, string> = {
@@ -74,6 +76,7 @@ function emptyForm(): RuleForm {
     cooldownMinutes: "30",
     threshold: "10",
     windowMinutes: "5",
+    metric: "error_rate",
     active: true,
     actions: [newAction()],
   };
@@ -89,6 +92,7 @@ function formFromRule(rule: AlertRule): RuleForm {
     cooldownMinutes: String(Math.max(1, Math.round(rule.cooldown / 60))),
     threshold: String(rule.threshold),
     windowMinutes: String(rule.window_minutes),
+    metric: text(rule.filters.metric) || "error_rate",
     active: rule.is_active,
     actions: rule.actions.map((action) => ({
       ...newAction(action.type),
@@ -130,7 +134,7 @@ function buildBody(form: RuleForm): Record<string, unknown> {
   }
   const threshold = Number(form.threshold);
   const windowMinutes = Number(form.windowMinutes);
-  if (form.kind === "event_frequency") {
+  if (form.kind === "event_frequency" || form.kind === "metric") {
     if (!Number.isInteger(threshold) || threshold < 1) throw new Error("Порог должен быть целым числом от 1");
     if (!Number.isInteger(windowMinutes) || windowMinutes < 1 || windowMinutes > 120) {
       throw new Error("Окно — от 1 до 120 минут");
@@ -141,6 +145,7 @@ function buildBody(form: RuleForm): Record<string, unknown> {
   const filters: Record<string, string> = {};
   if (form.level) filters.level = form.level;
   if (form.environment.trim()) filters.environment = form.environment.trim();
+  if (form.kind === "metric") filters.metric = form.metric;
 
   return {
     name: form.name.trim(),
@@ -148,8 +153,8 @@ function buildBody(form: RuleForm): Record<string, unknown> {
     filters,
     actions: form.actions.map(actionPayload),
     cooldown,
-    threshold: form.kind === "event_frequency" ? threshold : 10,
-    window_minutes: form.kind === "event_frequency" ? windowMinutes : 5,
+    threshold: form.kind === "event_frequency" || form.kind === "metric" ? threshold : 10,
+    window_minutes: form.kind === "event_frequency" || form.kind === "metric" ? windowMinutes : 5,
     is_active: form.active,
   };
 }
@@ -160,6 +165,10 @@ function summarize(rule: AlertRule): string {
   if (rule.filters.environment) parts.push(`окружение ${String(rule.filters.environment)}`);
   if (rule.kind === "event_frequency") {
     parts.push(`от ${rule.threshold} событий за ${rule.window_minutes} мин`);
+  }
+  if (rule.kind === "metric") {
+    const metric = String(rule.filters.metric ?? "error_rate");
+    parts.push(`${metric} ≥ ${rule.threshold} за ${rule.window_minutes} мин`);
   }
   parts.push(`пауза ${Math.round(rule.cooldown / 60)} мин`);
   return parts.join(" · ");
@@ -372,15 +381,26 @@ export function AlertsPage() {
             <Field label="Пауза между уведомлениями, минут">
               <input className="input w-full" type="number" min={1} max={1440} value={form.cooldownMinutes} onChange={(event) => patch("cooldownMinutes", event.target.value)} />
             </Field>
-            {form.kind === "event_frequency" && (
+            {(form.kind === "event_frequency" || form.kind === "metric") && (
               <>
-                <Field label="Порог, событий">
+                <Field label={form.kind === "metric" ? "Порог" : "Порог, событий"}>
                   <input className="input w-full" type="number" min={1} value={form.threshold} onChange={(event) => patch("threshold", event.target.value)} />
                 </Field>
                 <Field label="Окно, минут">
                   <input className="input w-full" type="number" min={1} max={120} value={form.windowMinutes} onChange={(event) => patch("windowMinutes", event.target.value)} />
                 </Field>
               </>
+            )}
+            {form.kind === "metric" && (
+              <Field label="Метрика">
+                <select className="select w-full" value={form.metric} onChange={(event) => patch("metric", event.target.value)}>
+                  <option value="error_rate">error rate, %</option>
+                  <option value="p50_ms">p50, мс</option>
+                  <option value="p95_ms">p95, мс</option>
+                  <option value="p99_ms">p99, мс</option>
+                  <option value="transactions">транзакций</option>
+                </select>
+              </Field>
             )}
           </div>
 

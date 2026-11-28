@@ -27,6 +27,7 @@ import type {
   TagValue,
   Dashboard,
   IssueView,
+  OwnershipRule,
   Transaction,
   TraceDetail,
   TransactionSummary,
@@ -159,6 +160,42 @@ export async function updateOrganization(
     method: "PUT",
     body,
   });
+}
+
+export async function listOwnership(
+  org: string,
+  project: string,
+): Promise<OwnershipRule[]> {
+  return request<OwnershipRule[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/ownership/`,
+  );
+}
+
+export async function createOwnership(
+  org: string,
+  project: string,
+  body: {
+    matcher: OwnershipRule["matcher"];
+    pattern: string;
+    assignee_user_id: number;
+    is_active: boolean;
+  },
+): Promise<OwnershipRule> {
+  return request<OwnershipRule>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/ownership/`,
+    { method: "POST", body },
+  );
+}
+
+export async function deleteOwnership(
+  org: string,
+  project: string,
+  ruleId: number,
+): Promise<void> {
+  await request<void>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/ownership/${ruleId}/`,
+    { method: "DELETE" },
+  );
 }
 
 export async function listMembers(org: string): Promise<Member[]> {

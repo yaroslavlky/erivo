@@ -64,11 +64,17 @@ async def create_jobs(
         service = await container.get(AlertService)
         await service.check_frequency()
 
+    @app.task(name="alerts.metrics", queue="maintenance")
+    async def metrics(timestamp: int = 0) -> None:
+        service = await container.get(AlertService)
+        await service.check_metrics()
+
     if periodic:
         app.periodic(cron="0 * * * *")(partitions)
         app.periodic(cron="*/5 * * * *")(retention)
         app.periodic(cron="* * * * *")(user_counts)
         app.periodic(cron="* * * * *")(frequency)
+        app.periodic(cron="* * * * *")(metrics)
 
     return app, deliver_task
 

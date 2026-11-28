@@ -12,6 +12,8 @@ from errata.domains.projects.schemas import (
     KeyInput,
     KeyOut,
     KeyRateLimitOut,
+    OwnershipIn,
+    OwnershipOut,
     ProjectCreate,
     ProjectOut,
     ProjectUpdate,
@@ -85,6 +87,45 @@ async def create_project(
         **result.model_dump(),
         keys=[key_out(project.id, key, service, settings)],
     )
+
+
+@router.get("/projects/{org}/{project}/ownership/", response_model=list[OwnershipOut])
+async def list_ownership(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[ProjectService],
+) -> list[OwnershipOut]:
+    user.require_scope("project:read", "project:write", "project:admin", "event:admin")
+    return await service.list_ownership(user, org, project)
+
+
+@router.post(
+    "/projects/{org}/{project}/ownership/",
+    status_code=201,
+    response_model=OwnershipOut,
+)
+async def create_ownership(
+    org: str,
+    project: str,
+    body: OwnershipIn,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[ProjectService],
+) -> OwnershipOut:
+    user.require_scope("project:write", "project:admin")
+    return await service.create_ownership(user, org, project, body)
+
+
+@router.delete("/projects/{org}/{project}/ownership/{rule_id}/", status_code=204)
+async def delete_ownership(
+    org: str,
+    project: str,
+    rule_id: int,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[ProjectService],
+) -> None:
+    user.require_scope("project:write", "project:admin")
+    await service.delete_ownership(user, org, project, rule_id)
 
 
 @router.get("/projects/{org}/{project}/", response_model=ProjectOut)

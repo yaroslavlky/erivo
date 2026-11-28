@@ -22,7 +22,7 @@ class RuleIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=100)
-    kind: Literal["new_issue", "regression", "event_frequency"]
+    kind: Literal["new_issue", "regression", "event_frequency", "metric"]
     filters: dict[str, Any] = Field(default_factory=dict)
     actions: list[Action] = Field(min_length=1, max_length=10)
     cooldown: int = Field(default=1800, ge=1, le=86400)

@@ -2,11 +2,15 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import {
   createKey,
+  createOwnership,
   createProject,
   deleteKey,
+  deleteOwnership,
   deleteProject,
   errorMessage,
   listKeys,
+  listMembers,
+  listOwnership,
   updateKey,
   updateProject,
 } from "../api";
@@ -23,7 +27,7 @@ import {
   Panel,
   Toggle,
 } from "../components/ui";
-import type { Project, ProjectKey } from "../types";
+import type { OwnershipRule, Project, ProjectKey } from "../types";
 
 interface SettingsForm {
   name: string;
@@ -105,6 +109,11 @@ export function ProjectsPage() {
   const [keyForm, setKeyForm] = useState<KeyForm>(EMPTY_KEY);
   const [settings, setSettings] = useState<SettingsForm | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ownershipForm, setOwnershipForm] = useState({
+    matcher: "transaction" as OwnershipRule["matcher"],
+    pattern: "",
+    assignee: "",
+  });
 
   const orgSlug = org?.slug;
   const projectSlug = project?.slug;
@@ -112,6 +121,11 @@ export function ProjectsPage() {
     orgSlug && projectSlug ? () => listKeys(orgSlug, projectSlug) : null,
     [orgSlug, projectSlug],
   );
+  const ownership = useQuery(
+    orgSlug && projectSlug ? () => listOwnership(orgSlug, projectSlug) : null,
+    [orgSlug, projectSlug],
+  );
+  const members = useQuery(orgSlug ? () => listMembers(orgSlug) : null, [orgSlug]);
 
   useEffect(() => {
     if (project) setSettings(settingsFrom(project));
@@ -189,6 +203,39 @@ export function ProjectsPage() {
       notify(errorMessage(error), "error");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function addOwnership() {
+    if (!orgSlug || !projectSlug) return;
+    const assignee = Number(ownershipForm.assignee);
+    if (!ownershipForm.pattern.trim() || !Number.isInteger(assignee) || assignee <= 0) {
+      notify("Укажите шаблон и ответственного", "error");
+      return;
+    }
+    try {
+      await createOwnership(orgSlug, projectSlug, {
+        matcher: ownershipForm.matcher,
+        pattern: ownershipForm.pattern.trim(),
+        assignee_user_id: assignee,
+        is_active: true,
+      });
+      setOwnershipForm({ ...ownershipForm, pattern: "" });
+      ownership.reload();
+      notify("Правило назначения добавлено", "success");
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    }
+  }
+
+  async function removeOwnership(rule: OwnershipRule) {
+    if (!orgSlug || !projectSlug) return;
+    try {
+      await deleteOwnership(orgSlug, projectSlug, rule.id);
+      ownership.reload();
+      notify("Правило удалено", "success");
+    } catch (error) {
+      notify(errorMessage(error), "error");
     }
   }
 
@@ -551,6 +598,75 @@ export function ProjectsPage() {
                       onChange={(event) => setSettings({ ...settings, messageGlobs: event.target.value })}
                     />
                   </Field>
+                </div>
+              </Panel>
+
+              <Panel
+                title="Автоназначение"
+                description="Первое подходящее правило назначит нового issue на выбранного участника."
+              >
+                {ownership.data && ownership.data.length > 0 ? (
+                  <ul className="mb-4 divide-y divide-base-300">
+                    {ownership.data.map((rule) => (
+                      <li key={rule.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                        <code className="badge badge-ghost badge-sm">{rule.matcher}</code>
+                        <code className="font-mono text-xs">{rule.pattern}</code>
+                        <span className="text-base-content/50">→</span>
+                        <span>
+                          {members.data?.find((member) => member.id === rule.assignee_user_id)?.email ??
+                            `user:${rule.assignee_user_id}`}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-xs ml-auto text-error"
+                          onClick={() => void removeOwnership(rule)}
+                        >
+                          Удалить
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mb-4 text-sm text-base-content/55">Правил пока нет.</p>
+                )}
+                <div className="grid gap-3 md:grid-cols-[10rem_1fr_14rem_auto]">
+                  <select
+                    className="select w-full"
+                    value={ownershipForm.matcher}
+                    onChange={(event) =>
+                      setOwnershipForm({
+                        ...ownershipForm,
+                        matcher: event.target.value as OwnershipRule["matcher"],
+                      })
+                    }
+                  >
+                    <option value="transaction">transaction</option>
+                    <option value="path">path</option>
+                    <option value="culprit">culprit</option>
+                    <option value="title">title</option>
+                    <option value="tag">tag</option>
+                  </select>
+                  <input
+                    className="input w-full font-mono"
+                    placeholder={ownershipForm.matcher === "tag" ? "region:eu" : "/checkout*"}
+                    value={ownershipForm.pattern}
+                    onChange={(event) => setOwnershipForm({ ...ownershipForm, pattern: event.target.value })}
+                  />
+                  <select
+                    className="select w-full"
+                    value={ownershipForm.assignee}
+                    onChange={(event) => setOwnershipForm({ ...ownershipForm, assignee: event.target.value })}
+                  >
+                    <option value="">Ответственный</option>
+                    {members.data?.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.email}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="btn btn-sm" onClick={() => void addOwnership()}>
+                    Добавить
+                  </button>
                 </div>
               </Panel>
 

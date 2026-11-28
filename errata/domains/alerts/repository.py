@@ -14,6 +14,7 @@ from errata.domains.alerts.models import (
     NotificationOutbox,
 )
 from errata.domains.issues.models import Issue, IssueTagValue
+from errata.domains.telemetry.models import Transaction
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,6 +228,33 @@ class AlertRepository:
                 ),
             )
         )
+
+    async def metric_rules(self) -> list[AlertRule]:
+        statement = (
+            select(AlertRule)
+            .where(
+                AlertRule.kind == "metric",
+                AlertRule.is_active.is_(True),
+            )
+            .order_by(AlertRule.id)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def metric_transactions(
+        self,
+        project_id: int,
+        since: datetime,
+    ) -> list[tuple[int | None, str | None]]:
+        statement = (
+            select(Transaction.duration_ms, Transaction.status)
+            .where(
+                Transaction.project_id == project_id,
+                Transaction.started_at >= since,
+            )
+            .limit(20000)
+        )
+        rows = (await self._session.execute(statement)).all()
+        return [(row[0], row[1]) for row in rows]
 
     async def frequency_rules(self) -> list[AlertRule]:
         statement = (
