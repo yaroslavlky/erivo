@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { getToken, me as fetchMe, setToken } from "./api";
@@ -9,7 +9,6 @@ import { AlertsPage } from "./pages/AlertsPage";
 import { IssueDetailPage } from "./pages/IssueDetailPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ProfilesPage } from "./pages/ProfilesPage";
-import { ReplaysPage } from "./pages/ReplaysPage";
 import { IssuesPage } from "./pages/IssuesPage";
 import { LivePage } from "./pages/LivePage";
 import { LogsPage } from "./pages/LogsPage";
@@ -21,6 +20,10 @@ import { StatsPage } from "./pages/StatsPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 import { UptimePage } from "./pages/UptimePage";
 import type { Me } from "./types";
+
+const ReplaysPage = lazy(() =>
+  import("./pages/ReplaysPage").then((module) => ({ default: module.ReplaysPage })),
+);
 
 export default function App() {
   const [user, setUser] = useState<Me | null>(null);
@@ -62,7 +65,8 @@ export default function App() {
   return (
     <HashRouter>
       <AppProvider me={user} onLogout={() => setUser(null)}>
-        <Routes>
+        <Suspense fallback={<Loading />}>
+          <Routes>
           <Route element={<Layout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
@@ -80,8 +84,9 @@ export default function App() {
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/organization" element={<OrganizationPage />} />
             <Route path="*" element={<Navigate to="/issues" replace />} />
-          </Route>
-        </Routes>
+            </Route>
+          </Routes>
+        </Suspense>
       </AppProvider>
     </HashRouter>
   );

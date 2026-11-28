@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Player from "rrweb-player";
+import "rrweb-player/dist/style.css";
 
 import { getReplay, listReplays } from "../api";
 import { dateTime } from "../app/format";
@@ -6,6 +8,31 @@ import { useQuery } from "../app/query";
 import { useApp } from "../app/session";
 import { EmptyState, ErrorState, JsonBlock, Loading, PageHeader, Panel, TimeAgo } from "../components/ui";
 import type { ReplayDetail } from "../types";
+
+function ReplayPlayer({ events }: { events: unknown[] }) {
+  const target = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!target.current || events.length === 0) return;
+    target.current.innerHTML = "";
+    const player = new Player({
+      target: target.current,
+      props: {
+        events: events as never,
+        autoPlay: false,
+        showController: true,
+        width: 900,
+        height: 480,
+      },
+    });
+    return () => {
+      (player as unknown as { $destroy: () => void }).$destroy();
+      if (target.current) target.current.innerHTML = "";
+    };
+  }, [events]);
+
+  return <div ref={target} className="overflow-hidden rounded-box border border-base-300" />;
+}
 
 export function ReplaysPage() {
   const { org, project } = useApp();
@@ -83,6 +110,20 @@ export function ReplaysPage() {
                 <div className="text-xs text-base-content/55">
                   {selected.replay_id} · {selected.segments.length} сегментов
                 </div>
+                {(() => {
+                  const events = selected.segments
+                    .filter((segment) => segment.kind === "recording")
+                    .flatMap((segment) =>
+                      Array.isArray(segment.payload.events) ? segment.payload.events : [],
+                    );
+                  return events.length > 0 ? (
+                    <ReplayPlayer events={events} />
+                  ) : (
+                    <p className="text-sm text-base-content/55">
+                      В сегментах нет rrweb-событий для плеера.
+                    </p>
+                  );
+                })()}
                 {selected.segments.map((segment) => (
                   <details key={`${segment.kind}-${segment.segment_id}`} className="rounded-box border border-base-300 p-3">
                     <summary className="cursor-pointer text-sm">

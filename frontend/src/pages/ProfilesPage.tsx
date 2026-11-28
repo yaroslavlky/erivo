@@ -7,6 +7,37 @@ import { useApp } from "../app/session";
 import { EmptyState, ErrorState, JsonBlock, Loading, PageHeader, Panel, TimeAgo } from "../components/ui";
 import type { Profile } from "../types";
 
+function topFunctions(payload: Record<string, unknown>) {
+  const profile = (payload.profile ?? payload) as Record<string, unknown>;
+  const frames = Array.isArray(profile.frames) ? profile.frames : [];
+  const stacks = Array.isArray(profile.stacks) ? profile.stacks : [];
+  const samples = Array.isArray(profile.samples) ? profile.samples : [];
+  if (frames.length === 0 || stacks.length === 0 || samples.length === 0) return [];
+
+  const counts = new Map<number, number>();
+  for (const sample of samples) {
+    const stackId = Number((sample as Record<string, unknown>).stack_id);
+    const stack = stacks[stackId];
+    if (!Array.isArray(stack)) continue;
+    for (const frameId of stack) {
+      const id = Number(frameId);
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+
+  return [...counts.entries()]
+    .map(([frameId, count]) => {
+      const frame = (frames[frameId] ?? {}) as Record<string, unknown>;
+      return {
+        function: String(frame.function ?? "unknown"),
+        file: String(frame.filename ?? frame.module ?? ""),
+        count,
+      };
+    })
+    .sort((left, right) => right.count - left.count)
+    .slice(0, 20);
+}
+
 export function ProfilesPage() {
   const { org, project } = useApp();
   const [selected, setSelected] = useState<Profile | null>(null);
@@ -83,7 +114,43 @@ export function ProfilesPage() {
                 <div className="text-xs text-base-content/55">
                   {dateTime(selected.timestamp)} · {selected.platform ?? "unknown"}
                 </div>
-                <JsonBlock value={selected.payload} />
+                {(() => {
+                  const functions = topFunctions(selected.payload);
+                  return functions.length > 0 ? (
+                    <div className="overflow-x-auto">
+                      <table className="table table-sm">
+                        <thead>
+                          <tr>
+                            <th>Функция</th>
+                            <th>Файл</th>
+                            <th className="text-right">Сэмплов</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {functions.map((row, index) => (
+                            <tr key={`${row.function}-${index}`}>
+                              <td className="font-mono text-xs">{row.function}</td>
+                              <td className="max-w-xs truncate font-mono text-xs text-base-content/55">
+                                {row.file || "—"}
+                              </td>
+                              <td className="text-right tabular-nums">{row.count}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-base-content/55">
+                      В payload нет стандартных samples/stacks/frames.
+                    </p>
+                  );
+                })()}
+                <details>
+                  <summary className="cursor-pointer text-xs text-base-content/55">Raw payload</summary>
+                  <div className="mt-2">
+                    <JsonBlock value={selected.payload} />
+                  </div>
+                </details>
               </div>
             )}
           </Panel>

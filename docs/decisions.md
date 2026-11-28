@@ -125,3 +125,9 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 
 - `AlertDelivery` уже хранил статус, попытки и ошибку, но не был доступен наружу. Добавлен `GET /projects/{org}/{project}/deliveries/` и панель в UI.
 - MCP-инструмент `list_alert_deliveries` отдаёт историю доставок агенту для диагностики «почему алерт не пришёл».
+
+## Replay player и top functions
+
+- ReplaysPage использует `rrweb-player` для сегментов `replay_recording`. Плеер вынесен в lazy-loaded chunk, чтобы не увеличивать основной bundle.
+- Если в сегментах нет rrweb events, UI показывает JSON.
+- ProfilesPage извлекает `samples/stacks/frames` из стандартного profile payload и показывает top-20 функций по числу сэмплов. Если формат не совпадает, остаётся raw JSON.
