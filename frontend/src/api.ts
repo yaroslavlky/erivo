@@ -26,6 +26,8 @@ import type {
   TagSummary,
   TagValue,
   Transaction,
+  TraceDetail,
+  TransactionSummary,
   UserReport,
 } from "./types";
 
@@ -384,6 +386,17 @@ export async function listIssuesBulkUpdate(
   );
 }
 
+export async function mergeIssues(
+  org: string,
+  target: string,
+  sources: string[],
+): Promise<Issue> {
+  return request<Issue>(`/organizations/${encodeURIComponent(org)}/issues/merge/`, {
+    method: "POST",
+    body: { target: Number(target), sources: sources.map(Number) },
+  });
+}
+
 export async function listIssueTags(org: string, issueId: string): Promise<TagSummary[]> {
   return request<TagSummary[]>(
     `/organizations/${encodeURIComponent(org)}/issues/${issueId}/tags/`,
@@ -437,6 +450,31 @@ export async function listTransactions(
   );
 }
 
+export async function getTransactionSummary(
+  org: string,
+  project: string,
+  period = "24h",
+  release?: string,
+  environment?: string,
+): Promise<TransactionSummary> {
+  const search = new URLSearchParams({ period });
+  if (release) search.set("release", release);
+  if (environment) search.set("environment", environment);
+  return request<TransactionSummary>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/transactions/summary/?${search.toString()}`,
+  );
+}
+
+export async function getTrace(
+  org: string,
+  project: string,
+  traceId: string,
+): Promise<TraceDetail> {
+  return request<TraceDetail>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/traces/${encodeURIComponent(traceId)}/`,
+  );
+}
+
 export async function getTransaction(
   org: string,
   project: string,
@@ -452,12 +490,16 @@ export async function listLogs(
   project: string | null,
   level: string | null = null,
   limit = 100,
+  query = "",
+  period = "",
 ): Promise<LogRecord[]> {
   const base = project
     ? `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/logs/`
     : `/organizations/${encodeURIComponent(org)}/logs/`;
   const search = new URLSearchParams({ limit: String(limit) });
   if (level) search.set("level", level);
+  if (query.trim()) search.set("query", query.trim());
+  if (period) search.set("period", period);
   return request<LogRecord[]>(`${base}?${search.toString()}`);
 }
 

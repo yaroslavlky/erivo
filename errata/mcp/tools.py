@@ -269,6 +269,44 @@ class McpTools:
             )
         return compact_transaction(raw)
 
+    async def get_trace(
+        self,
+        ctx: Context,
+        trace_id: str,
+        org: str | None = None,
+        project: str | None = None,
+    ) -> dict[str, Any]:
+        """Get all transactions and spans for one trace."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/traces/{trace_id}/"
+            )
+
+    async def get_transaction_summary(
+        self,
+        ctx: Context,
+        org: str | None = None,
+        project: str | None = None,
+        period: str = "24h",
+        release: str | None = None,
+        environment: str | None = None,
+    ) -> dict[str, Any]:
+        """Get p50/p95/p99, error rate and slow transaction names."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        params: dict[str, Any] = {"period": period}
+        if release:
+            params["release"] = release
+        if environment:
+            params["environment"] = environment
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/transactions/summary/",
+                params=params,
+            )
+
     async def search_logs(
         self,
         ctx: Context,
@@ -276,13 +314,19 @@ class McpTools:
         project: str | None = None,
         level: str | None = None,
         limit: int = 50,
+        query: str | None = None,
+        period: str | None = None,
     ) -> list[dict[str, Any]]:
-        """List recent logs, optionally filtered by project and level."""
+        """List recent logs, optionally filtered by project, level, text and period."""
         organization = self._org(org)
         selected_project = self._optional_project(project)
         params: dict[str, Any] = {"limit": max(1, min(limit, 500))}
         if level:
             params["level"] = level
+        if query:
+            params["query"] = query
+        if period:
+            params["period"] = period
         path = (
             f"/api/0/projects/{organization}/{selected_project}/logs/"
             if selected_project
@@ -381,6 +425,25 @@ class McpTools:
                 body,
             )
 
+    async def merge_issues(
+        self,
+        ctx: Context,
+        target: int,
+        sources: list[int],
+        org: str | None = None,
+    ) -> dict[str, Any]:
+        """Merge source issues into a target issue inside one project."""
+        if not sources:
+            raise ToolError("sources must not be empty")
+        if target in sources:
+            raise ToolError("target cannot be a source")
+        organization = self._org(org)
+        async with self._client(ctx) as client:
+            return await client.post(
+                f"/api/0/organizations/{organization}/issues/merge/",
+                {"target": target, "sources": sources},
+            )
+
     async def add_comment(
         self,
         ctx: Context,
@@ -460,8 +523,19 @@ def register_read_tools(server: MCPServer, tools: McpTools) -> None:
         annotations=READ,
     )
     server.add_tool(
+        tools.get_trace,
+        description="Get all transactions and spans for one trace.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.get_transaction_summary,
+        description="Get p50/p95/p99, error rate and slow transaction names "
+        "for a project and period.",
+        annotations=READ,
+    )
+    server.add_tool(
         tools.search_logs,
-        description="List recent logs, optionally filtered by project and level.",
+        description="List recent logs, optionally filtered by project, level, text and period.",
         annotations=READ,
     )
     server.add_tool(
@@ -502,5 +576,11 @@ def register_write_tools(server: MCPServer, tools: McpTools) -> None:
         tools.add_comment,
         description="Add a comment to an issue. Requires MCP_ENABLE_WRITES=true "
         "and a token with event:write.",
+        annotations=WRITE,
+    )
+    server.add_tool(
+        tools.merge_issues,
+        description="Merge one or more source issues into a target issue in the same project. "
+        "Requires MCP_ENABLE_WRITES=true and event:write.",
         annotations=WRITE,
     )

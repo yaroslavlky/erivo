@@ -68,3 +68,14 @@
 - Docker Lite + MCP: `docker compose -f compose.lite.yaml --profile ai up` — контейнер MCP поднялся, клиент получил организации, issues и контекст `APP-1`.
 - `update_issue` меняет статус и возвращает issue; статус восстановлен после проверки.
 - `make check` — 49 passed, pyright 0 errors.
+
+## Триаж, trace explorer и настройки
+
+- Issue merge проверен на SQLite и PostgreSQL: два issue сливаются в один, events/tags/buckets переносятся, счётчик становится 3.
+- `GET /projects/{org}/{project}/transactions/summary/` на тестовых транзакциях вернул count, p50/p95/p99 и error rate.
+- `GET /projects/{org}/{project}/traces/{trace_id}/` вернул все транзакции трейса и спаны.
+- Поиск логов по тексту и периоду проверен через API; UI собирает запрос с query/level/period.
+- UI настроек проекта: scrub email/IP, deny-ключи, localhost/noise-фильтры и glob-сообщения сохраняются в `settings`.
+- `alembic check` на чистом PostgreSQL 17 — без расхождений.
+- `make check` — 49 passed, pyright 0 errors. `make integration` — 3 passed, включая merge и trace summary.
+- `npm run build` — frontend собран, `tsc --noEmit` без ошибок.

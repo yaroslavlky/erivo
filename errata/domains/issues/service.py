@@ -19,6 +19,7 @@ from errata.domains.issues.schemas import (
     TagValueOut,
 )
 from errata.domains.organizations.access import OrganizationAccess
+from errata.domains.projects.models import Project
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +133,42 @@ class IssueService:
                 for issue_id in sorted(set(issue_ids))
             ]
             return [IssueOut.from_issue(issue) for issue in issues]
+
+    async def merge(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        target_id: int,
+        source_ids: list[int],
+    ) -> IssueOut:
+        sources = sorted(set(source_ids))
+        if not sources:
+            raise DomainError(400, "invalid_merge", "At least one source issue is required")
+        if target_id in sources:
+            raise DomainError(400, "invalid_merge", "Target issue cannot be a source")
+        async with self._database.transaction() as session:
+            organization = await OrganizationAccess(session).require(
+                user,
+                organization_ref,
+                write=True,
+            )
+            issues = await IssueRepository(session).lock_many([target_id, *sources])
+            if len(issues) != len(sources) + 1:
+                raise not_found()
+            by_id = {issue.id: issue for issue in issues}
+            target = by_id[target_id]
+            project = await session.get(Project, target.project_id)
+            if project is None or project.organization_id != organization.organization.id:
+                raise not_found()
+            selected = [by_id[source_id] for source_id in sources]
+            if any(issue.project_id != target.project_id for issue in selected):
+                raise DomainError(
+                    400,
+                    "cross_project_merge",
+                    "Issues can only be merged inside one project",
+                )
+            await IssueRepository(session).merge(target, selected)
+        return await self.get(user, target_id, organization_ref)
 
     async def delete(
         self,

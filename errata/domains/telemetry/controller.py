@@ -10,8 +10,10 @@ from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.telemetry.schemas import (
     CheckInOut,
     LogOut,
+    TraceDetailOut,
     TransactionDetailOut,
     TransactionOut,
+    TransactionSummaryOut,
     UserReportOut,
 )
 from errata.domains.telemetry.service import TelemetryService
@@ -33,6 +35,47 @@ async def list_transactions(
     user.require_scope("event:read", "event:write", "event:admin")
     rows = await service.transactions(user, org, project, limit)
     return [TransactionOut.model_validate(row) for row in rows]
+
+
+@router.get(
+    "/projects/{org}/{project}/transactions/summary/",
+    response_model=TransactionSummaryOut,
+)
+async def transaction_summary(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[TelemetryService],
+    period: str = "24h",
+    release: str | None = None,
+    environment: str | None = None,
+) -> TransactionSummaryOut:
+    user.require_scope("event:read", "event:write", "event:admin")
+    result = await service.transaction_summary(
+        user,
+        org,
+        project,
+        period,
+        release,
+        environment,
+    )
+    return TransactionSummaryOut.model_validate(result)
+
+
+@router.get(
+    "/projects/{org}/{project}/traces/{trace_id}/",
+    response_model=TraceDetailOut,
+)
+async def get_trace(
+    org: str,
+    project: str,
+    trace_id: UUID,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[TelemetryService],
+) -> TraceDetailOut:
+    user.require_scope("event:read", "event:write", "event:admin")
+    result = await service.trace(user, org, project, trace_id)
+    return TraceDetailOut.model_validate(result)
 
 
 @router.get(
@@ -61,10 +104,12 @@ async def organization_logs(
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     level: str | None = None,
+    query: Annotated[str | None, Query(max_length=200)] = None,
+    period: str | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[LogOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    rows = await service.logs(user, org, None, level, limit)
+    rows = await service.logs(user, org, None, level, limit, query, period)
     return [LogOut.model_validate(row) for row in rows]
 
 
@@ -75,10 +120,12 @@ async def project_logs(
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     level: str | None = None,
+    query: Annotated[str | None, Query(max_length=200)] = None,
+    period: str | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[LogOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    rows = await service.logs(user, org, project, level, limit)
+    rows = await service.logs(user, org, project, level, limit, query, period)
     return [LogOut.model_validate(row) for row in rows]
 
 

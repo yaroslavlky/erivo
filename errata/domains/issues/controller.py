@@ -10,6 +10,7 @@ from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.issues.schemas import (
     CommentIn,
     CommentOut,
+    IssueMergeIn,
     IssueOut,
     IssueUpdate,
     TagSummaryOut,
@@ -93,6 +94,20 @@ async def bulk_edit(
 ) -> list[IssueOut]:
     user.require_scope("event:write", "event:admin")
     return await service.bulk_update(user, issue_ids, body, org)
+
+
+@router.post(
+    "/organizations/{org}/issues/merge/",
+    response_model=IssueOut,
+)
+async def merge_issues(
+    org: str,
+    body: IssueMergeIn,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[IssueService],
+) -> IssueOut:
+    user.require_scope("event:write", "event:admin")
+    return await service.merge(user, org, body.target, body.sources)
 
 
 @router.delete("/issues/{issue_id}/", status_code=204)

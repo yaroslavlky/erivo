@@ -1,7 +1,10 @@
 """Сервис чтения телеметрии."""
 
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
+from errata.api.errors import not_found
 from errata.core.db import Database
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.issues.access import IssueAccess
@@ -50,6 +53,80 @@ class TelemetryService:
             )
             return await TelemetryRepository(session).transaction(project.id, transaction_id)
 
+    async def trace(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        trace_id: UUID,
+    ) -> dict[str, object]:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await TelemetryRepository(session).trace(project.id, trace_id)
+        if not rows:
+            raise not_found()
+        starts = [row.started_at for row in rows]
+        ends = [row.started_at + timedelta(milliseconds=row.duration_ms or 0) for row in rows]
+        return {
+            "trace_id": trace_id,
+            "transaction_count": len(rows),
+            "total_duration_ms": int((max(ends) - min(starts)).total_seconds() * 1000),
+            "transactions": rows,
+        }
+
+    async def transaction_summary(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        period: str = "24h",
+        release: str | None = None,
+        environment: str | None = None,
+    ) -> dict[str, object]:
+        since = datetime.now(UTC) - timedelta(seconds=_period_seconds(period))
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await TelemetryRepository(session).transaction_summary(
+                project.id,
+                since,
+                release,
+                environment,
+            )
+        durations = [duration for _, duration, _ in rows if duration is not None]
+        errors = sum(1 for _, _, status in rows if status and status != "ok")
+        by_name: dict[str, list[tuple[int | None, str | None]]] = {}
+        for name, duration, status in rows:
+            by_name.setdefault(name, []).append((duration, status))
+        grouped: list[dict[str, Any]] = [
+            {
+                "name": name,
+                "count": len(items),
+                "p50_ms": _percentile([value for value, _ in items if value is not None], 0.5),
+                "p95_ms": _percentile([value for value, _ in items if value is not None], 0.95),
+                "p99_ms": _percentile([value for value, _ in items if value is not None], 0.99),
+                "error_rate": sum(1 for _, status in items if status and status != "ok")
+                / len(items),
+            }
+            for name, items in by_name.items()
+        ]
+        grouped.sort(key=lambda item: int(item["count"]), reverse=True)
+        return {
+            "count": len(rows),
+            "p50_ms": _percentile(durations, 0.5),
+            "p95_ms": _percentile(durations, 0.95),
+            "p99_ms": _percentile(durations, 0.99),
+            "error_rate": errors / len(rows) if rows else 0.0,
+            "by_name": grouped[:50],
+        }
+
     async def logs(
         self,
         user: AuthenticatedUser,
@@ -57,7 +134,10 @@ class TelemetryService:
         project_ref: str | None,
         level: str | None,
         limit: int = 100,
+        query: str | None = None,
+        period: str | None = None,
     ) -> list[LogRecord]:
+        since = datetime.now(UTC) - timedelta(seconds=_period_seconds(period)) if period else None
         async with self._database.session() as session:
             repository = TelemetryRepository(session)
             if project_ref:
@@ -66,7 +146,7 @@ class TelemetryService:
                     organization_ref,
                     project_ref,
                 )
-                return await repository.logs(project.id, limit, level)
+                return await repository.logs(project.id, limit, level, query, since)
             organization = await OrganizationAccess(session).require(
                 user,
                 organization_ref,
@@ -75,6 +155,8 @@ class TelemetryService:
                 organization.organization.id,
                 limit,
                 level,
+                query,
+                since,
             )
 
     async def check_ins(
@@ -108,3 +190,25 @@ class TelemetryService:
                 issue_id,
                 limit,
             )
+
+
+def _percentile(values: list[int], ratio: float) -> int | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = int((len(ordered) - 1) * ratio + 0.5)
+    return ordered[min(len(ordered) - 1, index)]
+
+
+def _period_seconds(value: str) -> int:
+    try:
+        number = int(value[:-1])
+        unit = value[-1]
+        seconds = number * {"h": 3600, "d": 86400, "m": 60, "w": 604800}[unit]
+        if not 0 < seconds <= 366 * 86400:
+            raise ValueError
+    except (ValueError, KeyError):
+        from errata.api.errors import DomainError
+
+        raise DomainError(400, "invalid_period", "Invalid period") from None
+    return seconds

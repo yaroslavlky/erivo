@@ -66,3 +66,44 @@ class UserReportOut(BaseModel):
     email: str | None
     comments: str
     timestamp: datetime
+
+
+class TraceTransactionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    id: UUID
+    trace_id: UUID | None
+    span_id: str | None
+    parent_span_id: str | None = Field(alias="parentSpanId")
+    name: str
+    op: str | None
+    status: str | None
+    started_at: datetime = Field(alias="startedAt")
+    duration_ms: int | None = Field(alias="durationMs")
+    spans: list[dict[str, Any]]
+    tags: dict[str, Any]
+
+
+class TraceDetailOut(BaseModel):
+    trace_id: UUID
+    transaction_count: int
+    total_duration_ms: int
+    transactions: list[TraceTransactionOut]
+
+
+class TransactionSummaryItemOut(BaseModel):
+    name: str
+    count: int
+    p50_ms: int | None
+    p95_ms: int | None
+    p99_ms: int | None
+    error_rate: float
+
+
+class TransactionSummaryOut(BaseModel):
+    count: int
+    p50_ms: int | None
+    p95_ms: int | None
+    p99_ms: int | None
+    error_rate: float
+    by_name: list[TransactionSummaryItemOut]

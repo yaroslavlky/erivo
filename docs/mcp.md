@@ -101,8 +101,8 @@ HTTP-клиент может присылать свой `Authorization: Bearer 
 - `list_organizations`, `list_projects`, `list_members`
 - `search_issues`, `get_issue`, `get_issue_context`
 - `list_issue_events`, `get_event`, `get_issue_stats`
-- `list_transactions`, `get_transaction`
-- `search_logs`
+- `list_transactions`, `get_transaction`, `get_trace`, `get_transaction_summary`
+- `search_logs` с фильтрами level/query/period
 - `list_releases`, `get_release`
 - `list_monitors`, `get_monitor_checks`
 - `get_outcomes`
@@ -111,6 +111,7 @@ HTTP-клиент может присылать свой `Authorization: Bearer 
 
 - `update_issue` — `status` и/или `assigned_to`
 - `add_comment`
+- `merge_issues` — слияние issues внутри проекта
 
 `get_issue_context` — основной инструмент для разбора: issue, теги, часовые счётчики, последние события, stack trace, breadcrumbs, user reports и релиз. Ответы сжимаются: без сырого payload и attachment, стек до 30 фреймов, breadcrumbs до 50, лимит ответа 256 KB. Email, IP и заголовки запроса в контекст по умолчанию не попадают.
 

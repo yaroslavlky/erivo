@@ -12,11 +12,15 @@ const LEVELS = ["", "trace", "debug", "info", "warning", "error", "fatal"];
 export function LogsPage() {
   const { org, project } = useApp();
   const [level, setLevel] = useState("");
+  const [query, setQuery] = useState("");
+  const [period, setPeriod] = useState("");
   const [selected, setSelected] = useState<LogRecord | null>(null);
   const orgSlug = org?.slug;
   const rows = useQuery(
-    orgSlug ? () => listLogs(orgSlug, project?.slug ?? null, level || null, 200) : null,
-    [orgSlug, project?.slug, level],
+    orgSlug
+      ? () => listLogs(orgSlug, project?.slug ?? null, level || null, 200, query, period)
+      : null,
+    [orgSlug, project?.slug, level, query, period],
   );
 
   if (!org) return <EmptyState title="Сначала создайте организацию" />;
@@ -28,6 +32,23 @@ export function LogsPage() {
         description={`${org.name} · ${project ? project.name : "все проекты"}`}
         actions={
           <>
+            <input
+              className="input input-sm w-56"
+              placeholder="Поиск по сообщению"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select
+              className="select select-sm w-auto"
+              aria-label="Период логов"
+              value={period}
+              onChange={(event) => setPeriod(event.target.value)}
+            >
+              <option value="">любой период</option>
+              <option value="1h">1 час</option>
+              <option value="24h">24 часа</option>
+              <option value="7d">7 дней</option>
+            </select>
             <select
               className="select select-sm w-auto"
               aria-label="Уровень логов"

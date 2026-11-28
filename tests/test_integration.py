@@ -353,3 +353,150 @@ async def test_management_endpoints(services, tmp_path):
 
             assert project_id
             assert org_id
+
+
+async def test_merge_issues(services, tmp_path):
+    db, url = services
+    settings = Settings(
+        DATABASE_URL=db,
+        VALKEY_URL=url,
+        SERVER_ROLE="api",
+        FILE_STORAGE_PATH=str(tmp_path),
+    )
+    suffix = uuid4().hex[:8]
+    email = f"merge-{suffix}@example.com"
+    org_slug = f"merge-{suffix}"
+    app = create_app(settings)
+    async with app.router.lifespan_context(app):
+        container = app.state.container
+        identity = await container.get(IdentityService)
+        await identity.create_user(email, "secure-password", is_superuser=True)
+        buffer = await container.get(EventBuffer)
+        pipeline = await container.get(IngestPipelineService)
+
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            login = await client.post(
+                "/api/0/auth/login/",
+                json={"email": email, "password": "secure-password"},
+            )
+            headers = {"Authorization": "Bearer " + login.json()["token"]}
+            await client.post(
+                "/api/0/organizations/",
+                json={"name": "Merge", "slug": org_slug},
+                headers=headers,
+            )
+            project = await client.post(
+                f"/api/0/organizations/{org_slug}/projects/",
+                json={"name": "App", "slug": "app"},
+                headers=headers,
+            )
+            project_id = project.json()["id"]
+            key = project.json()["keys"][0]["public"]
+
+            for fingerprint, tag in (("a", "a"), ("a", "a"), ("b", "b")):
+                event_id = uuid4().hex
+                event = orjson.dumps(
+                    {
+                        "event_id": event_id,
+                        "message": f"failure {tag}",
+                        "fingerprint": [fingerprint],
+                        "tags": {"kind": tag},
+                    }
+                )
+                result = await client.post(
+                    f"/api/{project_id}/envelope/?sentry_key={key}",
+                    content=(
+                        orjson.dumps({"event_id": event_id})
+                        + b"\n"
+                        + orjson.dumps({"type": "event", "length": len(event)})
+                        + b"\n"
+                        + event
+                    ),
+                )
+                assert result.status_code == 200, result.text
+
+            trace_id = uuid4().hex
+            transaction = orjson.dumps(
+                {
+                    "event_id": uuid4().hex,
+                    "transaction": "/checkout",
+                    "start_timestamp": 1795873000.0,
+                    "timestamp": 1795873000.2,
+                    "contexts": {"trace": {"trace_id": trace_id, "span_id": uuid4().hex[:16]}},
+                    "spans": [
+                        {
+                            "span_id": uuid4().hex[:16],
+                            "op": "db",
+                            "description": "SELECT 1",
+                            "start_timestamp": 1795873000.0,
+                            "timestamp": 1795873000.1,
+                        }
+                    ],
+                }
+            )
+            await client.post(
+                f"/api/{project_id}/envelope/?sentry_key={key}",
+                content=(
+                    orjson.dumps({"event_id": uuid4().hex})
+                    + b"\n"
+                    + orjson.dumps({"type": "transaction", "length": len(transaction)})
+                    + b"\n"
+                    + transaction
+                ),
+            )
+
+            batch = await buffer.take(500, 100)
+            await pipeline.persist_batch(batch)
+            await buffer.ack(batch)
+
+            issues = (
+                await client.get(
+                    f"/api/0/organizations/{org_slug}/issues/",
+                    headers=headers,
+                )
+            ).json()
+            assert len(issues) == 2
+            target, source = sorted(issues, key=lambda item: int(item["count"]), reverse=True)
+
+            merged = await client.post(
+                f"/api/0/organizations/{org_slug}/issues/merge/",
+                json={"target": int(target["id"]), "sources": [int(source["id"])]},
+                headers=headers,
+            )
+            assert merged.status_code == 200, merged.text
+
+            remaining = (
+                await client.get(
+                    f"/api/0/organizations/{org_slug}/issues/",
+                    headers=headers,
+                )
+            ).json()
+            assert len(remaining) == 1
+            assert remaining[0]["id"] == target["id"]
+            assert remaining[0]["count"] == "3"
+
+            events = (
+                await client.get(
+                    f"/api/0/organizations/{org_slug}/issues/{target['id']}/events/",
+                    headers=headers,
+                )
+            ).json()
+            assert len(events) == 3
+
+            trace = await client.get(
+                f"/api/0/projects/{org_slug}/app/traces/{trace_id}/",
+                headers=headers,
+            )
+            assert trace.status_code == 200, trace.text
+            assert trace.json()["transaction_count"] == 1
+
+            summary = await client.get(
+                f"/api/0/projects/{org_slug}/app/transactions/summary/",
+                headers=headers,
+            )
+            assert summary.status_code == 200, summary.text
+            assert summary.json()["count"] == 1
+            assert summary.json()["p50_ms"] == 200

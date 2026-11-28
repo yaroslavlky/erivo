@@ -91,3 +91,10 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Ответы сжимаются в `errata/mcp/shaping.py`: без сырого payload/attachment, стек до 30 фреймов, breadcrumbs до 50, лимит 256 KB; email/IP/заголовки запроса не отдаются.
 - Встроенной LLM нет. Сервер отдаёт контекст, рассуждает клиентская модель. OAuth и multi-tenant hosted MCP оставлены на следующий этап.
 - Пакет `mcp` (MIT) входит в основной образ, чтобы Lite и Pro использовали один Dockerfile. Lite по умолчанию остаётся одним контейнером; MCP включается профилем `ai`.
+
+## Триаж и APM
+
+- Issue merge разрешён только внутри одного проекта. Переносятся fingerprints, stat buckets, tags, events, comments и outbox; счётчики суммируются, user_count берётся как максимум, first/last seen пересчитываются. Fingerprint-кэш worker-а не инвалидируется принудительно: после удаления source issue кэш промахивается и перечитывает fingerprint, указывающий на target.
+- Для трейсов добавлен индекс `transactions_trace` по `trace_id`. `GET /projects/{org}/{project}/traces/{trace_id}/` возвращает все транзакции трейса и спаны без payload. `GET .../transactions/summary/` считает p50/p95/p99 и error rate по последним 20k транзакциям за период; на Lite и Pro используется один и тот же Python-расчёт, без percentile-функций БД.
+- Логи фильтруются по level, тексту сообщения и периоду. `ILIKE` работает и на PostgreSQL, и на SQLite через SQLAlchemy.
+- Настройки проекта в UI теперь включают scrub email/IP, дополнительные ключи маскировки, фильтр localhost, шум браузеров и glob-правила сообщений. Scrubber по-прежнему читает вложенный `settings.scrub`, поэтому формат хранения не менялся.

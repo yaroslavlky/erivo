@@ -13,7 +13,10 @@ from errata.core.types import json_type, uuid_type
 
 class Transaction(Base):
     __tablename__ = "transactions"
-    __table_args__ = (Index("transactions_project_started", "project_id", "started_at"),)
+    __table_args__ = (
+        Index("transactions_project_started", "project_id", "started_at"),
+        Index("transactions_trace", "trace_id"),
+    )
 
     id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
     project_id: Mapped[int] = mapped_column(

@@ -225,6 +225,31 @@ export interface Transaction {
   payload?: Record<string, unknown>;
 }
 
+export interface TransactionSummaryItem {
+  name: string;
+  count: number;
+  p50_ms: number | null;
+  p95_ms: number | null;
+  p99_ms: number | null;
+  error_rate: number;
+}
+
+export interface TransactionSummary {
+  count: number;
+  p50_ms: number | null;
+  p95_ms: number | null;
+  p99_ms: number | null;
+  error_rate: number;
+  by_name: TransactionSummaryItem[];
+}
+
+export interface TraceDetail {
+  trace_id: string;
+  transaction_count: number;
+  total_duration_ms: number;
+  transactions: Transaction[];
+}
+
 export interface LogRecord {
   id: string;
   project_id: number;

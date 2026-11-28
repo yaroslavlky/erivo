@@ -105,6 +105,13 @@ class TagValueOut(BaseModel):
     last_seen: datetime = Field(alias="lastSeen")
 
 
+class IssueMergeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    target: int
+    sources: list[int] = Field(min_length=1, max_length=100)
+
+
 class CommentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

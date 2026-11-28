@@ -37,6 +37,12 @@ interface SettingsForm {
   repoProvider: string;
   repoUrl: string;
   repoBranch: string;
+  scrubEmail: boolean;
+  scrubIp: boolean;
+  denyKeys: string;
+  filterLocalhost: boolean;
+  filterNoise: boolean;
+  messageGlobs: string;
 }
 
 interface KeyForm {
@@ -54,6 +60,14 @@ function settingsFrom(project: Project): SettingsForm {
     project.settings.repository && typeof project.settings.repository === "object"
       ? (project.settings.repository as Record<string, unknown>)
       : {};
+  const scrub =
+    project.settings.scrub && typeof project.settings.scrub === "object"
+      ? (project.settings.scrub as Record<string, unknown>)
+      : {};
+  const denyKeys = Array.isArray(scrub.deny_keys) ? scrub.deny_keys.join(", ") : "";
+  const messageGlobs = Array.isArray(project.settings.message_globs)
+    ? project.settings.message_globs.join("\n")
+    : "";
   return {
     name: project.name,
     platform: project.platform ?? "",
@@ -66,6 +80,12 @@ function settingsFrom(project: Project): SettingsForm {
     repoProvider: text(repository.provider),
     repoUrl: text(repository.url),
     repoBranch: text(repository.branch),
+    scrubEmail: Boolean(scrub.email),
+    scrubIp: Boolean(scrub.ip),
+    denyKeys,
+    filterLocalhost: Boolean(project.settings.filter_localhost),
+    filterNoise: Boolean(project.settings.filter_noise),
+    messageGlobs,
   };
 }
 
@@ -127,6 +147,24 @@ export function ProjectsPage() {
     applyNumber(merged, "daily_quota", settings.dailyQuota);
     applyNumber(merged, "monthly_quota", settings.monthlyQuota);
     applyNumber(merged, "spike_per_minute", settings.spikePerMinute);
+    const scrub: Record<string, unknown> = {};
+    if (settings.scrubEmail) scrub.email = true;
+    if (settings.scrubIp) scrub.ip = true;
+    const denyKeys = settings.denyKeys
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (denyKeys.length > 0) scrub.deny_keys = denyKeys;
+    if (Object.keys(scrub).length > 0) merged.scrub = scrub;
+    else delete merged.scrub;
+    merged.filter_localhost = settings.filterLocalhost;
+    merged.filter_noise = settings.filterNoise;
+    const globs = settings.messageGlobs
+      .split("\n")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (globs.length > 0) merged.message_globs = globs;
+    else delete merged.message_globs;
     if (settings.repoProvider && settings.repoUrl.trim()) {
       merged.repository = {
         provider: settings.repoProvider,
@@ -465,6 +503,55 @@ export function ProjectsPage() {
                   Для публичных GitHub/GitLab репозиториев автор коммита определяется автоматически.
                   Для приватных нужен токен, его пока нет в настройках.
                 </p>
+              </Panel>
+
+              <Panel
+                title="Приватность и фильтры"
+                description="Scrubber применяется до сжатия и записи события в базу."
+              >
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Toggle
+                    checked={settings.scrubEmail}
+                    label="Удалять email из текста и полей"
+                    onChange={(scrubEmail) => setSettings({ ...settings, scrubEmail })}
+                  />
+                  <Toggle
+                    checked={settings.scrubIp}
+                    label="Удалять IP-адреса"
+                    onChange={(scrubIp) => setSettings({ ...settings, scrubIp })}
+                  />
+                  <Toggle
+                    checked={settings.filterLocalhost}
+                    label="Отбрасывать localhost-события"
+                    onChange={(filterLocalhost) => setSettings({ ...settings, filterLocalhost })}
+                  />
+                  <Toggle
+                    checked={settings.filterNoise}
+                    label="Отбрасывать известный шум браузеров"
+                    onChange={(filterNoise) => setSettings({ ...settings, filterNoise })}
+                  />
+                  <Field
+                    label="Дополнительные ключи для маскировки"
+                    hint="Через запятую: card_number, passport"
+                  >
+                    <input
+                      className="input w-full font-mono"
+                      value={settings.denyKeys}
+                      onChange={(event) => setSettings({ ...settings, denyKeys: event.target.value })}
+                    />
+                  </Field>
+                  <Field
+                    label="Glob-фильтры сообщений"
+                    hint="По одному на строку, например *ResizeObserver loop*"
+                  >
+                    <textarea
+                      className="textarea w-full font-mono"
+                      rows={3}
+                      value={settings.messageGlobs}
+                      onChange={(event) => setSettings({ ...settings, messageGlobs: event.target.value })}
+                    />
+                  </Field>
+                </div>
               </Panel>
 
               <Panel title="Лимиты" description="Пустое поле — лимит не задан.">

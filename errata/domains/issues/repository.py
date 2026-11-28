@@ -4,10 +4,19 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import String, cast, delete, func, or_, select, tuple_, update
+from sqlalchemy import String, cast, delete, func, literal, or_, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from errata.domains.issues.models import Issue, IssueComment, IssueStatBucket, IssueTagValue
+from errata.core.sql import for_update, insert_for
+from errata.domains.alerts.models import NotificationOutbox
+from errata.domains.events.models import Event
+from errata.domains.issues.models import (
+    Issue,
+    IssueComment,
+    IssueFingerprint,
+    IssueStatBucket,
+    IssueTagValue,
+)
 from errata.domains.issues.search import Term, compile_terms
 from errata.domains.projects.models import Project
 
@@ -146,6 +155,104 @@ class IssueRepository:
             issue_id, bucket, count = row[0], row[1], row[2]
             result.setdefault(issue_id, []).append((bucket, count))
         return result
+
+    async def lock_many(self, issue_ids: list[int]) -> list[Issue]:
+        if not issue_ids:
+            return []
+        statement = for_update(
+            select(Issue).where(Issue.id.in_(issue_ids)).order_by(Issue.id),
+            self._session,
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def merge(self, target: Issue, sources: list[Issue]) -> None:
+        for source in sources:
+            await self._session.execute(
+                insert_for(self._session, IssueFingerprint)
+                .from_select(
+                    ["project_id", "hash", "issue_id"],
+                    select(
+                        IssueFingerprint.project_id,
+                        IssueFingerprint.hash,
+                        literal(target.id),
+                    ).where(IssueFingerprint.issue_id == source.id),
+                )
+                .on_conflict_do_nothing()
+            )
+            await self._session.execute(
+                delete(IssueFingerprint).where(IssueFingerprint.issue_id == source.id)
+            )
+
+            buckets = insert_for(self._session, IssueStatBucket).from_select(
+                ["issue_id", "bucket", "count"],
+                select(
+                    literal(target.id),
+                    IssueStatBucket.bucket,
+                    IssueStatBucket.count,
+                ).where(IssueStatBucket.issue_id == source.id),
+            )
+            buckets = buckets.on_conflict_do_update(
+                index_elements=[IssueStatBucket.issue_id, IssueStatBucket.bucket],
+                set_={"count": IssueStatBucket.count + buckets.excluded.count},
+            )
+            await self._session.execute(buckets)
+            await self._session.execute(
+                delete(IssueStatBucket).where(IssueStatBucket.issue_id == source.id)
+            )
+
+            tags = insert_for(self._session, IssueTagValue).from_select(
+                ["issue_id", "key", "value", "count", "first_seen", "last_seen"],
+                select(
+                    literal(target.id),
+                    IssueTagValue.key,
+                    IssueTagValue.value,
+                    IssueTagValue.count,
+                    IssueTagValue.first_seen,
+                    IssueTagValue.last_seen,
+                ).where(IssueTagValue.issue_id == source.id),
+            )
+            tags = tags.on_conflict_do_update(
+                index_elements=[
+                    IssueTagValue.issue_id,
+                    IssueTagValue.key,
+                    IssueTagValue.value,
+                ],
+                set_={
+                    "count": IssueTagValue.count + tags.excluded.count,
+                    "first_seen": func.least(IssueTagValue.first_seen, tags.excluded.first_seen),
+                    "last_seen": func.greatest(IssueTagValue.last_seen, tags.excluded.last_seen),
+                },
+            )
+            await self._session.execute(tags)
+            await self._session.execute(
+                delete(IssueTagValue).where(IssueTagValue.issue_id == source.id)
+            )
+
+            await self._session.execute(
+                update(Event).where(Event.issue_id == source.id).values(issue_id=target.id)
+            )
+            await self._session.execute(
+                update(IssueComment)
+                .where(IssueComment.issue_id == source.id)
+                .values(issue_id=target.id)
+            )
+            await self._session.execute(
+                update(NotificationOutbox)
+                .where(NotificationOutbox.issue_id == source.id)
+                .values(issue_id=target.id)
+            )
+
+            target.times_seen += source.times_seen
+            target.user_count = max(target.user_count, source.user_count)
+            target.first_seen = min(target.first_seen, source.first_seen)
+            if source.last_seen > target.last_seen and source.last_release:
+                target.last_release = source.last_release
+            target.last_seen = max(target.last_seen, source.last_seen)
+            if target.first_release is None:
+                target.first_release = source.first_release
+
+        await self._session.execute(delete(Issue).where(Issue.id.in_([s.id for s in sources])))
+        await self._session.flush()
 
     async def update(
         self,

@@ -1,5 +1,6 @@
 """Запросы и пакетная запись телеметрии."""
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -39,6 +40,39 @@ class TelemetryRepository:
         )
         return list((await self._session.scalars(statement)).all())
 
+    async def trace(self, project_id: int, trace_id: UUID) -> list[Transaction]:
+        statement = (
+            select(Transaction)
+            .where(
+                Transaction.project_id == project_id,
+                Transaction.trace_id == trace_id,
+            )
+            .order_by(Transaction.started_at)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def transaction_summary(
+        self,
+        project_id: int,
+        since: datetime,
+        release: str | None = None,
+        environment: str | None = None,
+    ) -> list[tuple[str, int | None, str | None]]:
+        statement = select(
+            Transaction.name,
+            Transaction.duration_ms,
+            Transaction.status,
+        ).where(
+            Transaction.project_id == project_id,
+            Transaction.started_at >= since,
+        )
+        if release:
+            statement = statement.where(Transaction.release == release)
+        if environment:
+            statement = statement.where(Transaction.environment == environment)
+        rows = (await self._session.execute(statement.limit(20000))).all()
+        return [(row[0], row[1], row[2]) for row in rows]
+
     async def transaction(self, project_id: int, transaction_id: UUID) -> Transaction | None:
         statement = select(Transaction).where(
             Transaction.project_id == project_id,
@@ -51,10 +85,16 @@ class TelemetryRepository:
         project_id: int,
         limit: int,
         level: str | None = None,
+        query: str | None = None,
+        since: datetime | None = None,
     ) -> list[LogRecord]:
         statement = select(LogRecord).where(LogRecord.project_id == project_id)
         if level:
             statement = statement.where(LogRecord.level == level)
+        if query:
+            statement = statement.where(LogRecord.body.ilike(f"%{query}%"))
+        if since:
+            statement = statement.where(LogRecord.timestamp >= since)
         statement = statement.order_by(LogRecord.timestamp.desc()).limit(limit)
         return list((await self._session.scalars(statement)).all())
 
@@ -63,6 +103,8 @@ class TelemetryRepository:
         organization_id: int,
         limit: int,
         level: str | None = None,
+        query: str | None = None,
+        since: datetime | None = None,
     ) -> list[LogRecord]:
         from errata.domains.projects.models import Project
 
@@ -73,6 +115,10 @@ class TelemetryRepository:
         )
         if level:
             statement = statement.where(LogRecord.level == level)
+        if query:
+            statement = statement.where(LogRecord.body.ilike(f"%{query}%"))
+        if since:
+            statement = statement.where(LogRecord.timestamp >= since)
         statement = statement.order_by(LogRecord.timestamp.desc()).limit(limit)
         return list((await self._session.scalars(statement)).all())
 

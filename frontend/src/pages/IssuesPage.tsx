@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import { errorMessage, listIssues, listIssuesBulkUpdate } from "../api";
+import { errorMessage, listIssues, listIssuesBulkUpdate, mergeIssues } from "../api";
 import { formatCount } from "../app/format";
 import { useQuery } from "../app/query";
 import { useApp } from "../app/session";
@@ -121,6 +121,27 @@ export function IssuesPage() {
     try {
       await listIssuesBulkUpdate(orgSlug, selected, { status });
       notify(`Обновлено задач: ${selected.length}`, "success");
+      setSelected([]);
+      list.reload();
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function merge() {
+    if (!orgSlug || selected.length < 2 || !data) return;
+    const chosen = data.issues
+      .filter((issue) => selected.includes(issue.id))
+      .sort((left, right) => Number(right.count) - Number(left.count));
+    const target = chosen[0];
+    const sources = chosen.slice(1);
+    if (!window.confirm(`Объединить ${sources.length} issue в ${target.shortId}?`)) return;
+    setBusy(true);
+    try {
+      await mergeIssues(orgSlug, target.id, sources.map((issue) => issue.id));
+      notify(`Объединено в ${target.shortId}: ${sources.length + 1}`, "success");
       setSelected([]);
       list.reload();
     } catch (error) {
@@ -257,6 +278,14 @@ export function IssuesPage() {
               onClick={() => void bulk("unresolved")}
             >
               Открыть снова
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-warning"
+              disabled={busy || selected.length < 2}
+              onClick={() => void merge()}
+            >
+              Объединить
             </button>
             <button type="button" className="btn btn-sm btn-ghost ml-auto" onClick={() => setSelected([])}>
               Снять выбор
