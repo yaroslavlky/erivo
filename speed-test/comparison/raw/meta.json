@@ -1,0 +1,6 @@
+{
+  "errata_url": "http://127.0.0.1:8010",
+  "glitchtip_url": "http://127.0.0.1:8020",
+  "api_n": 200,
+  "api_concurrency": 20
+}

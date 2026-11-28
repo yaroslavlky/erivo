@@ -1,4 +1,4 @@
-# Speed test
+S# Speed test
 
 Локальный нагрузочный тест одного процесса `SERVER_ROLE=all` (API + worker + beat), PostgreSQL и Valkey в Docker.
 
@@ -55,5 +55,7 @@
 - В контейнере `all` одновременно работают API, worker и beat; для чистого API-теста нужен отдельный `SERVER_ROLE=api`.
 - Нет reverse proxy, TLS, сетевых задержек и реального Sentry SDK.
 - Результаты зависят от CPU, диска, Docker и фоновых процессов.
+
+Сравнение с GlitchTip: [comparison/README.md](comparison/README.md).
 
 Графики: `charts/`, сырые результаты: `raw/`.

@@ -1,0 +1,38 @@
+x-environment: &default-environment
+  DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres
+  VALKEY_URL: redis://valkey:6379
+  SECRET_KEY: glitchtip-benchmark-secret
+  EMAIL_URL: consolemail://
+  GLITCHTIP_DOMAIN: http://localhost:8020
+  DEFAULT_FROM_EMAIL: demo@example.com
+  ENABLE_USER_REGISTRATION: "True"
+  ENABLE_ORGANIZATION_CREATION: "True"
+  ENABLE_ADMIN: "True"
+  ENABLE_OPENAPI: "True"
+  SERVER_ROLE: all_in_one
+
+services:
+  postgres:
+    image: postgres:18
+    command: -c max_locks_per_transaction=512
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: "trust"
+    volumes:
+      - pg-data:/var/lib/postgresql
+  valkey:
+    image: valkey/valkey:9
+  web:
+    image: glitchtip/glitchtip:6
+    depends_on:
+      - postgres
+      - valkey
+    ports:
+      - "127.0.0.1:8020:8000"
+    environment:
+      <<: *default-environment
+    volumes:
+      - uploads:/code/uploads
+
+volumes:
+  pg-data:
+  uploads:

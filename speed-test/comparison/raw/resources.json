@@ -1,0 +1,926 @@
+[
+  {
+    "t": 3.69,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 0.43,
+    "memory_mib": 195.6
+  },
+  {
+    "t": 3.69,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.06,
+    "memory_mib": 96.7
+  },
+  {
+    "t": 3.69,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.2,
+    "memory_mib": 4.84
+  },
+  {
+    "t": 3.69,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 102.84,
+    "memory_mib": 201.0
+  },
+  {
+    "t": 3.69,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 4.32,
+    "memory_mib": 11.93
+  },
+  {
+    "t": 3.69,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 12.66,
+    "memory_mib": 89.96
+  },
+  {
+    "t": 7.58,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 0.47,
+    "memory_mib": 195.8
+  },
+  {
+    "t": 7.58,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.06,
+    "memory_mib": 88.57
+  },
+  {
+    "t": 7.58,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.24,
+    "memory_mib": 5.086
+  },
+  {
+    "t": 7.58,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 93.3,
+    "memory_mib": 201.7
+  },
+  {
+    "t": 7.58,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 14.22,
+    "memory_mib": 12.45
+  },
+  {
+    "t": 7.58,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 17.36,
+    "memory_mib": 86.89
+  },
+  {
+    "t": 11.27,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 0.58,
+    "memory_mib": 196.1
+  },
+  {
+    "t": 11.27,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.06,
+    "memory_mib": 88.73
+  },
+  {
+    "t": 11.27,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.28,
+    "memory_mib": 5.836
+  },
+  {
+    "t": 11.27,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 99.18,
+    "memory_mib": 201.5
+  },
+  {
+    "t": 11.27,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 4.99,
+    "memory_mib": 12.43
+  },
+  {
+    "t": 11.27,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 15.97,
+    "memory_mib": 81.02
+  },
+  {
+    "t": 14.9,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 0.57,
+    "memory_mib": 196.4
+  },
+  {
+    "t": 14.9,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.02,
+    "memory_mib": 88.48
+  },
+  {
+    "t": 14.9,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.25,
+    "memory_mib": 5.336
+  },
+  {
+    "t": 14.9,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 87.76,
+    "memory_mib": 203.7
+  },
+  {
+    "t": 14.9,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 2.93,
+    "memory_mib": 12.49
+  },
+  {
+    "t": 14.9,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 13.31,
+    "memory_mib": 80.56
+  },
+  {
+    "t": 18.52,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 0.48,
+    "memory_mib": 196.1
+  },
+  {
+    "t": 18.52,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.03,
+    "memory_mib": 88.48
+  },
+  {
+    "t": 18.52,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.25,
+    "memory_mib": 4.84
+  },
+  {
+    "t": 18.52,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 81.84,
+    "memory_mib": 203.5
+  },
+  {
+    "t": 18.52,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 2.27,
+    "memory_mib": 12.46
+  },
+  {
+    "t": 18.52,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 20.35,
+    "memory_mib": 84.41
+  },
+  {
+    "t": 22.15,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 0.51,
+    "memory_mib": 196.6
+  },
+  {
+    "t": 22.15,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.03,
+    "memory_mib": 88.73
+  },
+  {
+    "t": 22.15,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.28,
+    "memory_mib": 5.109
+  },
+  {
+    "t": 22.15,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 96.39,
+    "memory_mib": 202.8
+  },
+  {
+    "t": 22.15,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 4.27,
+    "memory_mib": 11.11
+  },
+  {
+    "t": 22.15,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 13.93,
+    "memory_mib": 85.02
+  },
+  {
+    "t": 25.79,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 77.32,
+    "memory_mib": 203.7
+  },
+  {
+    "t": 25.79,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 12.22,
+    "memory_mib": 93.82
+  },
+  {
+    "t": 25.79,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 3.23,
+    "memory_mib": 6.363
+  },
+  {
+    "t": 25.79,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.51,
+    "memory_mib": 200.9
+  },
+  {
+    "t": 25.79,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 2.14,
+    "memory_mib": 10.92
+  },
+  {
+    "t": 25.79,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 10.7,
+    "memory_mib": 85.03
+  },
+  {
+    "t": 29.42,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 120.01,
+    "memory_mib": 204.7
+  },
+  {
+    "t": 29.42,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 24.11,
+    "memory_mib": 96.49
+  },
+  {
+    "t": 29.42,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 4.19,
+    "memory_mib": 6.25
+  },
+  {
+    "t": 29.42,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.85,
+    "memory_mib": 200.6
+  },
+  {
+    "t": 29.42,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.26,
+    "memory_mib": 10.61
+  },
+  {
+    "t": 29.42,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.01,
+    "memory_mib": 84.8
+  },
+  {
+    "t": 33.05,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 119.54,
+    "memory_mib": 209.5
+  },
+  {
+    "t": 33.05,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 16.27,
+    "memory_mib": 109.6
+  },
+  {
+    "t": 33.05,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 4.64,
+    "memory_mib": 7.172
+  },
+  {
+    "t": 33.05,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.5,
+    "memory_mib": 200.4
+  },
+  {
+    "t": 33.05,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.29,
+    "memory_mib": 10.78
+  },
+  {
+    "t": 33.05,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.07,
+    "memory_mib": 84.8
+  },
+  {
+    "t": 36.69,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 108.2,
+    "memory_mib": 211.6
+  },
+  {
+    "t": 36.69,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 14.62,
+    "memory_mib": 131.2
+  },
+  {
+    "t": 36.69,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 4.27,
+    "memory_mib": 7.84
+  },
+  {
+    "t": 36.69,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.62,
+    "memory_mib": 200.7
+  },
+  {
+    "t": 36.69,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.3,
+    "memory_mib": 11.28
+  },
+  {
+    "t": 36.69,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 2.96,
+    "memory_mib": 85.18
+  },
+  {
+    "t": 40.33,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 91.35,
+    "memory_mib": 211.7
+  },
+  {
+    "t": 40.33,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 14.07,
+    "memory_mib": 134.5
+  },
+  {
+    "t": 40.33,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 3.16,
+    "memory_mib": 7.656
+  },
+  {
+    "t": 40.33,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.47,
+    "memory_mib": 200.4
+  },
+  {
+    "t": 40.33,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.25,
+    "memory_mib": 10.53
+  },
+  {
+    "t": 40.33,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 2.5,
+    "memory_mib": 85.25
+  },
+  {
+    "t": 43.96,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 107.74,
+    "memory_mib": 212.6
+  },
+  {
+    "t": 43.96,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 12.75,
+    "memory_mib": 136.7
+  },
+  {
+    "t": 43.96,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 2.91,
+    "memory_mib": 6.555
+  },
+  {
+    "t": 43.96,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.73,
+    "memory_mib": 200.7
+  },
+  {
+    "t": 43.96,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 1.98,
+    "memory_mib": 10.88
+  },
+  {
+    "t": 43.96,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.1,
+    "memory_mib": 85.29
+  },
+  {
+    "t": 47.58,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 51.31,
+    "memory_mib": 215.3
+  },
+  {
+    "t": 47.58,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 7.01,
+    "memory_mib": 138.5
+  },
+  {
+    "t": 47.58,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 2.37,
+    "memory_mib": 8.066
+  },
+  {
+    "t": 47.58,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.53,
+    "memory_mib": 200.4
+  },
+  {
+    "t": 47.58,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.29,
+    "memory_mib": 10.49
+  },
+  {
+    "t": 47.58,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.06,
+    "memory_mib": 84.96
+  },
+  {
+    "t": 51.21,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 58.37,
+    "memory_mib": 219.0
+  },
+  {
+    "t": 51.21,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 6.67,
+    "memory_mib": 139.4
+  },
+  {
+    "t": 51.21,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 2.36,
+    "memory_mib": 8.773
+  },
+  {
+    "t": 51.21,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.45,
+    "memory_mib": 200.7
+  },
+  {
+    "t": 51.21,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.29,
+    "memory_mib": 10.74
+  },
+  {
+    "t": 51.21,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.01,
+    "memory_mib": 84.87
+  },
+  {
+    "t": 54.84,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 77.74,
+    "memory_mib": 220.7
+  },
+  {
+    "t": 54.84,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 7.63,
+    "memory_mib": 140.8
+  },
+  {
+    "t": 54.84,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 2.43,
+    "memory_mib": 8.543
+  },
+  {
+    "t": 54.84,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.49,
+    "memory_mib": 200.9
+  },
+  {
+    "t": 54.84,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.28,
+    "memory_mib": 10.74
+  },
+  {
+    "t": 54.84,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.07,
+    "memory_mib": 85.12
+  },
+  {
+    "t": 58.46,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 48.08,
+    "memory_mib": 219.6
+  },
+  {
+    "t": 58.46,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 6.58,
+    "memory_mib": 142.4
+  },
+  {
+    "t": 58.46,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 2.29,
+    "memory_mib": 8.578
+  },
+  {
+    "t": 58.46,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.42,
+    "memory_mib": 200.2
+  },
+  {
+    "t": 58.46,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.23,
+    "memory_mib": 11.39
+  },
+  {
+    "t": 58.46,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.0,
+    "memory_mib": 85.13
+  },
+  {
+    "t": 62.09,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 9.99,
+    "memory_mib": 217.6
+  },
+  {
+    "t": 62.09,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.04,
+    "memory_mib": 140.0
+  },
+  {
+    "t": 62.09,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.19,
+    "memory_mib": 6.891
+  },
+  {
+    "t": 62.09,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.59,
+    "memory_mib": 200.4
+  },
+  {
+    "t": 62.09,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 1.8,
+    "memory_mib": 11.42
+  },
+  {
+    "t": 62.09,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.06,
+    "memory_mib": 85.06
+  },
+  {
+    "t": 65.72,
+    "phase": "ingest",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 0.58,
+    "memory_mib": 216.4
+  },
+  {
+    "t": 65.72,
+    "phase": "ingest",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.05,
+    "memory_mib": 140.2
+  },
+  {
+    "t": 65.72,
+    "phase": "ingest",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.25,
+    "memory_mib": 7.387
+  },
+  {
+    "t": 65.72,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 0.45,
+    "memory_mib": 200.7
+  },
+  {
+    "t": 65.72,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.36,
+    "memory_mib": 11.68
+  },
+  {
+    "t": 65.72,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.01,
+    "memory_mib": 85.04
+  },
+  {
+    "t": 69.34,
+    "phase": "api",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 0.48,
+    "memory_mib": 216.6
+  },
+  {
+    "t": 69.34,
+    "phase": "api",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 0.03,
+    "memory_mib": 140.5
+  },
+  {
+    "t": 69.34,
+    "phase": "api",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.24,
+    "memory_mib": 7.348
+  },
+  {
+    "t": 69.34,
+    "phase": "api",
+    "name": "errata-demo",
+    "cpu": 100.78,
+    "memory_mib": 202.1
+  },
+  {
+    "t": 69.34,
+    "phase": "api",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.38,
+    "memory_mib": 10.97
+  },
+  {
+    "t": 69.34,
+    "phase": "api",
+    "name": "errata-backend-postgres-1",
+    "cpu": 21.08,
+    "memory_mib": 88.34
+  },
+  {
+    "t": 72.97,
+    "phase": "api",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 64.74,
+    "memory_mib": 222.4
+  },
+  {
+    "t": 72.97,
+    "phase": "api",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 127.02,
+    "memory_mib": 225.1
+  },
+  {
+    "t": 72.97,
+    "phase": "api",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.3,
+    "memory_mib": 7.09
+  },
+  {
+    "t": 72.97,
+    "phase": "api",
+    "name": "errata-demo",
+    "cpu": 0.46,
+    "memory_mib": 199.2
+  },
+  {
+    "t": 72.97,
+    "phase": "api",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.35,
+    "memory_mib": 10.75
+  },
+  {
+    "t": 72.97,
+    "phase": "api",
+    "name": "errata-backend-postgres-1",
+    "cpu": 2.8,
+    "memory_mib": 73.68
+  },
+  {
+    "t": 76.6,
+    "phase": "api",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 108.2,
+    "memory_mib": 228.7
+  },
+  {
+    "t": 76.6,
+    "phase": "api",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 44.66,
+    "memory_mib": 332.6
+  },
+  {
+    "t": 76.6,
+    "phase": "api",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.26,
+    "memory_mib": 7.336
+  },
+  {
+    "t": 76.6,
+    "phase": "api",
+    "name": "errata-demo",
+    "cpu": 0.56,
+    "memory_mib": 199.2
+  },
+  {
+    "t": 76.6,
+    "phase": "api",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.33,
+    "memory_mib": 10.77
+  },
+  {
+    "t": 76.6,
+    "phase": "api",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.05,
+    "memory_mib": 73.45
+  },
+  {
+    "t": 80.24,
+    "phase": "api",
+    "name": "glitchtip-bench-web-1",
+    "cpu": 106.38,
+    "memory_mib": 232.8
+  },
+  {
+    "t": 80.24,
+    "phase": "api",
+    "name": "glitchtip-bench-postgres-1",
+    "cpu": 13.64,
+    "memory_mib": 341.2
+  },
+  {
+    "t": 80.24,
+    "phase": "api",
+    "name": "glitchtip-bench-valkey-1",
+    "cpu": 0.25,
+    "memory_mib": 7.059
+  },
+  {
+    "t": 80.24,
+    "phase": "api",
+    "name": "errata-demo",
+    "cpu": 0.79,
+    "memory_mib": 199.2
+  },
+  {
+    "t": 80.24,
+    "phase": "api",
+    "name": "errata-backend-valkey-1",
+    "cpu": 2.28,
+    "memory_mib": 11.71
+  },
+  {
+    "t": 80.24,
+    "phase": "api",
+    "name": "errata-backend-postgres-1",
+    "cpu": 0.0,
+    "memory_mib": 73.47
+  }
+]

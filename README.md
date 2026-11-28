@@ -81,7 +81,7 @@ make integration    # Docker, Postgres 17, Valkey 8
 make speed-test
 ```
 
-Полный прогон ingest, pipeline, API и ресурсов сохраняется в [speed-test](speed-test/README.md): JSON, PNG-графики и сводка.
+Полный прогон ingest, pipeline, API и ресурсов сохраняется в [speed-test](speed-test/README.md): JSON, PNG-графики и сводка. Сравнение с GlitchTip — в [speed-test/comparison/README.md](speed-test/comparison/README.md).
 
 Точечные замеры:
 

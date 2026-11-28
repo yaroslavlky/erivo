@@ -1,0 +1,67 @@
+[
+  {
+    "path": "/api/0/organizations/bench-org/issues/?query=&limit=25",
+    "requests": 200,
+    "concurrency": 20,
+    "rps": 56.44503760945282,
+    "p50_ms": 335.83024999825284,
+    "p95_ms": 529.0771470026812,
+    "p99_ms": 557.0272900004056,
+    "status": {
+      "200": 200
+    },
+    "endpoint": "issues"
+  },
+  {
+    "path": "/api/0/organizations/bench-org/issues/2/",
+    "requests": 200,
+    "concurrency": 20,
+    "rps": 132.37145772373106,
+    "p50_ms": 148.45886699913535,
+    "p95_ms": 173.89011499471962,
+    "p99_ms": 183.60427299921867,
+    "status": {
+      "200": 200
+    },
+    "endpoint": "issue_detail"
+  },
+  {
+    "path": "/api/0/organizations/bench-org/issues/2/events/",
+    "requests": 200,
+    "concurrency": 20,
+    "rps": 52.41930975286056,
+    "p50_ms": 370.29222599812783,
+    "p95_ms": 494.6951710007852,
+    "p99_ms": 500.53149800078245,
+    "status": {
+      "200": 200
+    },
+    "endpoint": "issue_events"
+  },
+  {
+    "path": "/api/0/organizations/bench-org/issues/2/events/01a221f01e8f797383bc598697e73d31/",
+    "requests": 200,
+    "concurrency": 20,
+    "rps": 106.67786932246963,
+    "p50_ms": 170.5614809980034,
+    "p95_ms": 338.96101000573253,
+    "p99_ms": 348.2813059963519,
+    "status": {
+      "200": 200
+    },
+    "endpoint": "event_detail"
+  },
+  {
+    "path": "/api/0/organizations/bench-org/stats_v2/",
+    "requests": 200,
+    "concurrency": 20,
+    "rps": 261.01322667244693,
+    "p50_ms": 71.42925199877936,
+    "p95_ms": 103.99731300276471,
+    "p99_ms": 112.30466500273906,
+    "status": {
+      "422": 200
+    },
+    "endpoint": "stats"
+  }
+]
