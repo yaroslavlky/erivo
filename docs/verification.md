@@ -107,3 +107,8 @@
 - ReplaysPage собирается с `rrweb-player`; основной bundle отделён от replay chunk.
 - ProfilesPage показывает top functions при наличии samples/stacks/frames, иначе raw payload.
 - `npm run build` успешен: основной JS ~391 kB, replay chunk ~311 kB.
+
+## trace_metric
+
+- Integration-тест отправляет `trace_metric` item и проверяет `/metrics/` и `/metrics/summary/`.
+- Alembic check чистый, frontend build успешный.

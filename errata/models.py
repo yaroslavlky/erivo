@@ -35,6 +35,7 @@ from errata.domains.releases.models import (
 from errata.domains.telemetry.models import (
     CheckIn,
     LogRecord,
+    MetricPoint,
     ProfileRecord,
     ReplaySegment,
     Session,
@@ -63,6 +64,7 @@ __all__ = [
     "IssueView",
     "LogRecord",
     "Membership",
+    "MetricPoint",
     "NotificationOutbox",
     "Organization",
     "Outcome",

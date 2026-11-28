@@ -10,6 +10,8 @@ from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.telemetry.schemas import (
     CheckInOut,
     LogOut,
+    MetricPointOut,
+    MetricSummaryItemOut,
     ProfileOut,
     ProfileSummaryOut,
     ReplayDetailOut,
@@ -100,6 +102,38 @@ async def get_transaction(
 
         raise not_found()
     return TransactionDetailOut.model_validate(row)
+
+
+@router.get(
+    "/projects/{org}/{project}/metrics/",
+    response_model=list[MetricPointOut],
+)
+async def list_metrics(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[TelemetryService],
+    period: str = "24h",
+    name: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=2000)] = 500,
+) -> list[MetricPointOut]:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.metrics(user, org, project, period, name, limit)
+
+
+@router.get(
+    "/projects/{org}/{project}/metrics/summary/",
+    response_model=list[MetricSummaryItemOut],
+)
+async def metric_summary(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[TelemetryService],
+    period: str = "24h",
+) -> list[MetricSummaryItemOut]:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.metric_summary(user, org, project, period)
 
 
 @router.get(

@@ -34,6 +34,7 @@ ITEM_HANDLERS = {
     "profile_chunk": "profile",
     "replay_event": "replay",
     "replay_recording": "replay",
+    "trace_metric": "metric",
     "client_report": "internal",
     "user_report": "feedback",
 }

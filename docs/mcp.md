@@ -106,6 +106,7 @@ HTTP-клиент может присылать свой `Authorization: Bearer 
 - `list_releases`, `get_release`
 - `list_monitors`, `get_monitor_checks`
 - `list_replays`, `get_replay`, `list_profiles`, `get_profile`
+- `list_metrics`, `get_metric_summary`
 - `get_outcomes`
 
 Триаж при `MCP_ENABLE_WRITES=true`:

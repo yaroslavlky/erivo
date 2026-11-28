@@ -141,3 +141,27 @@ class ProfileSummaryOut(BaseModel):
 
 class ProfileOut(ProfileSummaryOut):
     payload: dict[str, Any]
+
+
+class MetricPointOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    timestamp: datetime
+    metric_type: str
+    name: str
+    value: float
+    unit: str | None
+
+
+class MetricSummaryItemOut(BaseModel):
+    name: str
+    type: str
+    unit: str | None
+    count: int
+    sum: float
+    avg: float
+    min: float
+    max: float
+    p50: float
+    p95: float

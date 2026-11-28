@@ -12,6 +12,7 @@ const SECTIONS = [
       { to: "/live", label: "Live" },
       { to: "/transactions", label: "Performance" },
       { to: "/logs", label: "Logs" },
+      { to: "/metrics", label: "Metrics" },
       { to: "/replays", label: "Replays" },
       { to: "/profiles", label: "Profiles" },
       { to: "/uptime", label: "Uptime" },

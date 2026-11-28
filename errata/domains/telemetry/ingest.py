@@ -11,6 +11,7 @@ from errata.domains.pipeline.scrub import Scrubber
 from errata.domains.telemetry.models import (
     CheckIn,
     LogRecord,
+    MetricPoint,
     ProfileRecord,
     ReplaySegment,
     Session,
@@ -237,3 +238,40 @@ def _tags(value: Any) -> dict[str, Any]:
             str(item[0]): item[1] for item in value if isinstance(item, list) and len(item) == 2
         }
     return {}
+
+
+def parse_metrics(entry: Entry, scrubber: Scrubber) -> list[MetricPoint]:
+    try:
+        payload = orjson.loads(entry.payload)
+    except (orjson.JSONDecodeError, TypeError):
+        return []
+    if not isinstance(payload, dict):
+        return []
+    received = datetime.fromtimestamp(entry.received_ms / 1000, UTC)
+    result: list[MetricPoint] = []
+    for item in payload.get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "")[:200]
+        metric_type = str(item.get("type") or "")
+        try:
+            value = float(item["value"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not name or metric_type not in ("counter", "gauge", "distribution"):
+            continue
+        result.append(
+            MetricPoint(
+                project_id=entry.project_id,
+                timestamp=_time(item.get("timestamp"), received),
+                metric_type=metric_type,
+                name=name,
+                value=value,
+                unit=_optional_str(item.get("unit")),
+                trace_id=_uuid(item.get("trace_id")),
+                span_id=_span(item.get("span_id")),
+                attributes=scrubber.scrub(item.get("attributes") or {}),
+                received_at=received,
+            )
+        )
+    return result

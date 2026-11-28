@@ -18,6 +18,8 @@ from errata.domains.telemetry.models import (
 )
 from errata.domains.telemetry.repository import TelemetryRepository
 from errata.domains.telemetry.schemas import (
+    MetricPointOut,
+    MetricSummaryItemOut,
     ProfileOut,
     ProfileSummaryOut,
     ReplayDetailOut,
@@ -221,6 +223,61 @@ class TelemetryService:
             raise not_found()
         return ProfileOut.model_validate(row)
 
+    async def metrics(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        period: str = "24h",
+        name: str | None = None,
+        limit: int = 500,
+    ) -> list[MetricPointOut]:
+        since = datetime.now(UTC) - timedelta(seconds=_period_seconds(period))
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await TelemetryRepository(session).metrics(project.id, since, name, limit)
+        return [MetricPointOut.model_validate(row) for row in rows]
+
+    async def metric_summary(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        period: str = "24h",
+    ) -> list[MetricSummaryItemOut]:
+        since = datetime.now(UTC) - timedelta(seconds=_period_seconds(period))
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await TelemetryRepository(session).metric_points(project.id, since)
+        grouped: dict[tuple[str, str, str | None], list[float]] = {}
+        for row in rows:
+            grouped.setdefault((row.name, row.metric_type, row.unit), []).append(row.value)
+        result = [
+            MetricSummaryItemOut(
+                name=name,
+                type=metric_type,
+                unit=unit,
+                count=len(values),
+                sum=sum(values),
+                avg=sum(values) / len(values),
+                min=min(values),
+                max=max(values),
+                p50=_percentile_float(values, 0.5),
+                p95=_percentile_float(values, 0.95),
+            )
+            for (name, metric_type, unit), values in grouped.items()
+        ]
+        result.sort(key=lambda item: item.count, reverse=True)
+        return result
+
     async def logs(
         self,
         user: AuthenticatedUser,
@@ -306,3 +363,9 @@ def _period_seconds(value: str) -> int:
 
         raise DomainError(400, "invalid_period", "Invalid period") from None
     return seconds
+
+
+def _percentile_float(values: list[float], ratio: float) -> float:
+    ordered = sorted(values)
+    index = int((len(ordered) - 1) * ratio + 0.5)
+    return ordered[min(len(ordered) - 1, index)]

@@ -131,3 +131,10 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - ReplaysPage использует `rrweb-player` для сегментов `replay_recording`. Плеер вынесен в lazy-loaded chunk, чтобы не увеличивать основной bundle.
 - Если в сегментах нет rrweb events, UI показывает JSON.
 - ProfilesPage извлекает `samples/stacks/frames` из стандартного profile payload и показывает top-20 функций по числу сэмплов. Если формат не совпадает, остаётся raw JSON.
+
+## trace_metric
+
+- Ingest принимает `trace_metric` по стабильному Sentry-формату: `{"items":[...]}`, типы counter/gauge/distribution, typed attributes.
+- Точки складываются в `metric_points`; scrubber применяется к attributes до записи.
+- API: список точек и summary по name (count/sum/avg/min/max/p50/p95). Summary считается в Python по последним 20k точкам за период.
+- UI Metrics показывает summary и последние точки. MCP: `list_metrics`, `get_metric_summary`.

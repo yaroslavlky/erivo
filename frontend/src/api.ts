@@ -28,6 +28,8 @@ import type {
   Dashboard,
   AlertDelivery,
   IssueView,
+  MetricPoint,
+  MetricSummary,
   OwnershipRule,
   Profile,
   ProfileSummary,
@@ -584,6 +586,29 @@ export async function listLogs(
   if (query.trim()) search.set("query", query.trim());
   if (period) search.set("period", period);
   return request<LogRecord[]>(`${base}?${search.toString()}`);
+}
+
+export async function listMetrics(
+  org: string,
+  project: string,
+  period = "24h",
+  name?: string,
+): Promise<MetricPoint[]> {
+  const search = new URLSearchParams({ period, limit: "500" });
+  if (name) search.set("name", name);
+  return request<MetricPoint[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/metrics/?${search.toString()}`,
+  );
+}
+
+export async function metricSummary(
+  org: string,
+  project: string,
+  period = "24h",
+): Promise<MetricSummary[]> {
+  return request<MetricSummary[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/metrics/summary/?period=${period}`,
+  );
 }
 
 export async function listReplays(org: string, project: string, limit = 50): Promise<ReplaySummary[]> {

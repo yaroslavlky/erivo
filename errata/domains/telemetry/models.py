@@ -4,11 +4,11 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, Text, func, text
+from sqlalchemy import BigInteger, DateTime, Double, ForeignKey, Index, Integer, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
-from errata.core.types import json_type, uuid_type
+from errata.core.types import bigint_pk_type, json_type, uuid_type
 
 
 class Transaction(Base):
@@ -191,6 +191,33 @@ class ProfileRecord(Base):
     release: Mapped[str | None] = mapped_column(Text)
     environment: Mapped[str | None] = mapped_column(Text)
     payload: Mapped[dict[str, Any]] = mapped_column(json_type())
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+
+class MetricPoint(Base):
+    __tablename__ = "metric_points"
+    __table_args__ = (Index("metric_points_project_name", "project_id", "name", "timestamp"),)
+
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("projects.id", ondelete="CASCADE"),
+    )
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    metric_type: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    value: Mapped[float] = mapped_column(Double)
+    unit: Mapped[str | None] = mapped_column(Text)
+    trace_id: Mapped[UUID | None] = mapped_column(uuid_type())
+    span_id: Mapped[str | None] = mapped_column(Text)
+    attributes: Mapped[dict[str, Any]] = mapped_column(
+        json_type(),
+        default=dict,
+        server_default=text("'{}'"),
+    )
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

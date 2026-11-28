@@ -473,6 +473,21 @@ async def test_merge_issues(services, tmp_path):
                     "profile",
                     {"profile": {"samples": []}, "platform": "python", "timestamp": 1795873000},
                 ),
+                (
+                    "trace_metric",
+                    {
+                        "items": [
+                            {
+                                "timestamp": 1795873000,
+                                "trace_id": trace_id,
+                                "name": "test.requests",
+                                "value": 1,
+                                "type": "counter",
+                                "attributes": {},
+                            }
+                        ]
+                    },
+                ),
             ):
                 item = orjson.dumps(payload)
                 await client.post(
@@ -584,3 +599,16 @@ async def test_merge_issues(services, tmp_path):
             )
             assert profiles.status_code == 200, profiles.text
             assert len(profiles.json()) == 1
+
+            metrics = await client.get(
+                f"/api/0/projects/{org_slug}/app/metrics/",
+                headers=headers,
+            )
+            assert metrics.status_code == 200, metrics.text
+            assert len(metrics.json()) == 1
+            metric_summary = await client.get(
+                f"/api/0/projects/{org_slug}/app/metrics/summary/",
+                headers=headers,
+            )
+            assert metric_summary.status_code == 200, metric_summary.text
+            assert metric_summary.json()[0]["sum"] == 1

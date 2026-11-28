@@ -326,6 +326,42 @@ class McpTools:
                 params=params,
             )
 
+    async def list_metrics(
+        self,
+        ctx: Context,
+        org: str | None = None,
+        project: str | None = None,
+        period: str = "24h",
+        name: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """List trace_metric points for a project."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        params: dict[str, Any] = {"period": period, "limit": 500}
+        if name:
+            params["name"] = name
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/metrics/",
+                params=params,
+            )
+
+    async def get_metric_summary(
+        self,
+        ctx: Context,
+        org: str | None = None,
+        project: str | None = None,
+        period: str = "24h",
+    ) -> list[dict[str, Any]]:
+        """Get count/sum/avg/min/max/p50/p95 by metric name."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/metrics/summary/",
+                params={"period": period},
+            )
+
     async def list_replays(
         self,
         ctx: Context,
@@ -632,6 +668,16 @@ def register_read_tools(server: MCPServer, tools: McpTools) -> None:
         tools.get_dashboard,
         description="Get a compact organization or project dashboard: open issues, "
         "events, latency percentiles and outcomes.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.list_metrics,
+        description="List trace_metric points for a project.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.get_metric_summary,
+        description="Get metric count, avg, p50 and p95 by name.",
         annotations=READ,
     )
     server.add_tool(

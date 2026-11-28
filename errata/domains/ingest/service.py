@@ -20,6 +20,7 @@ TELEMETRY_ITEM_TYPES = frozenset(
         "replay_recording",
         "profile",
         "profile_chunk",
+        "trace_metric",
     }
 )
 

@@ -8,6 +8,7 @@ import { Loading } from "./components/ui";
 import { AlertsPage } from "./pages/AlertsPage";
 import { IssueDetailPage } from "./pages/IssueDetailPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { MetricsPage } from "./pages/MetricsPage";
 import { ProfilesPage } from "./pages/ProfilesPage";
 import { IssuesPage } from "./pages/IssuesPage";
 import { LivePage } from "./pages/LivePage";
@@ -77,6 +78,7 @@ export default function App() {
             <Route path="/live" element={<LivePage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/logs" element={<LogsPage />} />
+            <Route path="/metrics" element={<MetricsPage />} />
             <Route path="/uptime" element={<UptimePage />} />
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/releases" element={<ReleasesPage />} />

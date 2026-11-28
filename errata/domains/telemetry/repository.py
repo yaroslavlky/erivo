@@ -13,6 +13,7 @@ from errata.domains.telemetry.ingest import TelemetryRecord
 from errata.domains.telemetry.models import (
     CheckIn,
     LogRecord,
+    MetricPoint,
     ProfileRecord,
     ReplaySegment,
     Transaction,
@@ -32,6 +33,65 @@ class TelemetryRepository:
             rows = [_values(item) for item in items]
             statement = insert_for(self._session, model).values(rows).on_conflict_do_nothing()
             await self._session.execute(statement)
+
+    async def save_metrics(self, rows: list[MetricPoint]) -> None:
+        if not rows:
+            return
+        values = [
+            {
+                "project_id": row.project_id,
+                "timestamp": row.timestamp,
+                "metric_type": row.metric_type,
+                "name": row.name,
+                "value": row.value,
+                "unit": row.unit,
+                "trace_id": row.trace_id,
+                "span_id": row.span_id,
+                "attributes": row.attributes,
+                "received_at": row.received_at,
+            }
+            for row in rows
+        ]
+        await self._session.execute(insert_for(self._session, MetricPoint).values(values))
+
+    async def metric_points(
+        self,
+        project_id: int,
+        since: datetime,
+        limit: int = 20000,
+    ) -> list[MetricPoint]:
+        statement = (
+            select(MetricPoint)
+            .where(MetricPoint.project_id == project_id, MetricPoint.timestamp >= since)
+            .order_by(MetricPoint.timestamp.desc())
+            .limit(limit)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def metrics(
+        self,
+        project_id: int,
+        since: datetime,
+        name: str | None,
+        limit: int,
+    ) -> list[MetricPoint]:
+        statement = select(MetricPoint).where(
+            MetricPoint.project_id == project_id,
+            MetricPoint.timestamp >= since,
+        )
+        if name:
+            statement = statement.where(MetricPoint.name == name)
+        statement = statement.order_by(MetricPoint.timestamp.desc()).limit(limit)
+        return list((await self._session.scalars(statement)).all())
+
+    async def metric_names(self, project_id: int, since: datetime) -> list[str]:
+        statement = (
+            select(MetricPoint.name)
+            .where(MetricPoint.project_id == project_id, MetricPoint.timestamp >= since)
+            .distinct()
+            .order_by(MetricPoint.name)
+        )
+        return list((await self._session.scalars(statement)).all())
 
     async def transactions(self, project_id: int, limit: int) -> list[Transaction]:
         statement = (

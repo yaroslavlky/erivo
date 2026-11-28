@@ -296,6 +296,28 @@ export interface TraceDetail {
   transactions: Transaction[];
 }
 
+export interface MetricPoint {
+  id: number;
+  timestamp: string;
+  metric_type: string;
+  name: string;
+  value: number;
+  unit: string | null;
+}
+
+export interface MetricSummary {
+  name: string;
+  type: string;
+  unit: string | null;
+  count: number;
+  sum: number;
+  avg: number;
+  min: number;
+  max: number;
+  p50: number;
+  p95: number;
+}
+
 export interface ReplaySummary {
   replay_id: string;
   first_seen: string;
