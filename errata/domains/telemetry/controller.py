@@ -20,9 +20,12 @@ from errata.domains.telemetry.schemas import (
     TransactionDetailOut,
     TransactionOut,
     TransactionSummaryOut,
+    UptimeMonitorIn,
+    UptimeMonitorOut,
     UserReportOut,
 )
 from errata.domains.telemetry.service import TelemetryService
+from errata.domains.telemetry.uptime import UptimeService
 
 router = APIRouter(route_class=DishkaRoute, tags=["telemetry"])
 
@@ -194,6 +197,51 @@ async def get_profile(
 ) -> ProfileOut:
     user.require_scope("event:read", "event:write", "event:admin")
     return await service.profile(user, org, project, profile_id)
+
+
+@router.get(
+    "/projects/{org}/{project}/uptime-monitors/",
+    response_model=list[UptimeMonitorOut],
+)
+async def list_uptime_monitors(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[UptimeService],
+) -> list[UptimeMonitorOut]:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.list(user, org, project)
+
+
+@router.post(
+    "/projects/{org}/{project}/uptime-monitors/",
+    status_code=201,
+    response_model=UptimeMonitorOut,
+)
+async def create_uptime_monitor(
+    org: str,
+    project: str,
+    body: UptimeMonitorIn,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[UptimeService],
+) -> UptimeMonitorOut:
+    user.require_scope("project:write", "project:admin", "event:admin")
+    return await service.create(user, org, project, body)
+
+
+@router.delete(
+    "/projects/{org}/{project}/uptime-monitors/{monitor_id}/",
+    status_code=204,
+)
+async def delete_uptime_monitor(
+    org: str,
+    project: str,
+    monitor_id: int,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[UptimeService],
+) -> None:
+    user.require_scope("project:write", "project:admin", "event:admin")
+    await service.delete(user, org, project, monitor_id)
 
 
 @router.get("/organizations/{org}/logs/", response_model=list[LogOut])

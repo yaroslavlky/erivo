@@ -13,6 +13,7 @@ from errata.domains.alerts.service import AlertService
 from errata.domains.events.partitions import PartitionManager
 from errata.domains.issues.service import IssueService
 from errata.domains.outcomes.service import OutcomeService
+from errata.domains.telemetry.uptime import UptimeService
 
 logger = logging.getLogger(__name__)
 
@@ -69,12 +70,18 @@ async def create_jobs(
         service = await container.get(AlertService)
         await service.check_metrics()
 
+    @app.task(name="monitors.check", queue="maintenance")
+    async def monitors(timestamp: int = 0) -> None:
+        service = await container.get(UptimeService)
+        await service.check_due()
+
     if periodic:
         app.periodic(cron="0 * * * *")(partitions)
         app.periodic(cron="*/5 * * * *")(retention)
         app.periodic(cron="* * * * *")(user_counts)
         app.periodic(cron="* * * * *")(frequency)
         app.periodic(cron="* * * * *")(metrics)
+        app.periodic(cron="* * * * *")(monitors)
 
     return app, deliver_task
 

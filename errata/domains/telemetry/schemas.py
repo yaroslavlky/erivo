@@ -165,3 +165,29 @@ class MetricSummaryItemOut(BaseModel):
     max: float
     p50: float
     p95: float
+
+
+class UptimeMonitorIn(BaseModel):
+    slug: str
+    name: str
+    url: str
+    interval_seconds: int = 300
+    timeout_seconds: int = 10
+    expected_status: int = 200
+    is_active: bool = True
+
+
+class UptimeMonitorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    slug: str
+    name: str
+    url: str
+    interval_seconds: int
+    timeout_seconds: int
+    expected_status: int
+    is_active: bool
+    last_checked_at: datetime | None
+    last_status: str | None

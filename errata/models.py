@@ -42,6 +42,7 @@ from errata.domains.telemetry.models import (
     ReplaySegment,
     Session,
     Transaction,
+    UptimeMonitor,
     UserReport,
 )
 
@@ -85,6 +86,7 @@ __all__ = [
     "Team",
     "TeamMember",
     "Transaction",
+    "UptimeMonitor",
     "User",
     "UserReport",
 ]

@@ -156,3 +156,9 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 ## Flamegraph
 
 - ProfilesPage строит call tree из samples/stacks/frames и рисует SVG-подобные полосы по глубине и доле сэмплов. Это не канонический differential flamegraph, но позволяет видеть горячие пути без внешнего viewer.
+
+## Uptime monitors
+
+- `uptime_monitors` задаёт активные HTTP-проверки. Checker раз в минуту (beat/Lite-maintenance) проверяет только due-мониторы, делает GET и пишет `CheckIn` со status/duration.
+- URL проходит через `ensure_public_url`; private/loopback блокируются, если не включён `ALLOW_PRIVATE_WEBHOOKS`.
+- UI Uptime показывает активные мониторы, их последний статус и историю check-in.

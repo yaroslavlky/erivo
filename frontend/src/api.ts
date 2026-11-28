@@ -41,6 +41,7 @@ import type {
   Transaction,
   TraceDetail,
   TransactionSummary,
+  UptimeMonitor,
   UserReport,
 } from "./types";
 
@@ -693,6 +694,45 @@ export async function getProfile(
 ): Promise<Profile> {
   return request<Profile>(
     `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/profiles/${encodeURIComponent(profileId)}/`,
+  );
+}
+
+export async function listUptimeMonitors(
+  org: string,
+  project: string,
+): Promise<UptimeMonitor[]> {
+  return request<UptimeMonitor[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/uptime-monitors/`,
+  );
+}
+
+export async function createUptimeMonitor(
+  org: string,
+  project: string,
+  body: {
+    slug: string;
+    name: string;
+    url: string;
+    interval_seconds: number;
+    timeout_seconds: number;
+    expected_status: number;
+    is_active: boolean;
+  },
+): Promise<UptimeMonitor> {
+  return request<UptimeMonitor>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/uptime-monitors/`,
+    { method: "POST", body },
+  );
+}
+
+export async function deleteUptimeMonitor(
+  org: string,
+  project: string,
+  monitorId: number,
+): Promise<void> {
+  await request<void>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/uptime-monitors/${monitorId}/`,
+    { method: "DELETE" },
   );
 }
 

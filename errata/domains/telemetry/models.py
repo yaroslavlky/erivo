@@ -4,7 +4,19 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, Double, ForeignKey, Index, Integer, Text, func, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Double,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
@@ -219,6 +231,33 @@ class MetricPoint(Base):
         server_default=text("'{}'"),
     )
     received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+
+class UptimeMonitor(Base):
+    __tablename__ = "uptime_monitors"
+    __table_args__ = (
+        UniqueConstraint("project_id", "slug"),
+        Index("uptime_monitors_due", "is_active", "last_checked_at"),
+    )
+
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("projects.id", ondelete="CASCADE"),
+    )
+    slug: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    interval_seconds: Mapped[int] = mapped_column(Integer, default=300)
+    timeout_seconds: Mapped[int] = mapped_column(Integer, default=10)
+    expected_status: Mapped[int] = mapped_column(Integer, default=200)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_status: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
     )

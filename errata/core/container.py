@@ -43,6 +43,7 @@ from errata.domains.projects.vcs import VcsService
 from errata.domains.releases.native import NativeSymbolicationService
 from errata.domains.releases.service import ReleaseService
 from errata.domains.telemetry.service import TelemetryService
+from errata.domains.telemetry.uptime import UptimeService
 from errata.tasks.jobs import create_jobs, outbox_loop
 
 logger = logging.getLogger(__name__)
@@ -160,6 +161,15 @@ class AppProvider(Provider):
     @provide
     def telemetry(self, database: Database) -> TelemetryService:
         return TelemetryService(database)
+
+    @provide
+    def uptime(
+        self,
+        database: Database,
+        http_client: httpx.AsyncClient,
+        settings: Settings,
+    ) -> UptimeService:
+        return UptimeService(database, http_client, settings)
 
     @provide
     def native_symbolication(
@@ -283,6 +293,7 @@ def create_container(settings: Settings) -> AsyncContainer:
 
 async def lite_maintenance(
     alerts: AlertService,
+    uptime: UptimeService,
     outcomes: OutcomeService,
     issues: IssueService,
     partitions: PartitionManager,
@@ -294,6 +305,7 @@ async def lite_maintenance(
             await alerts.dispatch_outbox()
             await alerts.check_frequency()
             await alerts.check_metrics()
+            await uptime.check_due()
             await issues.refresh_user_counts()
             await partitions.cleanup()
         except Exception:
@@ -358,6 +370,7 @@ async def running(container: AsyncContainer) -> AsyncIterator[AsyncContainer]:
             supervisor.start(
                 lite_maintenance(
                     await container.get(AlertService),
+                    await container.get(UptimeService),
                     outcomes or await container.get(OutcomeService),
                     await container.get(IssueService),
                     await container.get(PartitionManager),

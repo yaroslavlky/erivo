@@ -341,6 +341,20 @@ export interface MetricSummary {
   p95: number;
 }
 
+export interface UptimeMonitor {
+  id: number;
+  project_id: number;
+  slug: string;
+  name: string;
+  url: string;
+  interval_seconds: number;
+  timeout_seconds: number;
+  expected_status: number;
+  is_active: boolean;
+  last_checked_at: string | null;
+  last_status: string | null;
+}
+
 export interface ReplaySummary {
   replay_id: string;
   first_seen: string;
