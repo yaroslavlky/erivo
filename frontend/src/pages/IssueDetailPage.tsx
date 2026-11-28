@@ -4,12 +4,15 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   deleteIssue,
   errorMessage,
+  getCommit,
   getEventDetail,
   getIssue,
+  getProject,
   listIssueEvents,
   listIssueStats,
   listIssueTags,
   listMembers,
+  listReleases,
   listTagValues,
   updateIssue,
 } from "../api";
@@ -30,10 +33,12 @@ import {
   TimeAgo,
 } from "../components/ui";
 import type {
+  CommitInfo,
   EventDetail,
   EventOut,
   Issue,
   Member,
+  RepositoryConfig,
   TagSummary,
   TagValue,
 } from "../types";
@@ -45,6 +50,8 @@ interface IssueBundle {
   events: EventOut[];
   latest: EventDetail | null;
   members: Member[];
+  repository: RepositoryConfig | null;
+  commit: CommitInfo | null;
 }
 
 type DetailTab = "overview" | "events" | "tags";
@@ -58,7 +65,37 @@ async function loadBundle(orgSlug: string, issueId: string): Promise<IssueBundle
     listMembers(orgSlug).catch((): Member[] => []),
   ]);
   const latest = events[0] ? await getEventDetail(orgSlug, issueId, events[0].eventID) : null;
-  return { issue, tags, stats, events, latest, members };
+  const [project, releases] = await Promise.all([
+    getProject(orgSlug, issue.project.slug),
+    listReleases(orgSlug),
+  ]);
+  const releaseVersion = latest?.release ?? issue.lastRelease;
+  const release = releaseVersion ? releases.find((item) => item.version === releaseVersion) : undefined;
+  const commit =
+    release?.ref
+      ? await getCommit(orgSlug, issue.project.slug, release.ref).catch(() => null)
+      : null;
+  return {
+    issue,
+    tags,
+    stats,
+    events,
+    latest,
+    members,
+    repository: repositoryOf(project.settings),
+    commit,
+  };
+}
+
+function repositoryOf(settings: Record<string, unknown>): RepositoryConfig | null {
+  const raw = settings.repository;
+  if (!raw || typeof raw !== "object") return null;
+  const repository = raw as Record<string, unknown>;
+  const provider = typeof repository.provider === "string" ? repository.provider : "";
+  const url = typeof repository.url === "string" ? repository.url : "";
+  const branch = typeof repository.branch === "string" ? repository.branch : undefined;
+  if (!provider || !url) return null;
+  return { provider, url, branch };
 }
 
 export function IssueDetailPage() {
@@ -237,7 +274,7 @@ export function IssueDetailPage() {
           <div className="lg:col-span-2">
             <Panel title="Последнее событие" description={data.latest ? dateTime(data.latest.dateCreated) : undefined}>
               {data.latest ? (
-                <EventView event={data.latest} />
+                <EventView event={data.latest} repository={data.repository} commit={data.commit} />
               ) : (
                 <EmptyState title="Событий пока нет" />
               )}
@@ -309,7 +346,7 @@ export function IssueDetailPage() {
           </Panel>
           <Panel title="Событие">
             {picked ? (
-              <EventView event={picked} />
+              <EventView event={picked} repository={data.repository} commit={data.commit} />
             ) : (
               <p className="text-sm text-base-content/55">Выберите событие слева.</p>
             )}

@@ -15,6 +15,7 @@ from errata.domains.projects.access import ProjectAccess
 from errata.domains.projects.models import Project
 from errata.domains.projects.models import ProjectKey as ProjectKeyModel
 from errata.domains.projects.repository import ProjectRepository
+from errata.domains.projects.vcs import CommitInfo, VcsService
 
 
 class ProjectKeyLoader:
@@ -42,10 +43,12 @@ class ProjectService:
         database: Database,
         redis: Redis,
         key_cache: ProjectKeyCache,
+        vcs: VcsService,
     ) -> None:
         self._database = database
         self._redis = redis
         self._key_cache = key_cache
+        self._vcs = vcs
 
     async def list_projects(self, user: AuthenticatedUser, organization_ref: str) -> list[Project]:
         async with self._database.session() as session:
@@ -236,6 +239,21 @@ class ProjectService:
         parts = urlsplit(public_url)
         path = parts.path.rstrip("/") + f"/{project_id}"
         return urlunsplit((parts.scheme, f"{public_key}@{parts.netloc}", path, "", ""))
+
+    async def commit_info(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        ref: str,
+    ) -> CommitInfo:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            return await self._vcs.commit(project, ref)
 
     async def _invalidate(self, project_id: int) -> None:
         self._key_cache.invalidate(project_id)

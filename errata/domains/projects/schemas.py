@@ -68,3 +68,11 @@ class ProjectOut(BaseModel):
 
 class ProjectWithKeysOut(ProjectOut):
     keys: list[KeyOut]
+
+
+class CommitOut(BaseModel):
+    ref: str
+    url: str | None = None
+    author: str | None = None
+    message: str | None = None
+    date: str | None = None

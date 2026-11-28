@@ -37,6 +37,7 @@ from errata.domains.outcomes.service import OutcomeService
 from errata.domains.pipeline.service import IngestPipelineService
 from errata.domains.pipeline.symbolication import Symbolicator
 from errata.domains.projects.service import ProjectKeyLoader, ProjectService
+from errata.domains.projects.vcs import VcsService
 from errata.domains.releases.service import ReleaseService
 from errata.tasks.jobs import create_jobs, outbox_loop
 
@@ -120,13 +121,18 @@ class AppProvider(Provider):
         return OrganizationService(database)
 
     @provide
+    def vcs(self, http_client: httpx.AsyncClient) -> VcsService:
+        return VcsService(http_client)
+
+    @provide
     def projects(
         self,
         database: Database,
         redis: Redis,
         key_cache: ProjectKeyCache,
+        vcs: VcsService,
     ) -> ProjectService:
-        return ProjectService(database, redis, key_cache)
+        return ProjectService(database, redis, key_cache, vcs)
 
     @provide
     def issues(self, database: Database, redis: Redis) -> IssueService:

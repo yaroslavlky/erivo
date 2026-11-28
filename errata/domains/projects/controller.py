@@ -7,6 +7,7 @@ from errata.core.settings import Settings
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.projects.models import Project, ProjectKey
 from errata.domains.projects.schemas import (
+    CommitOut,
     KeyDsnOut,
     KeyInput,
     KeyOut,
@@ -130,6 +131,30 @@ async def delete_project(
 ) -> None:
     user.require_scope("project:admin")
     await service.delete(user, org, project)
+
+
+@router.get(
+    "/projects/{org}/{project}/commits/{ref:path}/",
+    response_model=CommitOut,
+)
+async def commit_info(
+    org: str,
+    project: str,
+    ref: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[ProjectService],
+) -> CommitOut:
+    user.require_scope(
+        "project:read", "project:write", "project:admin", "project:releases", "org:ci"
+    )
+    commit = await service.commit_info(user, org, project, ref)
+    return CommitOut(
+        ref=commit.ref,
+        url=commit.url,
+        author=commit.author,
+        message=commit.message,
+        date=commit.date,
+    )
 
 
 @router.get(

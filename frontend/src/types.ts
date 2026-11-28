@@ -190,3 +190,17 @@ export interface LiveBatch {
   type: string;
   issues: Array<Record<string, unknown>>;
 }
+
+export interface RepositoryConfig {
+  provider: "github" | "gitlab" | string;
+  url: string;
+  branch?: string;
+}
+
+export interface CommitInfo {
+  ref: string;
+  url: string | null;
+  author: string | null;
+  message: string | null;
+  date: string | null;
+}

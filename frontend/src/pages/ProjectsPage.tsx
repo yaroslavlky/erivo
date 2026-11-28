@@ -34,6 +34,9 @@ interface SettingsForm {
   dailyQuota: string;
   monthlyQuota: string;
   spikePerMinute: string;
+  repoProvider: string;
+  repoUrl: string;
+  repoBranch: string;
 }
 
 interface KeyForm {
@@ -47,6 +50,10 @@ const EMPTY_KEY: KeyForm = { label: "", rateCount: "0", rateWindow: "60" };
 
 function settingsFrom(project: Project): SettingsForm {
   const text = (value: unknown) => (value === undefined || value === null ? "" : String(value));
+  const repository =
+    project.settings.repository && typeof project.settings.repository === "object"
+      ? (project.settings.repository as Record<string, unknown>)
+      : {};
   return {
     name: project.name,
     platform: project.platform ?? "",
@@ -56,6 +63,9 @@ function settingsFrom(project: Project): SettingsForm {
     dailyQuota: text(project.settings.daily_quota),
     monthlyQuota: text(project.settings.monthly_quota),
     spikePerMinute: text(project.settings.spike_per_minute),
+    repoProvider: text(repository.provider),
+    repoUrl: text(repository.url),
+    repoBranch: text(repository.branch),
   };
 }
 
@@ -117,6 +127,15 @@ export function ProjectsPage() {
     applyNumber(merged, "daily_quota", settings.dailyQuota);
     applyNumber(merged, "monthly_quota", settings.monthlyQuota);
     applyNumber(merged, "spike_per_minute", settings.spikePerMinute);
+    if (settings.repoProvider && settings.repoUrl.trim()) {
+      merged.repository = {
+        provider: settings.repoProvider,
+        url: settings.repoUrl.trim(),
+        branch: settings.repoBranch.trim() || "main",
+      };
+    } else {
+      delete merged.repository;
+    }
     setBusy(true);
     try {
       await updateProject(orgSlug, project.slug, {
@@ -407,6 +426,45 @@ export function ProjectsPage() {
                     />
                   </div>
                 </div>
+              </Panel>
+
+              <Panel
+                title="Репозиторий"
+                description="Нужен, чтобы открывать файлы из стектрейса и показывать suspect commit"
+              >
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Field label="Провайдер">
+                    <select
+                      className="select w-full"
+                      value={settings.repoProvider}
+                      onChange={(event) => setSettings({ ...settings, repoProvider: event.target.value })}
+                    >
+                      <option value="">Не подключён</option>
+                      <option value="github">GitHub</option>
+                      <option value="gitlab">GitLab</option>
+                    </select>
+                  </Field>
+                  <Field label="URL репозитория" hint="https://github.com/owner/repo">
+                    <input
+                      className="input w-full font-mono"
+                      value={settings.repoUrl}
+                      onChange={(event) => setSettings({ ...settings, repoUrl: event.target.value })}
+                      placeholder="https://github.com/owner/repo"
+                    />
+                  </Field>
+                  <Field label="Ветка по умолчанию" hint="Если у релиза не задан ref">
+                    <input
+                      className="input w-full font-mono"
+                      value={settings.repoBranch}
+                      onChange={(event) => setSettings({ ...settings, repoBranch: event.target.value })}
+                      placeholder="main"
+                    />
+                  </Field>
+                </div>
+                <p className="mt-3 text-xs text-base-content/50">
+                  Для публичных GitHub/GitLab репозиториев автор коммита определяется автоматически.
+                  Для приватных нужен токен, его пока нет в настройках.
+                </p>
               </Panel>
 
               <Panel title="Лимиты" description="Пустое поле — лимит не задан.">

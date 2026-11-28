@@ -17,6 +17,7 @@ import type {
   PaginatedIssues,
   Project,
   ProjectKey,
+  CommitInfo,
   Release,
   ReleaseFile,
   TagSummary,
@@ -218,6 +219,16 @@ export async function deleteProject(org: string, project: string): Promise<void>
   await request<void>(
     `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/`,
     { method: "DELETE" },
+  );
+}
+
+export async function getCommit(
+  org: string,
+  project: string,
+  ref: string,
+): Promise<CommitInfo> {
+  return request<CommitInfo>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/commits/${encodePath(ref)}/`,
   );
 }
 

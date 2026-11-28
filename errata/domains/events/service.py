@@ -10,6 +10,7 @@ import zstandard
 from errata.api.errors import not_found
 from errata.core.db import Database
 from errata.domains.events.models import Event
+from errata.domains.events.redaction import redact_event
 from errata.domains.events.repository import EventRepository
 from errata.domains.events.schemas import EventOut
 from errata.domains.identity.entities import AuthenticatedUser
@@ -80,7 +81,7 @@ class EventService:
         if event is None:
             raise not_found()
         payload = await asyncio.to_thread(self._decode, event.payload)
-        return payload | EventOut.from_event(event).model_dump(by_alias=True)
+        return redact_event(payload | EventOut.from_event(event).model_dump(by_alias=True))
 
     @staticmethod
     def _decode(payload: bytes) -> dict[str, Any]:

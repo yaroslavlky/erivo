@@ -15,6 +15,11 @@ PASSWORD = "demo-password"
 DEMO_EMAIL = "demo@errata.local"
 TEAMMATE_EMAIL = "teammate@errata.local"
 
+REPOSITORIES = {
+    "web": ("github", "https://github.com/getsentry/sentry-javascript", "master"),
+    "api": ("github", "https://github.com/getsentry/sentry-python", "master"),
+}
+
 PROJECTS = {
     "demo": [
         ("web", "Web Frontend", "javascript", ["web@1.3.0", "web@1.4.0", "web@1.5.0"]),
@@ -305,6 +310,44 @@ def issue_events(
             },
             "sdk": {"name": f"errata-seed-{platform}", "version": "3.0.1"},
             "dist": rng.choice(["", "", "canary"]),
+            "breadcrumbs": {
+                "values": [
+                    {
+                        "timestamp": (timestamp - timedelta(minutes=6)).isoformat(),
+                        "category": "navigation",
+                        "level": "info",
+                        "message": f"open /{features[0]}",
+                        "data": {"from": "/home", "to": f"/{features[0]}"},
+                    },
+                    {
+                        "timestamp": (timestamp - timedelta(minutes=5)).isoformat(),
+                        "category": "query",
+                        "level": "info",
+                        "message": "SELECT * FROM cart WHERE user_id = ?",
+                        "data": {"db": "postgres", "duration_ms": rng.randint(2, 80)},
+                    },
+                    {
+                        "timestamp": (timestamp - timedelta(minutes=4)).isoformat(),
+                        "category": "http",
+                        "level": "info",
+                        "message": f"GET https://api.example.com/{features[0]} -> 200",
+                        "data": {"status_code": 200, "method": "GET"},
+                    },
+                    {
+                        "timestamp": (timestamp - timedelta(minutes=2)).isoformat(),
+                        "category": "log",
+                        "level": "warning",
+                        "message": f"retry budget low for {features[0]}",
+                        "data": {"attempt": rng.randint(1, 4), "feature": features[0]},
+                    },
+                    {
+                        "timestamp": (timestamp - timedelta(seconds=30)).isoformat(),
+                        "category": "console",
+                        "level": "debug",
+                        "message": f"checkout payload: {{'feature': '{features[0]}'}}",
+                    },
+                ]
+            },
         }
 
         if message_mode and message_template is not None:
@@ -333,6 +376,29 @@ def issue_events(
                 if extension in ("js", "ts")
                 else f"result = {function}(payload)"
             )
+            line = rng.randint(20, 480)
+            if extension in ("js", "ts"):
+                pre_context = [
+                    f"// {project_slug}: preparing request",
+                    f"const payload = loadPayload({index});",
+                    "try {",
+                ]
+                post_context = [
+                    "} catch (error) {",
+                    "  capture(error, payload);",
+                    "  throw error;",
+                ]
+            else:
+                pre_context = [
+                    f"# {project_slug}: preparing request",
+                    f"payload = load_payload({index})",
+                    "try:",
+                ]
+                post_context = [
+                    "except Exception as error:",
+                    "    capture(error, payload)",
+                    "    raise",
+                ]
             frames = [
                 {
                     "filename": vendor_file,
@@ -343,9 +409,20 @@ def issue_events(
                 {
                     "filename": filename,
                     "function": function,
-                    "lineno": rng.randint(20, 480),
+                    "lineno": line,
+                    "colno": 13,
                     "in_app": True,
+                    "pre_context": pre_context,
                     "context_line": context,
+                    "post_context": post_context,
+                    "vars": {
+                        "payload": {"request_id": event_id, "index": index},
+                        "index": index,
+                        "user_email": user_email,
+                        "password": "hunter2-demo",
+                        "token": "demo-secret-token",
+                        "cache_key": f"cache:{project_slug}:{index}",
+                    },
                 },
             ]
             event.update(
@@ -473,7 +550,23 @@ def main() -> None:
 
         for org, projects in PROJECTS.items():
             for slug, name, platform, _releases in projects:
-                ensure_project(client, base, token, org, slug, name, platform)
+                project = ensure_project(client, base, token, org, slug, name, platform)
+                repository = REPOSITORIES.get(slug)
+                if repository and org == "demo":
+                    provider, url, branch = repository
+                    settings = dict(project.get("settings") or {})
+                    settings["repository"] = {
+                        "provider": provider,
+                        "url": url,
+                        "branch": branch,
+                    }
+                    api(
+                        client,
+                        "PUT",
+                        f"{base}/api/0/projects/{org}/{slug}/",
+                        token,
+                        json={"settings": settings},
+                    )
 
         sent = 0
         for org, projects in PROJECTS.items():
@@ -498,7 +591,7 @@ def main() -> None:
                 client.put(
                     f"{base}/api/0/organizations/{org}/releases/{version}/",
                     headers={"Authorization": f"Bearer {token}"},
-                    json={"ref": f"refs/tags/{version}"},
+                    json={"ref": "master"},
                 )
             update_statuses(client, base, token, org, None)
 
