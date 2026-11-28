@@ -123,3 +123,8 @@
 
 - Integration-тест создаёт, читает и удаляет dashboard.
 - `make check` — 50 passed; integration — 3 passed; Alembic check чистый; frontend build успешный.
+
+## Flamegraph
+
+- ProfilesPage собирает call tree и рендерит flamegraph; при отсутствии стандартных полей остаётся top-functions/raw JSON.
+- frontend build успешный.

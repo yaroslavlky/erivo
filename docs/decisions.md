@@ -152,3 +152,7 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - `dashboards` хранит имя, widgets JSON, владельца и признак shared. API CRUD в `/organizations/{org}/dashboards/`.
 - Widgets: issues, events, transactions, p50/p95/p99, logs, outcomes, metric. Значения считаются на клиенте из `/dashboard/` и `/metrics/summary/`; отдельного агрегатора нет.
 - Страница Dashboards позволяет создать доску, добавить/удалить виджеты и переключаться между сохранёнными досками.
+
+## Flamegraph
+
+- ProfilesPage строит call tree из samples/stacks/frames и рисует SVG-подобные полосы по глубине и доле сэмплов. Это не канонический differential flamegraph, но позволяет видеть горячие пути без внешнего viewer.

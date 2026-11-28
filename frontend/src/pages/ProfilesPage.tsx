@@ -7,6 +7,93 @@ import { useApp } from "../app/session";
 import { EmptyState, ErrorState, JsonBlock, Loading, PageHeader, Panel, TimeAgo } from "../components/ui";
 import type { Profile } from "../types";
 
+interface FlameNode {
+  name: string;
+  file: string;
+  count: number;
+  children: FlameNode[];
+}
+
+interface FlameFrame {
+  node: FlameNode;
+  depth: number;
+  offset: number;
+  width: number;
+}
+
+function flamegraph(payload: Record<string, unknown>): { frames: FlameFrame[]; total: number } {
+  const profile = (payload.profile ?? payload) as Record<string, unknown>;
+  const frames = Array.isArray(profile.frames) ? profile.frames : [];
+  const stacks = Array.isArray(profile.stacks) ? profile.stacks : [];
+  const samples = Array.isArray(profile.samples) ? profile.samples : [];
+  if (frames.length === 0 || stacks.length === 0 || samples.length === 0) {
+    return { frames: [], total: 0 };
+  }
+
+  const root: FlameNode = { name: "root", file: "", count: 0, children: [] };
+  for (const sample of samples) {
+    const stackId = Number((sample as Record<string, unknown>).stack_id);
+    const stack = stacks[stackId];
+    if (!Array.isArray(stack)) continue;
+    root.count += 1;
+    let node = root;
+    for (const frameId of [...stack].reverse()) {
+      const frame = (frames[Number(frameId)] ?? {}) as Record<string, unknown>;
+      const name = String(frame.function ?? "unknown");
+      const file = String(frame.filename ?? frame.module ?? "");
+      let child = node.children.find((item) => item.name === name && item.file === file);
+      if (!child) {
+        child = { name, file, count: 0, children: [] };
+        node.children.push(child);
+      }
+      child.count += 1;
+      node = child;
+    }
+  }
+
+  const total = root.count;
+  const result: FlameFrame[] = [];
+  function layout(node: FlameNode, depth: number, offset: number, width: number) {
+    if (depth > 18 || width < 0.5) return;
+    result.push({ node, depth, offset, width });
+    let childOffset = offset;
+    for (const child of [...node.children].sort((left, right) => right.count - left.count)) {
+      const childWidth = (child.count / total) * 100;
+      layout(child, depth + 1, childOffset, childWidth);
+      childOffset += childWidth;
+    }
+  }
+  layout(root, 0, 0, 100);
+  return { frames: result, total };
+}
+
+function Flamegraph({ payload }: { payload: Record<string, unknown> }) {
+  const { frames, total } = flamegraph(payload);
+  if (frames.length === 0) return null;
+  const maxDepth = Math.max(...frames.map((frame) => frame.depth));
+  return (
+    <div className="overflow-x-auto rounded-box border border-base-300 p-3">
+      <div className="relative" style={{ height: `${(maxDepth + 1) * 22}px`, minWidth: "640px" }}>
+        {frames.map((frame, index) => (
+          <div
+            key={`${frame.node.name}-${frame.depth}-${index}`}
+            className="absolute h-5 overflow-hidden rounded-sm border border-base-100/20 px-1 text-[10px] leading-5 text-base-content/80 hover:z-10 hover:ring-2 hover:ring-primary"
+            title={`${frame.node.name} · ${frame.node.file} · ${((frame.node.count / total) * 100).toFixed(1)}%`}
+            style={{
+              left: `${frame.offset}%`,
+              width: `${Math.max(0.4, frame.width)}%`,
+              top: `${frame.depth * 22}px`,
+              backgroundColor: `hsl(${(frame.node.name.length * 67 + frame.depth * 29) % 360} 45% 42%)`,
+            }}
+          >
+            {frame.node.name}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function topFunctions(payload: Record<string, unknown>) {
   const profile = (payload.profile ?? payload) as Record<string, unknown>;
   const frames = Array.isArray(profile.frames) ? profile.frames : [];
@@ -113,6 +200,12 @@ export function ProfilesPage() {
               <div className="space-y-3">
                 <div className="text-xs text-base-content/55">
                   {dateTime(selected.timestamp)} · {selected.platform ?? "unknown"}
+                </div>
+                <div>
+                  <div className="mb-2 text-xs uppercase tracking-wide text-base-content/45">
+                    Flamegraph
+                  </div>
+                  <Flamegraph payload={selected.payload} />
                 </div>
                 {(() => {
                   const functions = topFunctions(selected.payload);
