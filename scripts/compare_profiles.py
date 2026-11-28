@@ -492,6 +492,9 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(list(merged.values()), ensure_ascii=False, indent=2))
     print(f"written {OUT}", flush=True)
+    from scripts.chart_profiles import main as chart_main
+
+    chart_main()
 
 
 if __name__ == "__main__":
