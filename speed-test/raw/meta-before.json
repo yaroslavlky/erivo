@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-11-28T11:27:10.794912+00:00",
+  "hardware": {
+    "platform": "Linux-6.17.0-41-generic-x86_64-with-glibc2.42",
+    "processor": "unknown",
+    "cpu_count": 24,
+    "memory_bytes": 32173608960,
+    "server_role": "all (api + worker + beat)",
+    "postgres": "17-alpine",
+    "valkey": "valkey 8-alpine"
+  },
+  "bench_project_id": 13,
+  "counts_before": {
+    "events": 5648,
+    "issues": 381,
+    "receipts": 29023,
+    "projects": 13
+  },
+  "stream_before": {
+    "length": 0,
+    "pending": "0"
+  }
+}

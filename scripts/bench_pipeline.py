@@ -2,17 +2,23 @@
 
 import argparse
 import asyncio
+import resource
 import time
 from uuid import uuid4
 
 import orjson
-import psutil
 
 from errata.core.container import create_container
 from errata.core.settings import Settings
 from errata.domains.ingest.buffer import Entry
 from errata.domains.pipeline.service import IngestPipelineService
-from scripts.bench_ingest import percentile
+
+
+def percentile(values: list[float], ratio: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, int((len(ordered) - 1) * ratio))]
 
 
 async def run(args: argparse.Namespace) -> None:
@@ -60,7 +66,7 @@ async def run(args: argparse.Namespace) -> None:
                     "eps": args.n / elapsed,
                     "p50_batch_ms": percentile(timings, 0.5),
                     "p99_batch_ms": percentile(timings, 0.99),
-                    "rss_mib": psutil.Process().memory_info().rss / 1048576,
+                    "rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
                 }
             ).decode()
         )

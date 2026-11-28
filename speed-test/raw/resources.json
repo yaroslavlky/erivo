@@ -1,0 +1,233 @@
+[
+  {
+    "t": 3.63,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 93.63,
+    "memory_mib": 200.8
+  },
+  {
+    "t": 3.63,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 5.37,
+    "memory_mib": 11.3
+  },
+  {
+    "t": 3.63,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 12.33,
+    "memory_mib": 85.65
+  },
+  {
+    "t": 7.25,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 98.28,
+    "memory_mib": 201.5
+  },
+  {
+    "t": 7.25,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 4.37,
+    "memory_mib": 11.34
+  },
+  {
+    "t": 7.25,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 12.55,
+    "memory_mib": 85.89
+  },
+  {
+    "t": 10.88,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 96.02,
+    "memory_mib": 200.6
+  },
+  {
+    "t": 10.88,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 5.72,
+    "memory_mib": 10.84
+  },
+  {
+    "t": 10.88,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 17.64,
+    "memory_mib": 87.43
+  },
+  {
+    "t": 14.53,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 87.22,
+    "memory_mib": 202.8
+  },
+  {
+    "t": 14.53,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 3.15,
+    "memory_mib": 10.78
+  },
+  {
+    "t": 14.53,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 11.7,
+    "memory_mib": 88.21
+  },
+  {
+    "t": 18.16,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 84.37,
+    "memory_mib": 202.8
+  },
+  {
+    "t": 18.16,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 2.97,
+    "memory_mib": 10.66
+  },
+  {
+    "t": 18.16,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 19.87,
+    "memory_mib": 91.45
+  },
+  {
+    "t": 21.77,
+    "phase": "ingest",
+    "name": "errata-demo",
+    "cpu": 101.66,
+    "memory_mib": 201.4
+  },
+  {
+    "t": 21.77,
+    "phase": "ingest",
+    "name": "errata-backend-valkey-1",
+    "cpu": 6.27,
+    "memory_mib": 11.34
+  },
+  {
+    "t": 21.77,
+    "phase": "ingest",
+    "name": "errata-backend-postgres-1",
+    "cpu": 14.49,
+    "memory_mib": 92.02
+  },
+  {
+    "t": 25.4,
+    "phase": "pipeline",
+    "name": "errata-demo",
+    "cpu": 96.47,
+    "memory_mib": 296.1
+  },
+  {
+    "t": 25.4,
+    "phase": "pipeline",
+    "name": "errata-backend-valkey-1",
+    "cpu": 2.71,
+    "memory_mib": 11.48
+  },
+  {
+    "t": 25.4,
+    "phase": "pipeline",
+    "name": "errata-backend-postgres-1",
+    "cpu": 13.72,
+    "memory_mib": 96.68
+  },
+  {
+    "t": 29.02,
+    "phase": "pipeline",
+    "name": "errata-demo",
+    "cpu": 95.57,
+    "memory_mib": 298.2
+  },
+  {
+    "t": 29.02,
+    "phase": "pipeline",
+    "name": "errata-backend-valkey-1",
+    "cpu": 2.08,
+    "memory_mib": 10.61
+  },
+  {
+    "t": 29.02,
+    "phase": "pipeline",
+    "name": "errata-backend-postgres-1",
+    "cpu": 8.69,
+    "memory_mib": 97.64
+  },
+  {
+    "t": 32.64,
+    "phase": "pipeline",
+    "name": "errata-demo",
+    "cpu": 96.53,
+    "memory_mib": 300.1
+  },
+  {
+    "t": 32.64,
+    "phase": "pipeline",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.43,
+    "memory_mib": 10.09
+  },
+  {
+    "t": 32.64,
+    "phase": "pipeline",
+    "name": "errata-backend-postgres-1",
+    "cpu": 8.04,
+    "memory_mib": 97.05
+  },
+  {
+    "t": 36.27,
+    "phase": "api",
+    "name": "errata-demo",
+    "cpu": 84.26,
+    "memory_mib": 203.2
+  },
+  {
+    "t": 36.27,
+    "phase": "api",
+    "name": "errata-backend-valkey-1",
+    "cpu": 0.29,
+    "memory_mib": 10.32
+  },
+  {
+    "t": 36.27,
+    "phase": "api",
+    "name": "errata-backend-postgres-1",
+    "cpu": 25.71,
+    "memory_mib": 95.01
+  },
+  {
+    "t": 39.91,
+    "phase": "api",
+    "name": "errata-demo",
+    "cpu": 103.12,
+    "memory_mib": 200.9
+  },
+  {
+    "t": 39.91,
+    "phase": "api",
+    "name": "errata-backend-valkey-1",
+    "cpu": 2.22,
+    "memory_mib": 11.13
+  },
+  {
+    "t": 39.91,
+    "phase": "api",
+    "name": "errata-backend-postgres-1",
+    "cpu": 32.04,
+    "memory_mib": 93.38
+  }
+]

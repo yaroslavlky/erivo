@@ -1,4 +1,4 @@
-.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all bench check
+.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all bench speed-test check
 install:
 	uv sync
 lock:
@@ -31,3 +31,5 @@ run-all:
 bench:
 	uv run python -m scripts.bench_ingest --help
 	uv run python -m scripts.bench_pipeline --help
+speed-test:
+	uv run python scripts/speed_suite.py

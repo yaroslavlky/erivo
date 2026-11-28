@@ -93,6 +93,7 @@ async def run(args: argparse.Namespace) -> None:
                 "rps": args.n / elapsed,
                 "accepted_rps": statuses.get(200, 0) / elapsed,
                 "p50_ms": percentile(timings, 0.5),
+                "p95_ms": percentile(timings, 0.95),
                 "p99_ms": percentile(timings, 0.99),
                 "status": {str(key): value for key, value in statuses.items()},
                 "server_rss_mib": process_rss / 1048576 if process_rss else None,

@@ -78,8 +78,17 @@ make integration    # Docker, Postgres 17, Valkey 8
 ## Бенчмарки
 
 ```sh
-uv run python -m scripts.bench_ingest --url http://localhost:8000/api/1/envelope/ --key PUBLIC_KEY -n 10000 --concurrency 100
-uv run python -m scripts.bench_pipeline --project 1 -n 10000 --batch 500
+make speed-test
+```
+
+Полный прогон ingest, pipeline, API и ресурсов сохраняется в [speed-test](speed-test/README.md): JSON, PNG-графики и сводка.
+
+Точечные замеры:
+
+```sh
+uv run python scripts/bench_ingest.py --url http://localhost:8000/api/1/envelope/ --key PUBLIC_KEY -n 10000 --concurrency 100
+uv run python scripts/bench_pipeline.py --project 1 -n 10000 --batch 500
+uv run python scripts/bench_api.py --issue-id 1 --event-id EVENT_ID -n 300 --concurrency 20
 ```
 
 Запускайте на отдельном проекте/БД: benchmark пишет реальные события. Для ingest можно передать `--pid PID` локального API процесса. Stream lag и pending — `/metrics` с Bearer METRICS_TOKEN. Цели исходного ТЗ: 1500 RPS / p99 < 20 мс, 2000 EPS, RSS 100–150 МБ. Результаты нагрузки не измерены; приведённые цели не являются обещанием.
