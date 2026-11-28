@@ -36,6 +36,7 @@ from errata.domains.organizations.controller import router as organizations
 from errata.domains.outcomes.controller import router as outcomes
 from errata.domains.projects.controller import router as projects
 from errata.domains.releases.controller import router as releases
+from errata.domains.telemetry.controller import router as telemetry
 
 
 def operation_id(route: Any) -> str:
@@ -99,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         releases,
         alerts,
         outcomes,
+        telemetry,
     ):
         app.include_router(router, prefix="/api/0")
     app.include_router(live_router)

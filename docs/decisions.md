@@ -42,3 +42,13 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Ревизии создаются стандартной командой `make migration m="..."` → `alembic revision --autogenerate`, имена файлов и revision id — как у Alembic по умолчанию, без ручных `0001`, `0002`.
 - Начальная ревизия `bd903e897fae` сгенерирована из ORM. В неё вручную добавлены только вещи, которые не выражает autogenerate: расширение `pg_trgm`, партиции `events`, `STORAGE EXTERNAL` для payload и игнорирование дочерних партиций при `alembic check`.
 - Для проверки расхождений схемы с моделями: `uv run alembic check` при поднятой БД.
+
+## Ingest, PII и телеметрия
+
+- Ingest принимает `event`, `attachment`, `transaction`, `session`, `check_in`, `log` и `user_report`; `profile` и неизвестные типы явно уходят в outcomes как unsupported. `sessions`-агрегаты принимаются, но пока не раскладываются в отдельные строки.
+- `Scrubber` работает до zstd-сжатия и записи в PostgreSQL: маскируются секреты, заголовки, cookies, вложенные `vars`; email и IP удаляются при включённых настройках проекта `scrub`.
+- `SecretBox` шифрует `secret`/`token` в `alert_rules.actions`; API отдаёт правила без секретов.
+- Webhook по умолчанию запрещает private/loopback/link-local/metadata адреса. `ALLOW_PRIVATE_WEBHOOKS=true` нужен только для локального демо.
+- Issue comments хранятся в `issue_comments`; транзакции, логи, check-in, user reports и сессии — в отдельном домене `telemetry`.
+- Для Sentry `span_id` хранится как 16-hex строка, `trace_id` — UUID.
+

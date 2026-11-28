@@ -9,11 +9,14 @@ import { AlertsPage } from "./pages/AlertsPage";
 import { IssueDetailPage } from "./pages/IssueDetailPage";
 import { IssuesPage } from "./pages/IssuesPage";
 import { LivePage } from "./pages/LivePage";
+import { LogsPage } from "./pages/LogsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { OrganizationPage } from "./pages/OrganizationPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { ReleasesPage } from "./pages/ReleasesPage";
 import { StatsPage } from "./pages/StatsPage";
+import { TransactionsPage } from "./pages/TransactionsPage";
+import { UptimePage } from "./pages/UptimePage";
 import type { Me } from "./types";
 
 export default function App() {
@@ -62,6 +65,9 @@ export default function App() {
             <Route path="/issues" element={<IssuesPage />} />
             <Route path="/issues/:id" element={<IssueDetailPage />} />
             <Route path="/live" element={<LivePage />} />
+            <Route path="/transactions" element={<TransactionsPage />} />
+            <Route path="/logs" element={<LogsPage />} />
+            <Route path="/uptime" element={<UptimePage />} />
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/releases" element={<ReleasesPage />} />
             <Route path="/alerts" element={<AlertsPage />} />

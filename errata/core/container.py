@@ -17,6 +17,7 @@ from redis.asyncio import Redis
 
 from errata.api.errors import DomainError
 from errata.api.live import LiveService
+from errata.core.crypto import SecretBox
 from errata.core.db import Database
 from errata.core.settings import Settings
 from errata.core.valkey import create_valkey
@@ -39,6 +40,7 @@ from errata.domains.pipeline.symbolication import Symbolicator
 from errata.domains.projects.service import ProjectKeyLoader, ProjectService
 from errata.domains.projects.vcs import VcsService
 from errata.domains.releases.service import ReleaseService
+from errata.domains.telemetry.service import TelemetryService
 from errata.tasks.jobs import create_jobs, outbox_loop
 
 logger = logging.getLogger(__name__)
@@ -147,6 +149,10 @@ class AppProvider(Provider):
         return OutcomeService(database, redis)
 
     @provide
+    def telemetry(self, database: Database) -> TelemetryService:
+        return TelemetryService(database)
+
+    @provide
     def symbolicator(
         self,
         database: Database,
@@ -189,14 +195,19 @@ class AppProvider(Provider):
         await client.aclose()
 
     @provide
+    def secrets(self, settings: Settings) -> SecretBox:
+        return SecretBox(settings.SECRET_KEY)
+
+    @provide
     def alerts(
         self,
         database: Database,
         redis: Redis,
         settings: Settings,
         http_client: httpx.AsyncClient,
+        secrets: SecretBox,
     ) -> AlertService:
-        return AlertService(database, redis, settings, http_client)
+        return AlertService(database, redis, settings, http_client, secrets)
 
     @provide
     def partitions(self, database: Database, settings: Settings) -> PartitionManager:

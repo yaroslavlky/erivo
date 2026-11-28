@@ -8,6 +8,10 @@ from errata.domains.ingest.buffer import Entry, EventBuffer
 from errata.domains.ingest.limits import RateLimiter
 from errata.domains.ingest.outcomes import OutcomeSink
 
+TELEMETRY_ITEM_TYPES = frozenset(
+    {"transaction", "session", "sessions", "check_in", "log", "user_report"}
+)
+
 
 class EventFilter:
     def __init__(self, settings: dict[str, Any], ip: str, payload: bytes) -> None:

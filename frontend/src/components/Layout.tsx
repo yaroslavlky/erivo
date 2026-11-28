@@ -9,6 +9,9 @@ const SECTIONS = [
     items: [
       { to: "/issues", label: "Issues" },
       { to: "/live", label: "Live" },
+      { to: "/transactions", label: "Performance" },
+      { to: "/logs", label: "Logs" },
+      { to: "/uptime", label: "Uptime" },
     ],
   },
   {

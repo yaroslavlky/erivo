@@ -17,8 +17,12 @@ from errata.domains.events.storage import FileStorage
 from errata.domains.ingest.buffer import Entry, EventBuffer
 from errata.domains.pipeline.normalize import Normalized, normalize
 from errata.domains.pipeline.repository import IssueKey, PipelineRepository
+from errata.domains.pipeline.scrub import Scrubber
 from errata.domains.pipeline.symbolication import Symbolicator
 from errata.domains.projects.models import Project
+from errata.domains.projects.repository import ProjectRepository
+from errata.domains.telemetry.ingest import TelemetryRecord, parse_telemetry
+from errata.domains.telemetry.repository import TelemetryRepository
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +46,7 @@ class IngestPipelineService:
         self._cache: LRUCache[IssueKey, int] = LRUCache(maxsize=settings.FINGERPRINT_CACHE_SIZE)
 
     async def persist_batch(self, batch: list[Entry]) -> None:
-        attachments, events = await self._prepare(batch)
+        attachments, events, telemetry = await self._prepare(batch)
 
         async with self._database.transaction() as session:
             repository = PipelineRepository(session)
@@ -67,6 +71,7 @@ class IngestPipelineService:
             await repository.copy_events(records)
             await repository.persist_releases_outcomes(events, projects)
             await repository.insert_attachments(attachments)
+            await TelemetryRepository(session).save(telemetry)
 
         self._cache.update(mapping)
         try:
@@ -77,14 +82,33 @@ class IngestPipelineService:
     async def _prepare(
         self,
         batch: list[Entry],
-    ) -> tuple[list[tuple[Entry, str]], list[Normalized]]:
+    ) -> tuple[list[tuple[Entry, str]], list[Normalized], list[TelemetryRecord]]:
+        project_ids = {entry.project_id for entry in batch}
+        async with self._database.session() as session:
+            settings = await ProjectRepository(session).settings_for(project_ids)
+        scrubbers: dict[int, Scrubber] = {}
+        for project_id in project_ids:
+            config = settings.get(project_id, {}).get("scrub")
+            scrubbers[project_id] = Scrubber(config if isinstance(config, dict) else None)
         attachments = await asyncio.gather(
             *(self._store_attachment(entry) for entry in batch if entry.type == "attachment")
         )
         events = await asyncio.gather(
-            *(self._normalize(entry) for entry in batch if entry.type != "attachment")
+            *(
+                self._normalize(entry, scrubbers[entry.project_id])
+                for entry in batch
+                if entry.type == "event"
+            )
         )
-        return list(attachments), list(events)
+        parsed = await asyncio.gather(
+            *(
+                asyncio.to_thread(parse_telemetry, entry, scrubbers[entry.project_id])
+                for entry in batch
+                if entry.type not in ("event", "attachment")
+            )
+        )
+        telemetry = [item for item in parsed if item is not None]
+        return list(attachments), list(events), telemetry
 
     async def _store_attachment(self, entry: Entry) -> tuple[Entry, str]:
         digest = hashlib.sha256(entry.payload).hexdigest()
@@ -92,9 +116,9 @@ class IngestPipelineService:
         await self._storage.put(key, entry.payload)
         return entry, key
 
-    async def _normalize(self, entry: Entry) -> Normalized:
+    async def _normalize(self, entry: Entry, scrubber: Scrubber) -> Normalized:
         payload = await self._symbolicator.symbolicate(entry)
-        return await asyncio.to_thread(normalize, entry, payload)
+        return await asyncio.to_thread(normalize, entry, payload, scrubber)
 
     async def after_commit(
         self,

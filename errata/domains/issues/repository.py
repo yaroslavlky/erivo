@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import String, cast, delete, func, or_, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from errata.domains.issues.models import Issue, IssueStatBucket, IssueTagValue
+from errata.domains.issues.models import Issue, IssueComment, IssueStatBucket, IssueTagValue
 from errata.domains.issues.search import Term, compile_terms
 from errata.domains.projects.models import Project
 
@@ -173,6 +173,37 @@ class IssueRepository:
         await self._session.execute(
             update(Issue).where(Issue.id == issue_id).values(user_count=count)
         )
+
+    async def comments(self, issue_id: int) -> list[tuple[IssueComment, str | None]]:
+        from errata.domains.identity.models import User
+
+        statement = (
+            select(IssueComment, User.email)
+            .outerjoin(User, User.id == IssueComment.user_id)
+            .where(IssueComment.issue_id == issue_id)
+            .order_by(IssueComment.created_at.asc())
+        )
+        rows = (await self._session.execute(statement)).all()
+        return [(row[0], row[1]) for row in rows]
+
+    async def add_comment(self, issue_id: int, user_id: int, body: str) -> IssueComment:
+        comment = IssueComment(issue_id=issue_id, user_id=user_id, body=body)
+        self._session.add(comment)
+        await self._session.flush()
+        return comment
+
+    async def delete_comment(self, issue_id: int, comment_id: int) -> bool:
+        from sqlalchemy import delete
+
+        deleted = await self._session.scalar(
+            delete(IssueComment)
+            .where(
+                IssueComment.id == comment_id,
+                IssueComment.issue_id == issue_id,
+            )
+            .returning(IssueComment.id)
+        )
+        return deleted is not None
 
     async def member_exists(self, organization_id: int, user_id: int) -> bool:
         from errata.domains.organizations.models import Membership

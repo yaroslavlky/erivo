@@ -10,7 +10,7 @@ from errata.api.pagination import encode
 from errata.core.db import Database
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.issues.access import IssueAccess
-from errata.domains.issues.models import IssueStatBucket
+from errata.domains.issues.models import IssueComment, IssueStatBucket
 from errata.domains.issues.repository import IssueRepository, IssueWithProject
 from errata.domains.issues.schemas import (
     IssueOut,
@@ -193,6 +193,54 @@ class IssueService:
             await IssueAccess(session).require(user, issue_id)
             rows = await IssueRepository(session).stats(issue_id)
         return [_stat(row) for row in rows]
+
+    async def comments(
+        self,
+        user: AuthenticatedUser,
+        issue_id: int,
+        organization_ref: str | None = None,
+    ) -> list[tuple[IssueComment, str | None]]:
+        async with self._database.session() as session:
+            await IssueAccess(session).require(user, issue_id, organization_ref)
+            return await IssueRepository(session).comments(issue_id)
+
+    async def add_comment(
+        self,
+        user: AuthenticatedUser,
+        issue_id: int,
+        body: str,
+        organization_ref: str | None = None,
+    ) -> tuple[IssueComment, str | None]:
+        async with self._database.transaction() as session:
+            await IssueAccess(session).require(
+                user,
+                issue_id,
+                organization_ref,
+                write=True,
+            )
+            comment = await IssueRepository(session).add_comment(
+                issue_id,
+                user.id,
+                body,
+            )
+            return comment, user.email
+
+    async def delete_comment(
+        self,
+        user: AuthenticatedUser,
+        issue_id: int,
+        comment_id: int,
+        organization_ref: str | None = None,
+    ) -> None:
+        async with self._database.transaction() as session:
+            await IssueAccess(session).require(
+                user,
+                issue_id,
+                organization_ref,
+                write=True,
+            )
+            if not await IssueRepository(session).delete_comment(issue_id, comment_id):
+                raise not_found()
 
     async def refresh_user_counts(self) -> None:
         identifiers = await self._redis.spop("users:dirty", 1000)

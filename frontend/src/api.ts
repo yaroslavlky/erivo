@@ -1,11 +1,14 @@
 import type {
   AlertRule,
+  CheckIn,
+  Comment,
   CreatedProject,
   EventDetail,
   EventOut,
   Invitation,
   Issue,
   IssueUpdate,
+  LogRecord,
   IssuedToken,
   LiveBatch,
   Me,
@@ -22,6 +25,8 @@ import type {
   ReleaseFile,
   TagSummary,
   TagValue,
+  Transaction,
+  UserReport,
 } from "./types";
 
 const API_ROOT = "/api/0";
@@ -322,6 +327,43 @@ export async function updateIssue(
   );
 }
 
+export async function listComments(org: string, issueId: string): Promise<Comment[]> {
+  return request<Comment[]>(
+    `/organizations/${encodeURIComponent(org)}/issues/${issueId}/comments/`,
+  );
+}
+
+export async function addComment(
+  org: string,
+  issueId: string,
+  body: string,
+): Promise<Comment> {
+  return request<Comment>(
+    `/organizations/${encodeURIComponent(org)}/issues/${issueId}/comments/`,
+    { method: "POST", body: { body } },
+  );
+}
+
+export async function deleteComment(
+  org: string,
+  issueId: string,
+  commentId: number,
+): Promise<void> {
+  await request<void>(
+    `/organizations/${encodeURIComponent(org)}/issues/${issueId}/comments/${commentId}/`,
+    { method: "DELETE" },
+  );
+}
+
+export async function listUserReports(
+  org: string,
+  issueId: string,
+): Promise<UserReport[]> {
+  return request<UserReport[]>(
+    `/organizations/${encodeURIComponent(org)}/issues/${issueId}/user-reports/`,
+  );
+}
+
 export async function deleteIssue(org: string, issueId: string): Promise<void> {
   await request<void>(
     `/organizations/${encodeURIComponent(org)}/issues/${issueId}/`,
@@ -382,6 +424,46 @@ export async function getEventDetail(
 ): Promise<EventDetail> {
   return request<EventDetail>(
     `/organizations/${encodeURIComponent(org)}/issues/${issueId}/events/${eventId}/`,
+  );
+}
+
+export async function listTransactions(
+  org: string,
+  project: string,
+  limit = 100,
+): Promise<Transaction[]> {
+  return request<Transaction[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/transactions/?limit=${limit}`,
+  );
+}
+
+export async function getTransaction(
+  org: string,
+  project: string,
+  transactionId: string,
+): Promise<Transaction> {
+  return request<Transaction>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/transactions/${transactionId}/`,
+  );
+}
+
+export async function listLogs(
+  org: string,
+  project: string | null,
+  level: string | null = null,
+  limit = 100,
+): Promise<LogRecord[]> {
+  const base = project
+    ? `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/logs/`
+    : `/organizations/${encodeURIComponent(org)}/logs/`;
+  const search = new URLSearchParams({ limit: String(limit) });
+  if (level) search.set("level", level);
+  return request<LogRecord[]>(`${base}?${search.toString()}`);
+}
+
+export async function listCheckIns(org: string, limit = 100): Promise<CheckIn[]> {
+  return request<CheckIn[]>(
+    `/organizations/${encodeURIComponent(org)}/monitors/?limit=${limit}`,
   );
 }
 

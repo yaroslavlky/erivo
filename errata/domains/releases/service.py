@@ -27,6 +27,17 @@ MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_CHUNK_BYTES = 1024 * 1024
 
 
+def _debug_id_from_sourcemap(data: bytes) -> str | None:
+    try:
+        payload = orjson.loads(data)
+    except orjson.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    value = payload.get("debug_id") or payload.get("debugId")
+    return str(value) if value else None
+
+
 def checksum(data: bytes) -> str:
     return hashlib.sha1(data, usedforsecurity=False).hexdigest()
 
@@ -207,11 +218,12 @@ class ReleaseService:
             organization_id = organization.organization.id
 
         sha1 = await self.store_blob(organization_id, data)
+        debug_id = headers.get("debug-id") or _debug_id_from_sourcemap(data)
         async with self._database.transaction() as session:
             return await ReleaseRepository(session).upsert_file(
                 organization_id=organization_id,
                 release_id=release.id,
-                debug_id=headers.get("debug-id"),
+                debug_id=debug_id,
                 name=name,
                 dist=dist or "",
                 sha1=sha1,

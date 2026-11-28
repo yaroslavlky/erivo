@@ -8,6 +8,8 @@ from fastapi import APIRouter, Query, Request, Response
 from errata.api.pagination import set_links
 from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.issues.schemas import (
+    CommentIn,
+    CommentOut,
     IssueOut,
     IssueUpdate,
     TagSummaryOut,
@@ -143,6 +145,80 @@ async def tag_values(
 ) -> list[TagValueOut]:
     user.require_scope("event:read", "event:write", "event:admin")
     return await service.tag_values(user, issue_id, key)
+
+
+@router.get("/issues/{issue_id}/comments/", response_model=list[CommentOut])
+@router.get(
+    "/organizations/{org}/issues/{issue_id}/comments/",
+    response_model=list[CommentOut],
+)
+async def list_comments(
+    issue_id: int,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[IssueService],
+    org: str | None = None,
+) -> list[CommentOut]:
+    user.require_scope("event:read", "event:write", "event:admin")
+    rows = await service.comments(user, issue_id, org)
+    return [
+        CommentOut(
+            id=comment.id,
+            issue_id=comment.issue_id,
+            user_id=comment.user_id,
+            author=email,
+            body=comment.body,
+            created_at=comment.created_at,
+        )
+        for comment, email in rows
+    ]
+
+
+@router.post(
+    "/issues/{issue_id}/comments/",
+    status_code=201,
+    response_model=CommentOut,
+)
+@router.post(
+    "/organizations/{org}/issues/{issue_id}/comments/",
+    status_code=201,
+    response_model=CommentOut,
+)
+async def add_comment(
+    issue_id: int,
+    body: CommentIn,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[IssueService],
+    org: str | None = None,
+) -> CommentOut:
+    user.require_scope("event:write", "event:admin")
+    comment, email = await service.add_comment(user, issue_id, body.body, org)
+    return CommentOut(
+        id=comment.id,
+        issue_id=comment.issue_id,
+        user_id=comment.user_id,
+        author=email,
+        body=comment.body,
+        created_at=comment.created_at,
+    )
+
+
+@router.delete(
+    "/issues/{issue_id}/comments/{comment_id}/",
+    status_code=204,
+)
+@router.delete(
+    "/organizations/{org}/issues/{issue_id}/comments/{comment_id}/",
+    status_code=204,
+)
+async def delete_comment(
+    issue_id: int,
+    comment_id: int,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[IssueService],
+    org: str | None = None,
+) -> None:
+    user.require_scope("event:write", "event:admin")
+    await service.delete_comment(user, issue_id, comment_id, org)
 
 
 @router.get("/issues/{issue_id}/stats/", response_model=list[list[int]])

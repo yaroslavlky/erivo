@@ -204,3 +204,62 @@ export interface CommitInfo {
   message: string | null;
   date: string | null;
 }
+
+export interface Transaction {
+  id: string;
+  project_id: number;
+  trace_id: string | null;
+  span_id: string | null;
+  name: string;
+  op: string | null;
+  status: string | null;
+  startedAt: string;
+  durationMs: number | null;
+  platform: string | null;
+  release: string | null;
+  environment: string | null;
+  tags: Record<string, unknown>;
+  measurements: Record<string, unknown>;
+  parentSpanId?: string | null;
+  spans?: Array<Record<string, unknown>>;
+  payload?: Record<string, unknown>;
+}
+
+export interface LogRecord {
+  id: string;
+  project_id: number;
+  timestamp: string;
+  level: string;
+  body: string;
+  traceId: string | null;
+  spanId: string | null;
+  attributes: Record<string, unknown>;
+}
+
+export interface CheckIn {
+  id: string;
+  project_id: number;
+  monitorSlug: string;
+  status: string;
+  durationMs: number | null;
+  timestamp: string;
+}
+
+export interface UserReport {
+  id: string;
+  project_id: number;
+  eventId: string | null;
+  name: string | null;
+  email: string | null;
+  comments: string;
+  timestamp: string;
+}
+
+export interface Comment {
+  id: number;
+  issue_id: number;
+  user_id: number | null;
+  author: string | null;
+  body: string;
+  created_at: string;
+}

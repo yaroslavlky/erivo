@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     ENABLE_USER_REGISTRATION: bool = False
     ENABLE_DOCS: bool = True
     METRICS_TOKEN: str = ""
+    ALLOW_PRIVATE_WEBHOOKS: bool = False
 
     EMAIL_URL: str = ""
     FILE_STORAGE: Literal["local", "s3"] = "local"

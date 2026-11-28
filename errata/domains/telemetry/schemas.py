@@ -1,0 +1,68 @@
+"""Схемы телеметрии."""
+
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class TransactionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    id: UUID
+    project_id: int
+    trace_id: UUID | None
+    span_id: str | None
+    name: str
+    op: str | None
+    status: str | None
+    started_at: datetime = Field(alias="startedAt")
+    duration_ms: int | None = Field(alias="durationMs")
+    platform: str | None
+    release: str | None
+    environment: str | None
+    tags: dict[str, Any]
+    measurements: dict[str, Any]
+
+
+class TransactionDetailOut(TransactionOut):
+    parent_span_id: str | None = Field(alias="parentSpanId")
+    spans: list[dict[str, Any]]
+    payload: dict[str, Any]
+
+
+class LogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    id: UUID
+    project_id: int
+    timestamp: datetime
+    level: str
+    body: str
+    trace_id: UUID | None = Field(alias="traceId")
+    span_id: str | None = Field(alias="spanId")
+    attributes: dict[str, Any]
+
+
+class CheckInOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    id: UUID
+    project_id: int
+    monitor_slug: str = Field(alias="monitorSlug")
+    status: str
+    duration_ms: int | None = Field(alias="durationMs")
+    timestamp: datetime
+
+
+class UserReportOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    id: UUID
+    project_id: int
+    event_id: UUID | None = Field(alias="eventId")
+    name: str | None
+    email: str | None
+    comments: str
+    timestamp: datetime

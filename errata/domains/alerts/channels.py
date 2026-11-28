@@ -11,6 +11,7 @@ import httpx
 import orjson
 
 from errata.core.settings import Settings
+from errata.domains.alerts.network import ensure_public_url
 
 
 class NotificationChannel(Protocol):
@@ -25,12 +26,20 @@ def format_alert(payload: dict[str, Any]) -> str:
 
 
 class Webhook:
-    def __init__(self, client: httpx.AsyncClient, url: str, secret: str = "") -> None:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        url: str,
+        secret: str = "",
+        allow_private: bool = False,
+    ) -> None:
         self._client = client
         self._url = url
         self._secret = secret
+        self._allow_private = allow_private
 
     async def send(self, payload: dict[str, Any]) -> None:
+        await ensure_public_url(self._url, allow_private=self._allow_private)
         data = orjson.dumps(payload)
         signature = hmac.new(
             self._secret.encode(),
@@ -59,8 +68,13 @@ class Telegram(Webhook):
         client: httpx.AsyncClient,
         token: str,
         chat_id: str,
+        allow_private: bool = False,
     ) -> None:
-        super().__init__(client, f"https://api.telegram.org/bot{token}/sendMessage")
+        super().__init__(
+            client,
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            allow_private=allow_private,
+        )
         self._chat_id = chat_id
 
     async def send(self, payload: dict[str, Any]) -> None:
@@ -98,11 +112,25 @@ def channel(
 ) -> NotificationChannel:
     kind = action["type"]
     if kind == "webhook":
-        return Webhook(client, action["url"], action.get("secret", ""))
+        return Webhook(
+            client,
+            action["url"],
+            action.get("secret", ""),
+            settings.ALLOW_PRIVATE_WEBHOOKS,
+        )
     if kind == "slack":
-        return Slack(client, action["url"])
+        return Slack(
+            client,
+            action["url"],
+            allow_private=settings.ALLOW_PRIVATE_WEBHOOKS,
+        )
     if kind == "telegram":
-        return Telegram(client, action["token"], action["chat_id"])
+        return Telegram(
+            client,
+            action["token"],
+            action["chat_id"],
+            settings.ALLOW_PRIVATE_WEBHOOKS,
+        )
     if kind == "email":
         return Email(
             settings.EMAIL_URL,

@@ -29,6 +29,14 @@ class ProjectRepository:
         )
         return await self._session.scalar(statement)
 
+    async def settings_for(self, project_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
+        ids = sorted(set(project_ids))
+        if not ids:
+            return {}
+        statement = select(Project.id, Project.settings).where(Project.id.in_(ids))
+        rows = (await self._session.execute(statement)).all()
+        return {row[0]: dict(row[1] or {}) for row in rows}
+
     async def lock_many(self, project_ids: Iterable[int]) -> dict[int, Project]:
         ids = sorted(set(project_ids))
         if not ids:

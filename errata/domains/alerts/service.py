@@ -9,6 +9,7 @@ from pydash import get as get_setting
 from redis.asyncio import Redis
 
 from errata.api.errors import DomainError, not_found
+from errata.core.crypto import SecretBox
 from errata.core.db import Database
 from errata.core.settings import Settings
 from errata.domains.alerts.channels import channel
@@ -28,11 +29,13 @@ class AlertService:
         redis: Redis,
         settings: Settings,
         http_client: httpx.AsyncClient,
+        secrets: SecretBox,
     ) -> None:
         self._database = database
         self._redis = redis
         self._settings = settings
         self._http = http_client
+        self._secrets = secrets
 
     async def list_rules(
         self,
@@ -64,7 +67,7 @@ class AlertService:
             )
             return await AlertRepository(session).create_rule(
                 project.id,
-                rule_values(body),
+                rule_values(body, self._secrets),
             )
 
     async def get_rule(
@@ -103,7 +106,7 @@ class AlertService:
             rule = await AlertRepository(session).update_rule(
                 project.id,
                 rule_id,
-                rule_values(body),
+                rule_values(body, self._secrets),
             )
             if rule is None:
                 raise not_found()
@@ -135,9 +138,11 @@ class AlertService:
         rule = await self.get_rule(user, organization_ref, project_ref, rule_id)
         for action in rule.actions:
             try:
-                await channel(self._settings, action, self._http).send(
-                    {"kind": "test", "project_id": rule.project_id, "title": rule.name}
-                )
+                await channel(
+                    self._settings,
+                    self._secrets.decrypt_action(action),
+                    self._http,
+                ).send({"kind": "test", "project_id": rule.project_id, "title": rule.name})
             except Exception as exc:
                 raise DomainError(
                     502,
@@ -222,7 +227,7 @@ class AlertService:
             await repository.increment_attempts(delivery_id)
 
         try:
-            action = record.actions[record.action_index]
+            action = self._secrets.decrypt_action(record.actions[record.action_index])
             await channel(self._settings, action, self._http).send(record.payload)
         except Exception as exc:
             async with self._database.transaction() as session:
@@ -285,13 +290,13 @@ class AlertService:
                         )
 
 
-def rule_values(body: RuleIn) -> dict[str, Any]:
+def rule_values(body: RuleIn, secrets: SecretBox) -> dict[str, Any]:
     return {
         "name": body.name,
         "kind": body.kind,
         "filters": body.filters,
         "actions": [
-            action.model_dump(mode="json", exclude_none=True, by_alias=True)
+            secrets.encrypt_action(action.model_dump(mode="json", exclude_none=True, by_alias=True))
             for action in body.actions
         ],
         "cooldown": body.cooldown,

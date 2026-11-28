@@ -1,19 +1,23 @@
-import { useState, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import {
+  addComment,
+  deleteComment,
   deleteIssue,
   errorMessage,
   getCommit,
   getEventDetail,
   getIssue,
   getProject,
+  listComments,
   listIssueEvents,
   listIssueStats,
   listIssueTags,
   listMembers,
   listReleases,
   listTagValues,
+  listUserReports,
   updateIssue,
 } from "../api";
 import { dateTime, formatCount } from "../app/format";
@@ -33,6 +37,7 @@ import {
   TimeAgo,
 } from "../components/ui";
 import type {
+  Comment,
   CommitInfo,
   EventDetail,
   EventOut,
@@ -41,6 +46,7 @@ import type {
   RepositoryConfig,
   TagSummary,
   TagValue,
+  UserReport,
 } from "../types";
 
 interface IssueBundle {
@@ -52,17 +58,21 @@ interface IssueBundle {
   members: Member[];
   repository: RepositoryConfig | null;
   commit: CommitInfo | null;
+  comments: Comment[];
+  reports: UserReport[];
 }
 
-type DetailTab = "overview" | "events" | "tags";
+type DetailTab = "overview" | "events" | "tags" | "comments";
 
 async function loadBundle(orgSlug: string, issueId: string): Promise<IssueBundle> {
-  const [issue, tags, stats, events, members] = await Promise.all([
+  const [issue, tags, stats, events, members, comments, reports] = await Promise.all([
     getIssue(orgSlug, issueId),
     listIssueTags(orgSlug, issueId),
     listIssueStats(issueId),
     listIssueEvents(orgSlug, issueId),
     listMembers(orgSlug).catch((): Member[] => []),
+    listComments(orgSlug, issueId).catch((): Comment[] => []),
+    listUserReports(orgSlug, issueId).catch((): UserReport[] => []),
   ]);
   const latest = events[0] ? await getEventDetail(orgSlug, issueId, events[0].eventID) : null;
   const [project, releases] = await Promise.all([
@@ -84,6 +94,8 @@ async function loadBundle(orgSlug: string, issueId: string): Promise<IssueBundle
     members,
     repository: repositoryOf(project.settings),
     commit,
+    comments,
+    reports,
   };
 }
 
@@ -105,6 +117,7 @@ export function IssueDetailPage() {
   const [tab, setTab] = useState<DetailTab>("overview");
   const [picked, setPicked] = useState<EventDetail | null>(null);
   const [pickedTag, setPickedTag] = useState<{ key: string; rows: TagValue[] } | null>(null);
+  const [commentDraft, setCommentDraft] = useState("");
   const [busy, setBusy] = useState(false);
 
   const orgSlug = org?.slug;
@@ -161,6 +174,39 @@ export function IssueDetailPage() {
     if (!orgSlug) return;
     try {
       setPicked(await getEventDetail(orgSlug, id, eventId));
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    }
+  }
+
+  async function submitComment(event: FormEvent) {
+    event.preventDefault();
+    if (!orgSlug || !commentDraft.trim()) return;
+    setBusy(true);
+    try {
+      await addComment(orgSlug, id, commentDraft.trim());
+      setCommentDraft("");
+      notify("Комментарий добавлен", "success");
+      bundle.reload();
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeComment(comment: Comment) {
+    if (!orgSlug) return;
+    const ok = await confirm({
+      title: "Удалить комментарий?",
+      confirmLabel: "Удалить",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteComment(orgSlug, id, comment.id);
+      notify("Комментарий удалён", "success");
+      bundle.reload();
     } catch (error) {
       notify(errorMessage(error), "error");
     }
@@ -267,6 +313,12 @@ export function IssueDetailPage() {
         <TabButton id="overview" label="Обзор" current={tab} onSelect={setTab} />
         <TabButton id="events" label={`События · ${data.events.length}`} current={tab} onSelect={setTab} />
         <TabButton id="tags" label={`Теги · ${data.tags.length}`} current={tab} onSelect={setTab} />
+        <TabButton
+          id="comments"
+          label={`Комментарии · ${data.comments.length}`}
+          current={tab}
+          onSelect={setTab}
+        />
       </div>
 
       {tab === "overview" && (
@@ -410,6 +462,73 @@ export function IssueDetailPage() {
                   ))}
                 </tbody>
               </table>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      {tab === "comments" && (
+        <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+          <Panel title="Обсуждение">
+            <form className="mb-4 flex flex-col gap-2" onSubmit={(event) => void submitComment(event)}>
+              <textarea
+                className="textarea textarea-bordered w-full"
+                rows={3}
+                value={commentDraft}
+                onChange={(event) => setCommentDraft(event.target.value)}
+                placeholder="Напишите комментарий к ошибке"
+              />
+              <div className="flex justify-end">
+                <button
+                  className="btn btn-sm btn-primary"
+                  type="submit"
+                  disabled={busy || !commentDraft.trim()}
+                >
+                  Отправить
+                </button>
+              </div>
+            </form>
+            {data.comments.length === 0 ? (
+              <p className="text-sm text-base-content/55">Комментариев пока нет.</p>
+            ) : (
+              <div className="space-y-3">
+                {data.comments.map((comment) => (
+                  <div key={comment.id} className="rounded-box border border-base-300 bg-base-100 p-3">
+                    <div className="flex items-center justify-between gap-2 text-xs text-base-content/50">
+                      <span>
+                        {comment.author ?? "неизвестный"} ·{" "}
+                        <TimeAgo value={comment.created_at} />
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-xs text-error"
+                        onClick={() => void removeComment(comment)}
+                      >
+                        Удалить
+                      </button>
+                    </div>
+                    <div className="mt-2 whitespace-pre-wrap text-sm">{comment.body}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
+          <Panel title={`Обратная связь · ${data.reports.length}`}>
+            {data.reports.length === 0 ? (
+              <p className="text-sm text-base-content/55">User reports не приходили.</p>
+            ) : (
+              <div className="space-y-3">
+                {data.reports.map((report) => (
+                  <div key={report.id} className="rounded-box border border-base-300 bg-base-100 p-3 text-sm">
+                    <div className="text-xs text-base-content/50">
+                      {report.name ?? "anonymous"}
+                      {report.email ? ` · ${report.email}` : ""} ·{" "}
+                      <TimeAgo value={report.timestamp} />
+                    </div>
+                    <div className="mt-1 whitespace-pre-wrap">{report.comments}</div>
+                  </div>
+                ))}
+              </div>
             )}
           </Panel>
         </div>

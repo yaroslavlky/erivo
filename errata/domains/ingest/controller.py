@@ -20,7 +20,7 @@ from errata.domains.ingest.envelope import (
     normalize_id,
     parse_envelope,
 )
-from errata.domains.ingest.service import IngestService
+from errata.domains.ingest.service import TELEMETRY_ITEM_TYPES, IngestService
 
 ITEM_HANDLERS = {
     "event": "error",
@@ -151,7 +151,7 @@ class IngestController:
         now = int(time.time() * 1000)
         for item_type, payload, filename in items:
             category = ITEM_HANDLERS.get(item_type, "unknown")
-            if item_type not in ("event", "attachment"):
+            if item_type not in ("event", "attachment") and item_type not in TELEMETRY_ITEM_TYPES:
                 self._service.record_outcome(
                     project_id,
                     category,

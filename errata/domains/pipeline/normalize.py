@@ -12,6 +12,7 @@ import zstandard
 
 from errata.domains.ingest.buffer import Entry
 from errata.domains.pipeline.fingerprint import Group, fingerprint
+from errata.domains.pipeline.scrub import Scrubber
 
 
 class RawEvent(msgspec.Struct):
@@ -78,10 +79,14 @@ def timestamp(value: str | float | None, received: datetime) -> datetime:
         return received
 
 
-def normalize(entry: Entry, payload: bytes | None = None) -> Normalized:
+def normalize(
+    entry: Entry,
+    payload: bytes | None = None,
+    scrubber: Scrubber | None = None,
+) -> Normalized:
     raw = payload if payload is not None else entry.payload
     event = msgspec.json.decode(raw, type=RawEvent)
-    data = cast("dict[str, Any]", msgspec.to_builtins(event))
+    data = cast(dict[str, Any], msgspec.to_builtins(event))
     if event.message:
         data["message"] = event.message[:8192]
 
@@ -89,9 +94,7 @@ def normalize(entry: Entry, payload: bytes | None = None) -> Normalized:
     user = dict(event.user or {})
     if user.get("ip_address") == "{{auto}}":
         user["ip_address"] = entry.ip
-        original = cast("dict[str, Any]", orjson.loads(raw))
-        original["user"] = user
-        raw = orjson.dumps(original)
+        data["user"] = user
 
     identity = user.get("id") or user.get("email") or user.get("ip_address")
     user_key = hashlib.sha256(str(identity).encode()).hexdigest() if identity else None
@@ -116,6 +119,11 @@ def normalize(entry: Entry, payload: bytes | None = None) -> Normalized:
         if isinstance(context, dict) and context.get("name"):
             tags[name] = str(context["name"])[:200]
 
+    if scrubber is not None:
+        data = cast(dict[str, Any], scrubber.scrub(data))
+        tags = cast(dict[str, str], scrubber.scrub(tags))
+    clean_payload = orjson.dumps(data)
+
     return Normalized(
         entry=entry,
         event_id=UUID(entry.event_id),
@@ -129,5 +137,5 @@ def normalize(entry: Entry, payload: bytes | None = None) -> Normalized:
         transaction=event.transaction,
         user_key=user_key,
         tags=tags,
-        payload=zstandard.ZstdCompressor(level=3).compress(raw),
+        payload=zstandard.ZstdCompressor(level=3).compress(clean_payload),
     )

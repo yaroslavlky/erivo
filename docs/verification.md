@@ -15,7 +15,7 @@
 
 ## Тесты
 
-- `uv run python -m pytest -m 'not integration'` — 25 passed, 2 deselected.
+- `uv run python -m pytest -m 'not integration'` — 35 passed, 2 deselected.
 - `uv run python -m pytest -m integration` — 2 passed. Поднимаются PostgreSQL 17 и Valkey 8 через testcontainers; проверены ingest, receipt, pipeline, issues, tags, events, projects, keys, releases, rules, stats и auth.
 - `uv run python -m compileall -q errata migrations tests` — успешно.
 

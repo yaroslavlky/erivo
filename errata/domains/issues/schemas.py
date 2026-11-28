@@ -103,3 +103,18 @@ class TagValueOut(BaseModel):
     times_seen: int = Field(alias="timesSeen")
     first_seen: datetime = Field(alias="firstSeen")
     last_seen: datetime = Field(alias="lastSeen")
+
+
+class CommentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    body: str = Field(min_length=1, max_length=8192)
+
+
+class CommentOut(BaseModel):
+    id: int
+    issue_id: int
+    user_id: int | None
+    author: str | None
+    body: str
+    created_at: datetime
