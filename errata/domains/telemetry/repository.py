@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import inspect, select
+from sqlalchemy import func, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from errata.core.sql import insert_for
@@ -13,6 +13,8 @@ from errata.domains.telemetry.ingest import TelemetryRecord
 from errata.domains.telemetry.models import (
     CheckIn,
     LogRecord,
+    ProfileRecord,
+    ReplaySegment,
     Transaction,
     UserReport,
 )
@@ -77,6 +79,57 @@ class TelemetryRepository:
         statement = select(Transaction).where(
             Transaction.project_id == project_id,
             Transaction.id == transaction_id,
+        )
+        return await self._session.scalar(statement)
+
+    async def replays(
+        self,
+        project_id: int,
+        limit: int,
+    ) -> list[tuple[UUID, datetime, datetime, int]]:
+        statement = (
+            select(
+                ReplaySegment.replay_id,
+                func.min(ReplaySegment.timestamp),
+                func.max(ReplaySegment.timestamp),
+                func.count(),
+            )
+            .where(ReplaySegment.project_id == project_id)
+            .group_by(ReplaySegment.replay_id)
+            .order_by(func.max(ReplaySegment.timestamp).desc())
+            .limit(limit)
+        )
+        rows = (await self._session.execute(statement)).all()
+        return [(row[0], row[1], row[2], int(row[3])) for row in rows]
+
+    async def replay_segments(
+        self,
+        project_id: int,
+        replay_id: UUID,
+    ) -> list[ReplaySegment]:
+        statement = (
+            select(ReplaySegment)
+            .where(
+                ReplaySegment.project_id == project_id,
+                ReplaySegment.replay_id == replay_id,
+            )
+            .order_by(ReplaySegment.timestamp, ReplaySegment.segment_id)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def profiles(self, project_id: int, limit: int) -> list[ProfileRecord]:
+        statement = (
+            select(ProfileRecord)
+            .where(ProfileRecord.project_id == project_id)
+            .order_by(ProfileRecord.timestamp.desc())
+            .limit(limit)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def profile(self, project_id: int, profile_id: UUID) -> ProfileRecord | None:
+        statement = select(ProfileRecord).where(
+            ProfileRecord.project_id == project_id,
+            ProfileRecord.id == profile_id,
         )
         return await self._session.scalar(statement)
 

@@ -105,6 +105,7 @@ HTTP-клиент может присылать свой `Authorization: Bearer 
 - `search_logs` с фильтрами level/query/period
 - `list_releases`, `get_release`
 - `list_monitors`, `get_monitor_checks`
+- `list_replays`, `get_replay`, `list_profiles`, `get_profile`
 - `get_outcomes`
 
 Триаж при `MCP_ENABLE_WRITES=true`:

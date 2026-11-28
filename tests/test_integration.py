@@ -459,6 +459,33 @@ async def test_merge_issues(services, tmp_path):
                 ),
             )
 
+            replay_id = uuid4().hex
+            for kind, payload in (
+                (
+                    "replay_event",
+                    {"replay_id": replay_id, "segment_id": 0, "timestamp": 1795873000},
+                ),
+                (
+                    "replay_recording",
+                    {"replay_id": replay_id, "segment_id": 0, "events": [{"type": 2}]},
+                ),
+                (
+                    "profile",
+                    {"profile": {"samples": []}, "platform": "python", "timestamp": 1795873000},
+                ),
+            ):
+                item = orjson.dumps(payload)
+                await client.post(
+                    f"/api/{project_id}/envelope/?sentry_key={key}",
+                    content=(
+                        orjson.dumps({"event_id": uuid4().hex})
+                        + b"\n"
+                        + orjson.dumps({"type": kind, "length": len(item)})
+                        + b"\n"
+                        + item
+                    ),
+                )
+
             batch = await buffer.take(500, 100)
             await pipeline.persist_batch(batch)
             await buffer.ack(batch)
@@ -537,3 +564,23 @@ async def test_merge_issues(services, tmp_path):
                 headers=headers,
             )
             assert deleted.status_code == 204, deleted.text
+
+            replays = await client.get(
+                f"/api/0/projects/{org_slug}/app/replays/",
+                headers=headers,
+            )
+            assert replays.status_code == 200, replays.text
+            assert len(replays.json()) == 1
+            replay_detail = await client.get(
+                f"/api/0/projects/{org_slug}/app/replays/{replay_id}/",
+                headers=headers,
+            )
+            assert replay_detail.status_code == 200, replay_detail.text
+            assert len(replay_detail.json()["segments"]) == 2
+
+            profiles = await client.get(
+                f"/api/0/projects/{org_slug}/app/profiles/",
+                headers=headers,
+            )
+            assert profiles.status_code == 200, profiles.text
+            assert len(profiles.json()) == 1

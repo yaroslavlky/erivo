@@ -107,3 +107,37 @@ class TransactionSummaryOut(BaseModel):
     p99_ms: int | None
     error_rate: float
     by_name: list[TransactionSummaryItemOut]
+
+
+class ReplaySummaryOut(BaseModel):
+    replay_id: UUID
+    first_seen: datetime
+    last_seen: datetime
+    segment_count: int
+
+
+class ReplaySegmentOut(BaseModel):
+    kind: str
+    segment_id: int
+    timestamp: datetime
+    payload: dict[str, Any]
+
+
+class ReplayDetailOut(BaseModel):
+    replay_id: UUID
+    segments: list[ReplaySegmentOut]
+
+
+class ProfileSummaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    transaction_id: UUID | None
+    timestamp: datetime
+    platform: str | None
+    release: str | None
+    environment: str | None
+
+
+class ProfileOut(ProfileSummaryOut):
+    payload: dict[str, Any]

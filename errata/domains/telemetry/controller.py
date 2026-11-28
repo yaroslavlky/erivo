@@ -10,6 +10,10 @@ from errata.domains.identity.entities import AuthenticatedUser
 from errata.domains.telemetry.schemas import (
     CheckInOut,
     LogOut,
+    ProfileOut,
+    ProfileSummaryOut,
+    ReplayDetailOut,
+    ReplaySummaryOut,
     TraceDetailOut,
     TransactionDetailOut,
     TransactionOut,
@@ -96,6 +100,66 @@ async def get_transaction(
 
         raise not_found()
     return TransactionDetailOut.model_validate(row)
+
+
+@router.get(
+    "/projects/{org}/{project}/replays/",
+    response_model=list[ReplaySummaryOut],
+)
+async def list_replays(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[TelemetryService],
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[ReplaySummaryOut]:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.replays(user, org, project, limit)
+
+
+@router.get(
+    "/projects/{org}/{project}/replays/{replay_id}/",
+    response_model=ReplayDetailOut,
+)
+async def get_replay(
+    org: str,
+    project: str,
+    replay_id: UUID,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[TelemetryService],
+) -> ReplayDetailOut:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.replay(user, org, project, replay_id)
+
+
+@router.get(
+    "/projects/{org}/{project}/profiles/",
+    response_model=list[ProfileSummaryOut],
+)
+async def list_profiles(
+    org: str,
+    project: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[TelemetryService],
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[ProfileSummaryOut]:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.profiles(user, org, project, limit)
+
+
+@router.get(
+    "/projects/{org}/{project}/profiles/{profile_id}/",
+    response_model=ProfileOut,
+)
+async def get_profile(
+    org: str,
+    project: str,
+    profile_id: UUID,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[TelemetryService],
+) -> ProfileOut:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.profile(user, org, project, profile_id)
 
 
 @router.get("/organizations/{org}/logs/", response_model=list[LogOut])

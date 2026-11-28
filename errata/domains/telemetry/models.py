@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Text, func, text
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from errata.core.db import Base
@@ -149,6 +149,47 @@ class Session(Base):
         default=dict,
         server_default=text("'{}'"),
     )
+    payload: Mapped[dict[str, Any]] = mapped_column(json_type())
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+
+class ReplaySegment(Base):
+    __tablename__ = "replay_segments"
+    __table_args__ = (Index("replay_segments_replay", "project_id", "replay_id"),)
+
+    project_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    replay_id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
+    segment_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    payload: Mapped[dict[str, Any]] = mapped_column(json_type())
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+
+class ProfileRecord(Base):
+    __tablename__ = "profiles"
+    __table_args__ = (Index("profiles_project_timestamp", "project_id", "timestamp"),)
+
+    id: Mapped[UUID] = mapped_column(uuid_type(), primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("projects.id", ondelete="CASCADE"),
+    )
+    transaction_id: Mapped[UUID | None] = mapped_column(uuid_type())
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    platform: Mapped[str | None] = mapped_column(Text)
+    release: Mapped[str | None] = mapped_column(Text)
+    environment: Mapped[str | None] = mapped_column(Text)
     payload: Mapped[dict[str, Any]] = mapped_column(json_type())
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

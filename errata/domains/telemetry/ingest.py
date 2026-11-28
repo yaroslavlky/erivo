@@ -11,20 +11,26 @@ from errata.domains.pipeline.scrub import Scrubber
 from errata.domains.telemetry.models import (
     CheckIn,
     LogRecord,
+    ProfileRecord,
+    ReplaySegment,
     Session,
     Transaction,
     UserReport,
 )
 
-TelemetryRecord = Transaction | LogRecord | CheckIn | UserReport | Session
+TelemetryRecord = (
+    Transaction | LogRecord | CheckIn | UserReport | Session | ReplaySegment | ProfileRecord
+)
 
 
 def parse_telemetry(entry: Entry, scrubber: Scrubber) -> TelemetryRecord | None:
     try:
-        data = cast(dict[str, Any], orjson.loads(entry.payload))
+        raw = orjson.loads(entry.payload)
     except (orjson.JSONDecodeError, TypeError):
         return None
-    data = cast(dict[str, Any], scrubber.scrub(data))
+    if not isinstance(raw, dict):
+        raw = {"events": raw}
+    data = cast(dict[str, Any], scrubber.scrub(raw))
     received = datetime.fromtimestamp(entry.received_ms / 1000, UTC)
     event_id = _uuid(entry.event_id) or uuid4()
 
@@ -38,6 +44,10 @@ def parse_telemetry(entry: Entry, scrubber: Scrubber) -> TelemetryRecord | None:
         return _user_report(entry, data, received, event_id)
     if entry.type == "session":
         return _session(entry, data, received)
+    if entry.type in ("replay_event", "replay_recording"):
+        return _replay(entry, data, received)
+    if entry.type in ("profile", "profile_chunk"):
+        return _profile(entry, data, received)
     return None
 
 
@@ -116,6 +126,44 @@ def _user_report(
         email=_optional_str(data.get("email")),
         comments=str(data.get("comments") or "")[:8192],
         timestamp=_time(data.get("timestamp"), received),
+        payload=data,
+        received_at=received,
+    )
+
+
+def _replay(
+    entry: Entry,
+    data: dict[str, Any],
+    received: datetime,
+) -> ReplaySegment | None:
+    replay_id = _uuid(data.get("replay_id")) or _uuid(data.get("event_id")) or _uuid(entry.event_id)
+    if replay_id is None:
+        return None
+    segment_id = _int(data.get("segment_id")) or _int(data.get("segment")) or 0
+    return ReplaySegment(
+        project_id=entry.project_id,
+        replay_id=replay_id,
+        segment_id=segment_id,
+        kind="event" if entry.type == "replay_event" else "recording",
+        timestamp=_time(data.get("timestamp"), received),
+        payload=data,
+        received_at=received,
+    )
+
+
+def _profile(
+    entry: Entry,
+    data: dict[str, Any],
+    received: datetime,
+) -> ProfileRecord:
+    return ProfileRecord(
+        id=_uuid(entry.event_id) or uuid4(),
+        project_id=entry.project_id,
+        transaction_id=_uuid(data.get("transaction_id")),
+        timestamp=_time(data.get("timestamp"), received),
+        platform=_optional_str(data.get("platform")),
+        release=_optional_str(data.get("release")),
+        environment=_optional_str(data.get("environment")),
         payload=data,
         received_at=received,
     )

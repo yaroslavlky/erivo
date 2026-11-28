@@ -326,6 +326,68 @@ class McpTools:
                 params=params,
             )
 
+    async def list_replays(
+        self,
+        ctx: Context,
+        org: str | None = None,
+        project: str | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """List replay sessions for a project."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/replays/",
+                params={"limit": max(1, min(limit, 200))},
+            )
+
+    async def get_replay(
+        self,
+        ctx: Context,
+        replay_id: str,
+        org: str | None = None,
+        project: str | None = None,
+    ) -> dict[str, Any]:
+        """Get replay segments. Payload is raw rrweb data and may be large."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/replays/{replay_id}/"
+            )
+
+    async def list_profiles(
+        self,
+        ctx: Context,
+        org: str | None = None,
+        project: str | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """List captured profiles for a project."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/profiles/",
+                params={"limit": max(1, min(limit, 200))},
+            )
+
+    async def get_profile(
+        self,
+        ctx: Context,
+        profile_id: str,
+        org: str | None = None,
+        project: str | None = None,
+    ) -> dict[str, Any]:
+        """Get one raw profile payload."""
+        organization = self._org(org)
+        selected_project = self._project(project)
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/projects/{organization}/{selected_project}/profiles/{profile_id}/"
+            )
+
     async def search_logs(
         self,
         ctx: Context,
@@ -556,6 +618,26 @@ def register_read_tools(server: MCPServer, tools: McpTools) -> None:
         tools.get_dashboard,
         description="Get a compact organization or project dashboard: open issues, "
         "events, latency percentiles and outcomes.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.list_replays,
+        description="List replay sessions for a project.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.get_replay,
+        description="Get raw replay segments for one session.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.list_profiles,
+        description="List captured profiles for a project.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.get_profile,
+        description="Get one raw profile payload.",
         annotations=READ,
     )
     server.add_tool(

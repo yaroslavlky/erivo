@@ -17,6 +17,13 @@ from errata.domains.telemetry.models import (
     UserReport,
 )
 from errata.domains.telemetry.repository import TelemetryRepository
+from errata.domains.telemetry.schemas import (
+    ProfileOut,
+    ProfileSummaryOut,
+    ReplayDetailOut,
+    ReplaySegmentOut,
+    ReplaySummaryOut,
+)
 
 
 class TelemetryService:
@@ -126,6 +133,93 @@ class TelemetryService:
             "error_rate": errors / len(rows) if rows else 0.0,
             "by_name": grouped[:50],
         }
+
+    async def replays(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        limit: int = 50,
+    ) -> list[ReplaySummaryOut]:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await TelemetryRepository(session).replays(project.id, limit)
+        return [
+            ReplaySummaryOut(
+                replay_id=replay_id,
+                first_seen=first,
+                last_seen=last,
+                segment_count=count,
+            )
+            for replay_id, first, last, count in rows
+        ]
+
+    async def replay(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        replay_id: UUID,
+    ) -> ReplayDetailOut:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await TelemetryRepository(session).replay_segments(project.id, replay_id)
+        if not rows:
+            raise not_found()
+        return ReplayDetailOut(
+            replay_id=replay_id,
+            segments=[
+                ReplaySegmentOut(
+                    kind=row.kind,
+                    segment_id=row.segment_id,
+                    timestamp=row.timestamp,
+                    payload=row.payload,
+                )
+                for row in rows
+            ],
+        )
+
+    async def profiles(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        limit: int = 50,
+    ) -> list[ProfileSummaryOut]:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            rows = await TelemetryRepository(session).profiles(project.id, limit)
+        return [ProfileSummaryOut.model_validate(row) for row in rows]
+
+    async def profile(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        project_ref: str,
+        profile_id: UUID,
+    ) -> ProfileOut:
+        async with self._database.session() as session:
+            project = await ProjectAccess(session).require(
+                user,
+                organization_ref,
+                project_ref,
+            )
+            row = await TelemetryRepository(session).profile(project.id, profile_id)
+        if row is None:
+            raise not_found()
+        return ProfileOut.model_validate(row)
 
     async def logs(
         self,

@@ -91,3 +91,9 @@
 - Integration-тест: правило `title` → assignee назначает оба новых issue; после merge назначение сохраняется.
 - Metric alert с p95 > 100 на тестовом проекте создал outbox-событие `metric`.
 - `make check` — 49 passed; `make integration` — 3 passed; Alembic check чистый; frontend build успешный.
+
+## Replay и profiles
+
+- Integration-тест отправляет `replay_event` и `replay_recording`: список содержит одну сессию, детали — два сегмента.
+- `profile` сохраняется и читается через `/profiles/`.
+- `alembic check` чистый; frontend build успешный.

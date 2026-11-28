@@ -28,6 +28,10 @@ import type {
   Dashboard,
   IssueView,
   OwnershipRule,
+  Profile,
+  ProfileSummary,
+  ReplayDetail,
+  ReplaySummary,
   Transaction,
   TraceDetail,
   TransactionSummary,
@@ -579,6 +583,38 @@ export async function listLogs(
   if (query.trim()) search.set("query", query.trim());
   if (period) search.set("period", period);
   return request<LogRecord[]>(`${base}?${search.toString()}`);
+}
+
+export async function listReplays(org: string, project: string, limit = 50): Promise<ReplaySummary[]> {
+  return request<ReplaySummary[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/replays/?limit=${limit}`,
+  );
+}
+
+export async function getReplay(
+  org: string,
+  project: string,
+  replayId: string,
+): Promise<ReplayDetail> {
+  return request<ReplayDetail>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/replays/${encodeURIComponent(replayId)}/`,
+  );
+}
+
+export async function listProfiles(org: string, project: string, limit = 50): Promise<ProfileSummary[]> {
+  return request<ProfileSummary[]>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/profiles/?limit=${limit}`,
+  );
+}
+
+export async function getProfile(
+  org: string,
+  project: string,
+  profileId: string,
+): Promise<Profile> {
+  return request<Profile>(
+    `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/profiles/${encodeURIComponent(profileId)}/`,
+  );
 }
 
 export async function listCheckIns(org: string, limit = 100): Promise<CheckIn[]> {

@@ -31,6 +31,9 @@ ITEM_HANDLERS = {
     "check_in": "monitor",
     "log": "log",
     "profile": "profile",
+    "profile_chunk": "profile",
+    "replay_event": "replay",
+    "replay_recording": "replay",
     "client_report": "internal",
     "user_report": "feedback",
 }

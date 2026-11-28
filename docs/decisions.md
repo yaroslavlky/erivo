@@ -112,3 +112,11 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Matcher `tag` использует формат `key:value`; значение и шаблон сравниваются через `fnmatch`.
 - `AlertRule.kind="metric"` хранит `filters.metric` (`error_rate`, `p50_ms`, `p95_ms`, `p99_ms`, `transactions`), threshold и window_minutes. Проверка идёт раз в минуту в beat и в Lite-maintenance; cooldown — Redis NX.
 - Metric alert создаёт outbox без issue_id; заголовок уведомления формируется из имени правила.
+
+## Replay и profiles v1
+
+- Ingest принимает `replay_event`, `replay_recording`, `profile`, `profile_chunk`. Это снимает прежнее отбрасывание этих типов и сохраняет сырые JSON-сегменты.
+- `replay_segments` хранит сегменты по `(project_id, replay_id, segment_id, kind)`. `profiles` хранит один payload на profile event.
+- API отдаёт список replay-сессий с числом сегментов, детали сегментов, список профилей и сырой payload профиля.
+- UI Replays/Profiles — v1: список и JSON-просмотр. Нет rrweb-плеера и flamegraph; это следующий слой поверх уже сохранённых данных.
+- Retention для replay/profiles пока не выделен: таблицы попадают под общую очистку в следующих миграциях. Это осознанный технический долг.

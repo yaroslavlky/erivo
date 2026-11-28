@@ -285,6 +285,36 @@ export interface TraceDetail {
   transactions: Transaction[];
 }
 
+export interface ReplaySummary {
+  replay_id: string;
+  first_seen: string;
+  last_seen: string;
+  segment_count: number;
+}
+
+export interface ReplayDetail {
+  replay_id: string;
+  segments: Array<{
+    kind: string;
+    segment_id: number;
+    timestamp: string;
+    payload: Record<string, unknown>;
+  }>;
+}
+
+export interface ProfileSummary {
+  id: string;
+  transaction_id: string | null;
+  timestamp: string;
+  platform: string | null;
+  release: string | null;
+  environment: string | null;
+}
+
+export interface Profile extends ProfileSummary {
+  payload: Record<string, unknown>;
+}
+
 export interface LogRecord {
   id: string;
   project_id: number;
