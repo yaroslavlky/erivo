@@ -190,8 +190,9 @@ class IssueService:
 
     async def stats(self, user: AuthenticatedUser, issue_id: int) -> list[list[int]]:
         async with self._database.session() as session:
-            await IssueAccess(session).require(user, issue_id)
-            rows = await IssueRepository(session).stats(issue_id)
+            issue = await IssueAccess(session).require(user, issue_id)
+        async with self._database.analytics_session() as session:
+            rows = await IssueRepository(session).stats(issue.issue.id)
         return [_stat(row) for row in rows]
 
     async def comments(

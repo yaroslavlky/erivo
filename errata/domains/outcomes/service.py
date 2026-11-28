@@ -100,9 +100,9 @@ class OutcomeService:
     ) -> list[tuple[datetime, str, str, str, int]]:
         async with self._database.session() as session:
             organization = await OrganizationAccess(session).require(user, organization_ref)
-            return await OutcomeRepository(session).list_for_organization(
-                organization.organization.id
-            )
+            organization_id = organization.organization.id
+        async with self._database.analytics_session() as session:
+            return await OutcomeRepository(session).list_for_organization(organization_id)
 
     async def project_stats(
         self,
@@ -116,4 +116,6 @@ class OutcomeService:
                 organization_ref,
                 project_ref,
             )
-            return await OutcomeRepository(session).list_for_project(project.id)
+            project_id = project.id
+        async with self._database.analytics_session() as session:
+            return await OutcomeRepository(session).list_for_project(project_id)

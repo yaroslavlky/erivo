@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -55,6 +55,14 @@ class Settings(BaseSettings):
     SOURCEMAP_CACHE_BYTES: int = 64 * 1024 * 1024
     SESSION_TTL_SECONDS: int = 86400 * 7
 
+    ANALYTICS_ENGINE: Literal["postgres", "duckdb"] = "postgres"
+
     @property
     def lite(self) -> bool:
         return self.DATABASE_URL.startswith("sqlite")
+
+    @model_validator(mode="after")
+    def validate_analytics(self) -> "Settings":
+        if self.lite and self.ANALYTICS_ENGINE == "duckdb":
+            raise ValueError("ANALYTICS_ENGINE=duckdb is not supported with SQLite")
+        return self

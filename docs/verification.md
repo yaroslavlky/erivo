@@ -33,3 +33,29 @@
 - `docker compose -f compose.lite.yaml -p errata-lite up -d --build`: контейнер healthy, тот же smoke-сценарий прошёл внутри Docker.
 - `make check` — успешно. `make integration` — 2 passed на PostgreSQL 17 + Valkey 8.
 - `alembic check` на чистом PostgreSQL 17 после `upgrade head` — «No new upgrade operations detected».
+
+## pg_duckdb
+
+- `docker compose -f compose.yaml -f compose.analytics.yaml --profile single up` на `pgduckdb/pgduckdb:17-v1.2.2`: PostgreSQL healthy, `pg_duckdb` загружен, `errata migrate` создаёт расширение и все таблицы.
+- `ANALYTICS_ENGINE=duckdb`, `python -m errata migrate`: расширение создано, схема на месте, `alembic check` без расхождений.
+- Старт приложения с DuckDB, smoke ingest, issue, events, `/issues/{id}/stats/`, `/organizations/{org}/stats/`: 200. `EXPLAIN` подтверждает `Custom Scan (DuckDBScan)`.
+- Ошибки JSONB при `force_execution` воспроизведены и устранены: под DuckDB уходят только запросы без JSONB-колонок.
+- `make check` — 39 passed. `make integration` — 2 passed на PostgreSQL 17 + Valkey 8.
+
+## Сравнение профилей
+
+Скрипт `scripts/compare_profiles.py` запускает три профиля на одной машине, подаёт одинаковые 2000 событий и 100 запросов на эндпоинт. Аналитика: 300 000 строк `outcomes`, 60 000 групп в `GROUP BY`.
+
+| Профиль | Ingest, req/s | Issues, rps | Issue detail, rps | Org stats, rps | Аналитика 300k, ms | RSS app, MiB | RSS БД, MiB | Данные, MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Lite (SQLite) | 706 | 254 | 459 | 432 | 274 | 200 | — | 77.5 |
+| Pro (PostgreSQL + Valkey) | 653 | 409 | 470 | 421 | 234 | 193 | 130 | 65.2 |
+| Pro + pg_duckdb | 679 | 412 | 499 | 199 | 141 | 193 | 236 | 65.3 |
+
+Выводы по замерам:
+
+- Ingest и обычные API-эндпоинты у Lite и Pro близки; на management API PostgreSQL заметно стабильнее по p99 списка issues.
+- На 300k строк и 60k групп pg_duckdb ускоряет аналитический запрос примерно в 1.7 раза (234 → 141 ms), но добавляет ~100 MiB RSS PostgreSQL и замедляет маленький `/organizations/{org}/stats/` (421 → 199 rps), пока данных мало.
+- pg_duckdb стоит включать, когда аналитических строк много; для маленьких инсталляций выгоднее обычный PostgreSQL. Lite остаётся самым простым и самым дешёвым по инфраструктуре.
+
+Цифры получены на одной машине без ограничения CPU/RAM, это ориентир, а не SLA. Сырые результаты: `speed-test/profiles.json` и `speed-test/errata-bench-*-api.json`.

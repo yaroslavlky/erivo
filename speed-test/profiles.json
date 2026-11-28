@@ -1,0 +1,351 @@
+[
+  {
+    "profile": "errata-bench-duckdb",
+    "engine": "duckdb",
+    "ingest": {
+      "requests": 2000,
+      "seconds": 2.946034401997167,
+      "rps": 678.8786983085349,
+      "accepted_rps": 678.8786983085349,
+      "p50_ms": 28.626842999074142,
+      "p95_ms": 125.65049799741246,
+      "p99_ms": 203.34463699691696,
+      "status": {
+        "200": 2000
+      },
+      "server_rss_mib": null
+    },
+    "pipeline_receipts": 2000,
+    "stored_events": 425,
+    "api": [
+      {
+        "path": "/api/0/organizations/bench/issues/?query=&limit=25&project=web",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 411.9423691159062,
+        "p50_ms": 22.388222998415586,
+        "p95_ms": 32.74317299656104,
+        "p99_ms": 40.135037001164164,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issues"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/194/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 499.09600238468755,
+        "p50_ms": 19.28870099800406,
+        "p95_ms": 26.197274004516657,
+        "p99_ms": 33.29326999664772,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_detail"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/194/tags/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 345.385593551777,
+        "p50_ms": 26.915577000181656,
+        "p95_ms": 41.182831999321934,
+        "p99_ms": 49.9804060018505,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_tags"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/194/events/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 287.1514557768167,
+        "p50_ms": 23.046313996019308,
+        "p95_ms": 133.46600100339856,
+        "p99_ms": 141.50490499741863,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_events"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/194/events/3cb19ed732454f9c8398f2a19c6a9c81/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 408.1870534511358,
+        "p50_ms": 23.20346000487916,
+        "p95_ms": 29.379482002696022,
+        "p99_ms": 36.56087999843294,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "event_detail"
+      },
+      {
+        "path": "/api/0/organizations/bench/stats/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 198.9189467388683,
+        "p50_ms": 43.04819900426082,
+        "p95_ms": 85.37175099627348,
+        "p99_ms": 99.2408849997446,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "stats"
+      }
+    ],
+    "analytics": {
+      "outcome_rows": 300001,
+      "analytics_rows": 60001,
+      "analytics_ms": 141.41983499575872,
+      "analytics_all_ms": [
+        147.2815739980433,
+        197.00281199766323,
+        134.82407099945704,
+        141.41983499575872,
+        132.36020600015763
+      ]
+    },
+    "memory_mib": {
+      "errata-bench-duckdb-all-1": 192.9,
+      "errata-bench-duckdb-postgres-1": 235.7,
+      "errata-bench-duckdb-valkey-1": 6.5
+    },
+    "storage_bytes": 68507315
+  },
+  {
+    "profile": "errata-bench-lite",
+    "engine": "sqlite",
+    "ingest": {
+      "requests": 2000,
+      "seconds": 2.8330931910022628,
+      "rps": 705.9421858595695,
+      "accepted_rps": 705.9421858595695,
+      "p50_ms": 27.855890002683736,
+      "p95_ms": 123.38161099614808,
+      "p99_ms": 199.03805799549446,
+      "status": {
+        "200": 2000
+      },
+      "server_rss_mib": null
+    },
+    "pipeline_receipts": 2000,
+    "stored_events": 425,
+    "api": [
+      {
+        "path": "/api/0/organizations/bench/issues/?query=&limit=25&project=web",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 254.42560879918244,
+        "p50_ms": 22.01995900395559,
+        "p95_ms": 133.06725000438746,
+        "p99_ms": 194.81008800357813,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issues"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/1/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 458.5258717916086,
+        "p50_ms": 17.124701000284404,
+        "p95_ms": 44.813715998316184,
+        "p99_ms": 62.20790599763859,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_detail"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/1/tags/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 404.41683359190284,
+        "p50_ms": 22.992502003035042,
+        "p95_ms": 37.9289280026569,
+        "p99_ms": 42.43495200353209,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_tags"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/1/events/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 289.92570760699306,
+        "p50_ms": 33.39369899913436,
+        "p95_ms": 46.16766900289804,
+        "p99_ms": 50.88783599785529,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_events"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/1/events/240f9756335c4475940ec5223cdc3c63/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 368.8972298314975,
+        "p50_ms": 24.742150002566632,
+        "p95_ms": 49.54304100101581,
+        "p99_ms": 57.3026790007134,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "event_detail"
+      },
+      {
+        "path": "/api/0/organizations/bench/stats/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 431.5419370168453,
+        "p50_ms": 19.7847349991207,
+        "p95_ms": 39.37804000452161,
+        "p99_ms": 50.870483995822724,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "stats"
+      }
+    ],
+    "analytics": {
+      "outcome_rows": 300001,
+      "analytics_rows": 60001,
+      "analytics_ms": 273.6984069997561,
+      "analytics_all_ms": [
+        270.58831499743974,
+        273.6984069997561,
+        274.44522499718005,
+        272.87454399629496,
+        275.22830099769635
+      ]
+    },
+    "memory_mib": {
+      "errata-bench-lite-app-1": 200.2
+    },
+    "storage_bytes": 81272144
+  },
+  {
+    "profile": "errata-bench-pro",
+    "engine": "postgres",
+    "ingest": {
+      "requests": 2000,
+      "seconds": 3.062789662006253,
+      "rps": 652.9994615072319,
+      "accepted_rps": 652.9994615072319,
+      "p50_ms": 28.415855995262973,
+      "p95_ms": 139.52701700327452,
+      "p99_ms": 196.4746550002019,
+      "status": {
+        "200": 2000
+      },
+      "server_rss_mib": null
+    },
+    "pipeline_receipts": 2000,
+    "stored_events": 425,
+    "api": [
+      {
+        "path": "/api/0/organizations/bench/issues/?query=&limit=25&project=web",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 408.67873930539645,
+        "p50_ms": 22.480687002826016,
+        "p95_ms": 35.741625004448,
+        "p99_ms": 40.219836999312975,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issues"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/1/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 469.71008079266875,
+        "p50_ms": 19.932133000111207,
+        "p95_ms": 27.25079999800073,
+        "p99_ms": 34.87341800064314,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_detail"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/1/tags/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 344.78931815482935,
+        "p50_ms": 27.509387000463903,
+        "p95_ms": 40.229073994851205,
+        "p99_ms": 41.592423993279226,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_tags"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/1/events/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 265.9552413611886,
+        "p50_ms": 25.761962999240495,
+        "p95_ms": 134.1799069996341,
+        "p99_ms": 138.3677109988639,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "issue_events"
+      },
+      {
+        "path": "/api/0/organizations/bench/issues/1/events/4abd764f00414bd3a2544ba5fcc12070/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 398.59593147440904,
+        "p50_ms": 23.751763001200743,
+        "p95_ms": 30.839525003102608,
+        "p99_ms": 38.441094002337195,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "event_detail"
+      },
+      {
+        "path": "/api/0/organizations/bench/stats/",
+        "requests": 100,
+        "concurrency": 10,
+        "rps": 420.5165800686905,
+        "p50_ms": 23.336771002504975,
+        "p95_ms": 29.777671996271238,
+        "p99_ms": 35.08023799804505,
+        "status": {
+          "200": 100
+        },
+        "endpoint": "stats"
+      }
+    ],
+    "analytics": {
+      "outcome_rows": 300001,
+      "analytics_rows": 60001,
+      "analytics_ms": 234.30920599639649,
+      "analytics_all_ms": [
+        262.81776600080775,
+        217.52566799841588,
+        287.5756369976443,
+        222.51535399846034,
+        234.30920599639649
+      ]
+    },
+    "memory_mib": {
+      "errata-bench-pro-all-1": 193.2,
+      "errata-bench-pro-postgres-1": 129.6,
+      "errata-bench-pro-valkey-1": 5.1
+    },
+    "storage_bytes": 68400819
+  }
+]

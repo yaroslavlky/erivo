@@ -1,0 +1,80 @@
+[
+  {
+    "path": "/api/0/organizations/bench/issues/?query=&limit=25&project=web",
+    "requests": 100,
+    "concurrency": 10,
+    "rps": 254.42560879918244,
+    "p50_ms": 22.01995900395559,
+    "p95_ms": 133.06725000438746,
+    "p99_ms": 194.81008800357813,
+    "status": {
+      "200": 100
+    },
+    "endpoint": "issues"
+  },
+  {
+    "path": "/api/0/organizations/bench/issues/1/",
+    "requests": 100,
+    "concurrency": 10,
+    "rps": 458.5258717916086,
+    "p50_ms": 17.124701000284404,
+    "p95_ms": 44.813715998316184,
+    "p99_ms": 62.20790599763859,
+    "status": {
+      "200": 100
+    },
+    "endpoint": "issue_detail"
+  },
+  {
+    "path": "/api/0/organizations/bench/issues/1/tags/",
+    "requests": 100,
+    "concurrency": 10,
+    "rps": 404.41683359190284,
+    "p50_ms": 22.992502003035042,
+    "p95_ms": 37.9289280026569,
+    "p99_ms": 42.43495200353209,
+    "status": {
+      "200": 100
+    },
+    "endpoint": "issue_tags"
+  },
+  {
+    "path": "/api/0/organizations/bench/issues/1/events/",
+    "requests": 100,
+    "concurrency": 10,
+    "rps": 289.92570760699306,
+    "p50_ms": 33.39369899913436,
+    "p95_ms": 46.16766900289804,
+    "p99_ms": 50.88783599785529,
+    "status": {
+      "200": 100
+    },
+    "endpoint": "issue_events"
+  },
+  {
+    "path": "/api/0/organizations/bench/issues/1/events/240f9756335c4475940ec5223cdc3c63/",
+    "requests": 100,
+    "concurrency": 10,
+    "rps": 368.8972298314975,
+    "p50_ms": 24.742150002566632,
+    "p95_ms": 49.54304100101581,
+    "p99_ms": 57.3026790007134,
+    "status": {
+      "200": 100
+    },
+    "endpoint": "event_detail"
+  },
+  {
+    "path": "/api/0/organizations/bench/stats/",
+    "requests": 100,
+    "concurrency": 10,
+    "rps": 431.5419370168453,
+    "p50_ms": 19.7847349991207,
+    "p95_ms": 39.37804000452161,
+    "p99_ms": 50.870483995822724,
+    "status": {
+      "200": 100
+    },
+    "endpoint": "stats"
+  }
+]

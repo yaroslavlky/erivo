@@ -1,4 +1,4 @@
-.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all lite run-lite lite-up lite-down bench speed-test check
+.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all lite run-lite lite-up lite-down analytics-up analytics-down compare-profiles bench speed-test check
 install:
 	uv sync
 lock:
@@ -32,6 +32,12 @@ lite-up:
 	docker compose -f compose.lite.yaml up --build
 lite-down:
 	docker compose -f compose.lite.yaml down
+analytics-up:
+	docker compose -f compose.yaml -f compose.analytics.yaml --profile single up --build
+analytics-down:
+	docker compose -f compose.yaml -f compose.analytics.yaml --profile single down
+compare-profiles:
+	uv run python -m scripts.compare_profiles
 run-lite:
 	mkdir -p data
 	DATABASE_URL=sqlite+aiosqlite:///./data/errata.db VALKEY_URL= SERVER_ROLE=all uv run python -m errata run

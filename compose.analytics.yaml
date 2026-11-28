@@ -1,0 +1,25 @@
+# Errata Pro Analytics: PostgreSQL с pg_duckdb для тяжёлых аналитических запросов.
+# docker compose -f compose.yaml -f compose.analytics.yaml --profile single up --build
+x-analytics: &analytics
+  ANALYTICS_ENGINE: duckdb
+services:
+  postgres:
+    image: pgduckdb/pgduckdb:17-v1.2.2
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_duckdb
+      - -c
+      - duckdb.max_memory=${DUCKDB_MAX_MEMORY_MB:-256}
+      - -c
+      - duckdb.threads=${DUCKDB_THREADS:-2}
+  migrate:
+    environment: *analytics
+  api:
+    environment: *analytics
+  worker:
+    environment: *analytics
+  beat:
+    environment: *analytics
+  all:
+    environment: *analytics

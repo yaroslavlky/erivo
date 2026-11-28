@@ -78,6 +78,7 @@ class AppProvider(Provider):
         database = Database(settings)
         if settings.lite:
             await database.create_schema()
+        await database.require_duckdb()
         yield database
         await database.dispose()
 

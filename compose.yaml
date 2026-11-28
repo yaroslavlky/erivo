@@ -7,6 +7,7 @@ x-app: &app
     SECRET_KEY: ${SECRET_KEY:-development-only-change-me}
     PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
     METRICS_TOKEN: ${METRICS_TOKEN:-}
+    ANALYTICS_ENGINE: ${ANALYTICS_ENGINE:-postgres}
     ENABLE_USER_REGISTRATION: ${ENABLE_USER_REGISTRATION:-false}
     EMAIL_URL: ${EMAIL_URL:-}
     FRONTEND_ORIGINS: '${FRONTEND_ORIGINS:-["http://localhost:3000"]}'
@@ -52,7 +53,7 @@ services:
       <<: *env
       SERVER_ROLE: api
     ports:
-      - '127.0.0.1:8000:8000'
+      - '127.0.0.1:${APP_PORT:-8000}:8000'
     depends_on:
       <<: *deps
       migrate:
@@ -85,7 +86,7 @@ services:
       <<: *env
       SERVER_ROLE: all
     ports:
-      - '127.0.0.1:8000:8000'
+      - '127.0.0.1:${APP_PORT:-8000}:8000'
     depends_on:
       <<: *deps
       migrate:

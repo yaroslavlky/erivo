@@ -58,7 +58,7 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 Два профиля запуска используют одну кодовую базу и одни доменные сервисы, отличается только инфраструктура.
 
 - **Lite** — один контейнер: Granian + SQLite + in-process `fakeredis`. `DATABASE_URL` начинается с `sqlite`, `VALKEY_URL` пустой, `SERVER_ROLE=all`. Схема создаётся через `Base.metadata.create_all`; Alembic и Procrastinate не запускаются. Worker один: `SERVER_WORKERS` игнорируется для SQLite. Compose: `compose.lite.yaml`.
-- **Pro** — PostgreSQL + Valkey, несколько ролей (`api`, `worker`, `beat`, `all`), Alembic, Procrastinate, партиции и `COPY`. Compose: `compose.yaml`. `pg_duckdb` остаётся опциональным и в текущую поставку не входит.
+- **Pro** — PostgreSQL + Valkey, несколько ролей (`api`, `worker`, `beat`, `all`), Alembic, Procrastinate, партиции и `COPY`. Compose: `compose.yaml`. `pg_duckdb` включается отдельным оверлеем и флагом.
 
 Портируемость обеспечена небольшими адаптерами, а не раздвоением домена:
 
@@ -70,3 +70,14 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Lite-maintenance в процессе делает flush/drain outcomes, outbox и доставки алертов, frequency-правила, пересчёт user counts и retention.
 
 `redislite` не используется: он поднимает отдельный старый процесс Redis без современных Streams. `fakeredis` работает в процессе и поддерживает нужные команды.
+
+## pg_duckdb
+
+`ANALYTICS_ENGINE=postgres|duckdb` включает аналитический движок. В режиме `duckdb` приложение на каждой аналитической сессии выполняет `SET LOCAL duckdb.force_execution = true`; сам DuckDB не запускается, расширение работает внутри процесса PostgreSQL.
+
+- Образ: `pgduckdb/pgduckdb:17-v1.2.2`, `shared_preload_libraries=pg_duckdb`. Compose-оверлей: `compose.analytics.yaml`.
+- `duckdb.max_memory` и `duckdb.threads` задаются параметрами PostgreSQL, а не на сессию: их нельзя менять после инициализации DuckDB в соединении.
+- Расширение создаёт `python -m errata migrate` до Alembic, в autocommit-соединении. `CREATE EXTENSION` нельзя смешивать с миграционной транзакцией: после него PostgreSQL перестаёт видеть обычные таблицы в той же транзакции.
+- Аналитические сессии используются только там, где запрос не выбирает JSONB: `outcomes` и `issue_stat_buckets`. Проверка доступа выполняется отдельно в обычной сессии. `issues` и `projects` содержат JSONB, а pg_duckdb отдаёт его как `json`; asyncpg-декодер JSONB на таком ответе падает. Поэтому поиск issues остаётся на PostgreSQL.
+- При `ANALYTICS_ENGINE=duckdb` приложение проверяет наличие расширения на старте и падает с понятной ошибкой, если его нет.
+- На SQLite `ANALYTICS_ENGINE=duckdb` запрещён на уровне настроек.

@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
@@ -27,6 +27,7 @@ def _greatest(*values: Any) -> Any:
 
 class Database:
     def __init__(self, settings: Settings) -> None:
+        self._settings = settings
         sqlite = settings.lite
         options = (
             {"connect_args": {"timeout": 30}}
@@ -64,6 +65,26 @@ class Database:
     async def transaction(self) -> AsyncIterator[AsyncSession]:
         async with self.session_factory.begin() as session:
             yield session
+
+    @asynccontextmanager
+    async def analytics_session(self) -> AsyncIterator[AsyncSession]:
+        async with self.session() as session:
+            if self._settings.ANALYTICS_ENGINE == "duckdb":
+                await session.execute(text("SET LOCAL duckdb.force_execution = true"))
+            yield session
+
+    async def require_duckdb(self) -> None:
+        if self._settings.ANALYTICS_ENGINE != "duckdb":
+            return
+        async with self.session() as session:
+            installed = await session.scalar(
+                text("SELECT 1 FROM pg_extension WHERE extname = 'pg_duckdb'")
+            )
+        if installed is None:
+            raise RuntimeError(
+                "ANALYTICS_ENGINE=duckdb requires the pg_duckdb extension; "
+                "use the pgduckdb image and run migrations"
+            )
 
     async def create_schema(self) -> None:
         from errata import models as registered_models
