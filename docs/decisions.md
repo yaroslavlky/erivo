@@ -98,3 +98,10 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Для трейсов добавлен индекс `transactions_trace` по `trace_id`. `GET /projects/{org}/{project}/traces/{trace_id}/` возвращает все транзакции трейса и спаны без payload. `GET .../transactions/summary/` считает p50/p95/p99 и error rate по последним 20k транзакциям за период; на Lite и Pro используется один и тот же Python-расчёт, без percentile-функций БД.
 - Логи фильтруются по level, тексту сообщения и периоду. `ILIKE` работает и на PostgreSQL, и на SQLite через SQLAlchemy.
 - Настройки проекта в UI теперь включают scrub email/IP, дополнительные ключи маскировки, фильтр localhost, шум браузеров и glob-правила сообщений. Scrubber по-прежнему читает вложенный `settings.scrub`, поэтому формат хранения не менялся.
+
+## Дашборд и сохранённые представления
+
+- `GET /organizations/{org}/dashboard/` собирает issues, events, transactions, logs и outcomes за период. Транзакционные p50/p95/p99 считаются в Python по последним 20k строкам, без percentile-функций БД.
+- Дашборд не хранит агрегаты: для Lite и Pro это приемлемый компромисс, пока объёмы небольшие. При росте нужно вынести rollup-таблицы.
+- `issue_views` хранит личные и общие сохранённые фильтры issues. Удалять может только владелец; чужие личные views не видны.
+- MCP получил `get_dashboard`; сохранённые views пока доступны только через HTTP/UI.

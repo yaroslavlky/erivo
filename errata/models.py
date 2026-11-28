@@ -14,6 +14,7 @@ from errata.domains.issues.models import (
     IssueFingerprint,
     IssueStatBucket,
     IssueTagValue,
+    IssueView,
 )
 from errata.domains.organizations.models import (
     Invitation,
@@ -57,6 +58,7 @@ __all__ = [
     "IssueFingerprint",
     "IssueStatBucket",
     "IssueTagValue",
+    "IssueView",
     "LogRecord",
     "Membership",
     "NotificationOutbox",

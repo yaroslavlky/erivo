@@ -17,6 +17,8 @@ from errata.domains.issues.schemas import (
     IssueUpdate,
     TagSummaryOut,
     TagValueOut,
+    ViewIn,
+    ViewOut,
 )
 from errata.domains.organizations.access import OrganizationAccess
 from errata.domains.projects.models import Project
@@ -133,6 +135,58 @@ class IssueService:
                 for issue_id in sorted(set(issue_ids))
             ]
             return [IssueOut.from_issue(issue) for issue in issues]
+
+    async def list_views(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+    ) -> list[ViewOut]:
+        async with self._database.session() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            rows = await IssueRepository(session).list_views(
+                organization.organization.id,
+                user.id,
+            )
+        return [ViewOut.model_validate(row) for row in rows]
+
+    async def create_view(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        body: ViewIn,
+    ) -> ViewOut:
+        async with self._database.transaction() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            view = await IssueRepository(session).create_view(
+                {
+                    "organization_id": organization.organization.id,
+                    "user_id": user.id,
+                    "name": body.name,
+                    "query": body.query,
+                    "sort": body.sort,
+                    "period": body.period,
+                    "project_slug": body.project_slug,
+                    "shared": body.shared,
+                }
+            )
+        return ViewOut.model_validate(view)
+
+    async def delete_view(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        view_id: int,
+    ) -> None:
+        async with self._database.transaction() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            view = await IssueRepository(session).find_view(view_id)
+            if (
+                view is None
+                or view.organization_id != organization.organization.id
+                or view.user_id != user.id
+            ):
+                raise not_found()
+            await IssueRepository(session).delete_view(view)
 
     async def merge(
         self,

@@ -7,6 +7,7 @@ const SECTIONS = [
   {
     title: "Ошибки",
     items: [
+      { to: "/dashboard", label: "Обзор" },
       { to: "/issues", label: "Issues" },
       { to: "/live", label: "Live" },
       { to: "/transactions", label: "Performance" },

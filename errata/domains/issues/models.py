@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     DateTime,
     ForeignKey,
     Index,
@@ -116,6 +117,31 @@ class IssueStatBucket(Base):
     )
     bucket: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
     count: Mapped[int] = mapped_column(BigInteger)
+
+
+class IssueView(Base):
+    __tablename__ = "issue_views"
+    __table_args__ = (Index("issue_views_org", "organization_id", "name"),)
+
+    id: Mapped[int] = mapped_column(bigint_pk_type(), primary_key=True)
+    organization_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+    )
+    user_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("users.id", ondelete="CASCADE"),
+    )
+    name: Mapped[str] = mapped_column(Text)
+    query: Mapped[str] = mapped_column(Text)
+    sort: Mapped[str] = mapped_column(Text, default="date", server_default=text("'date'"))
+    period: Mapped[str | None] = mapped_column(Text)
+    project_slug: Mapped[str | None] = mapped_column(Text)
+    shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
 
 
 class IssueComment(Base):

@@ -7,6 +7,7 @@ import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
 import { AlertsPage } from "./pages/AlertsPage";
 import { IssueDetailPage } from "./pages/IssueDetailPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { IssuesPage } from "./pages/IssuesPage";
 import { LivePage } from "./pages/LivePage";
 import { LogsPage } from "./pages/LogsPage";
@@ -61,7 +62,8 @@ export default function App() {
       <AppProvider me={user} onLogout={() => setUser(null)}>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<Navigate to="/issues" replace />} />
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/issues" element={<IssuesPage />} />
             <Route path="/issues/:id" element={<IssueDetailPage />} />
             <Route path="/live" element={<LivePage />} />

@@ -27,6 +27,7 @@ from errata.core.container import create_container, running
 from errata.core.db import Database
 from errata.core.settings import Settings
 from errata.domains.alerts.controller import router as alerts
+from errata.domains.dashboard.controller import router as dashboard
 from errata.domains.events.controller import router as events
 from errata.domains.identity.controller import router as identity
 from errata.domains.ingest.buffer import EventBuffer
@@ -99,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         events,
         releases,
         alerts,
+        dashboard,
         outcomes,
         telemetry,
     ):

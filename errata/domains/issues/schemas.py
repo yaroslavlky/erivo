@@ -105,6 +105,30 @@ class TagValueOut(BaseModel):
     last_seen: datetime = Field(alias="lastSeen")
 
 
+class ViewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=100)
+    query: str = Field(default="is:unresolved", max_length=4000)
+    sort: Literal["date", "new", "freq", "user"] = "date"
+    period: str | None = None
+    project_slug: str | None = None
+    shared: bool = False
+
+
+class ViewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    query: str
+    sort: str
+    period: str | None
+    project_slug: str | None
+    shared: bool
+    user_id: int
+
+
 class IssueMergeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

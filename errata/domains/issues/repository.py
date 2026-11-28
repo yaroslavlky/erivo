@@ -16,6 +16,7 @@ from errata.domains.issues.models import (
     IssueFingerprint,
     IssueStatBucket,
     IssueTagValue,
+    IssueView,
 )
 from errata.domains.issues.search import Term, compile_terms
 from errata.domains.projects.models import Project
@@ -155,6 +156,30 @@ class IssueRepository:
             issue_id, bucket, count = row[0], row[1], row[2]
             result.setdefault(issue_id, []).append((bucket, count))
         return result
+
+    async def list_views(self, organization_id: int, user_id: int) -> list[IssueView]:
+        statement = (
+            select(IssueView)
+            .where(
+                IssueView.organization_id == organization_id,
+                or_(IssueView.user_id == user_id, IssueView.shared.is_(True)),
+            )
+            .order_by(IssueView.name)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def create_view(self, values: dict[str, Any]) -> IssueView:
+        view = IssueView(**values)
+        self._session.add(view)
+        await self._session.flush()
+        return view
+
+    async def find_view(self, view_id: int) -> IssueView | None:
+        return await self._session.get(IssueView, view_id)
+
+    async def delete_view(self, view: IssueView) -> None:
+        await self._session.delete(view)
+        await self._session.flush()
 
     async def lock_many(self, issue_ids: list[int]) -> list[Issue]:
         if not issue_ids:

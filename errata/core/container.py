@@ -22,6 +22,7 @@ from errata.core.db import Database
 from errata.core.settings import Settings
 from errata.core.valkey import create_valkey
 from errata.domains.alerts.service import AlertService
+from errata.domains.dashboard.service import DashboardService
 from errata.domains.events.partitions import PartitionManager
 from errata.domains.events.service import EventService
 from errata.domains.events.storage import FileStorage, LocalStorage, S3Storage
@@ -142,6 +143,10 @@ class AppProvider(Provider):
     @provide
     def issues(self, database: Database, redis: Redis) -> IssueService:
         return IssueService(database, redis)
+
+    @provide
+    def dashboard(self, database: Database) -> DashboardService:
+        return DashboardService(database)
 
     @provide
     def events(self, database: Database) -> EventService:

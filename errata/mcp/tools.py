@@ -307,6 +307,25 @@ class McpTools:
                 params=params,
             )
 
+    async def get_dashboard(
+        self,
+        ctx: Context,
+        org: str | None = None,
+        project: str | None = None,
+        period: str = "24h",
+    ) -> dict[str, Any]:
+        """Get a compact dashboard: issue counts, events, latency and outcomes."""
+        organization = self._org(org)
+        selected_project = self._optional_project(project)
+        params: dict[str, Any] = {"period": period}
+        if selected_project:
+            params["project"] = selected_project
+        async with self._client(ctx) as client:
+            return await client.get(
+                f"/api/0/organizations/{organization}/dashboard/",
+                params=params,
+            )
+
     async def search_logs(
         self,
         ctx: Context,
@@ -531,6 +550,12 @@ def register_read_tools(server: MCPServer, tools: McpTools) -> None:
         tools.get_transaction_summary,
         description="Get p50/p95/p99, error rate and slow transaction names "
         "for a project and period.",
+        annotations=READ,
+    )
+    server.add_tool(
+        tools.get_dashboard,
+        description="Get a compact organization or project dashboard: open issues, "
+        "events, latency percentiles and outcomes.",
         annotations=READ,
     )
     server.add_tool(

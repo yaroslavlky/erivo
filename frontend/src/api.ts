@@ -25,6 +25,8 @@ import type {
   ReleaseFile,
   TagSummary,
   TagValue,
+  Dashboard,
+  IssueView,
   Transaction,
   TraceDetail,
   TransactionSummary,
@@ -272,6 +274,45 @@ export async function deleteKey(org: string, project: string, keyId: string): Pr
   await request<void>(
     `/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/keys/${keyId}/`,
     { method: "DELETE" },
+  );
+}
+
+export async function listViews(org: string): Promise<IssueView[]> {
+  return request<IssueView[]>(`/organizations/${encodeURIComponent(org)}/views/`);
+}
+
+export async function createView(
+  org: string,
+  body: {
+    name: string;
+    query: string;
+    sort: string;
+    period: string | null;
+    project_slug: string | null;
+    shared: boolean;
+  },
+): Promise<IssueView> {
+  return request<IssueView>(`/organizations/${encodeURIComponent(org)}/views/`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function deleteView(org: string, viewId: number): Promise<void> {
+  await request<void>(`/organizations/${encodeURIComponent(org)}/views/${viewId}/`, {
+    method: "DELETE",
+  });
+}
+
+export async function getDashboard(
+  org: string,
+  project: string | null,
+  period = "24h",
+): Promise<Dashboard> {
+  const search = new URLSearchParams({ period });
+  if (project) search.set("project", project);
+  return request<Dashboard>(
+    `/organizations/${encodeURIComponent(org)}/dashboard/?${search.toString()}`,
   );
 }
 

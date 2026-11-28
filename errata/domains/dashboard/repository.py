@@ -1,0 +1,111 @@
+"""Запросы сводного дашборда по существующим доменам."""
+
+from datetime import datetime
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from errata.domains.events.models import Event
+from errata.domains.issues.models import Issue
+from errata.domains.outcomes.models import Outcome
+from errata.domains.projects.models import Project
+from errata.domains.telemetry.models import LogRecord, Transaction
+
+
+class DashboardRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def issue_counts(
+        self,
+        organization_id: int,
+        project_id: int | None,
+    ) -> dict[str, int]:
+        statement = (
+            select(Issue.status, func.count())
+            .join(Project, Project.id == Issue.project_id)
+            .where(Project.organization_id == organization_id)
+            .group_by(Issue.status)
+        )
+        if project_id is not None:
+            statement = statement.where(Project.id == project_id)
+        rows = (await self._session.execute(statement)).all()
+        return {str(status): int(count) for status, count in rows}
+
+    async def event_count(
+        self,
+        organization_id: int,
+        project_id: int | None,
+        since: datetime,
+    ) -> int:
+        statement = (
+            select(func.count())
+            .select_from(Event)
+            .join(Project, Project.id == Event.project_id)
+            .where(
+                Project.organization_id == organization_id,
+                Event.received_at >= since,
+            )
+        )
+        if project_id is not None:
+            statement = statement.where(Project.id == project_id)
+        return int(await self._session.scalar(statement) or 0)
+
+    async def transactions(
+        self,
+        organization_id: int,
+        project_id: int | None,
+        since: datetime,
+    ) -> list[tuple[int | None, str | None]]:
+        statement = (
+            select(Transaction.duration_ms, Transaction.status)
+            .join(Project, Project.id == Transaction.project_id)
+            .where(
+                Project.organization_id == organization_id,
+                Transaction.started_at >= since,
+            )
+            .limit(20000)
+        )
+        if project_id is not None:
+            statement = statement.where(Project.id == project_id)
+        rows = (await self._session.execute(statement)).all()
+        return [(row[0], row[1]) for row in rows]
+
+    async def log_count(
+        self,
+        organization_id: int,
+        project_id: int | None,
+        since: datetime,
+    ) -> int:
+        statement = (
+            select(func.count())
+            .select_from(LogRecord)
+            .join(Project, Project.id == LogRecord.project_id)
+            .where(
+                Project.organization_id == organization_id,
+                LogRecord.timestamp >= since,
+            )
+        )
+        if project_id is not None:
+            statement = statement.where(Project.id == project_id)
+        return int(await self._session.scalar(statement) or 0)
+
+    async def outcome_totals(
+        self,
+        organization_id: int,
+        project_id: int | None,
+        since: datetime,
+    ) -> list[tuple[str, int]]:
+        statement = (
+            select(Outcome.outcome, func.sum(Outcome.count))
+            .join(Project, Project.id == Outcome.project_id)
+            .where(
+                Project.organization_id == organization_id,
+                Outcome.bucket >= since,
+            )
+            .group_by(Outcome.outcome)
+        )
+        if project_id is not None:
+            statement = statement.where(Project.id == project_id)
+        rows = (await self._session.execute(statement)).all()
+        return [(str(outcome), int(count)) for outcome, count in rows]

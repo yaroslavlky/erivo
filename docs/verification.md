@@ -79,3 +79,9 @@
 - `alembic check` на чистом PostgreSQL 17 — без расхождений.
 - `make check` — 49 passed, pyright 0 errors. `make integration` — 3 passed, включая merge и trace summary.
 - `npm run build` — frontend собран, `tsc --noEmit` без ошибок.
+
+## Дашборд и views
+
+- `GET /organizations/{org}/dashboard/` на тестовых данных вернул issues/events/transactions/logs/outcomes и p50/p95/p99.
+- Создание, чтение и удаление `issue_views` проверено в integration-тесте.
+- `make check` — 49 passed; `make integration` — 3 passed; Alembic check чистый; frontend build успешный.

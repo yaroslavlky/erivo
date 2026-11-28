@@ -225,6 +225,32 @@ export interface Transaction {
   payload?: Record<string, unknown>;
 }
 
+export interface IssueView {
+  id: number;
+  name: string;
+  query: string;
+  sort: string;
+  period: string | null;
+  project_slug: string | null;
+  shared: boolean;
+  user_id: number;
+}
+
+export interface Dashboard {
+  period: string;
+  issues: { unresolved: number; resolved: number; ignored: number };
+  events: number;
+  transactions: {
+    count: number;
+    p50_ms: number | null;
+    p95_ms: number | null;
+    p99_ms: number | null;
+    error_rate: number;
+  };
+  logs: number;
+  outcomes: Array<{ outcome: string; count: number }>;
+}
+
 export interface TransactionSummaryItem {
   name: string;
   count: number;

@@ -15,6 +15,8 @@ from errata.domains.issues.schemas import (
     IssueUpdate,
     TagSummaryOut,
     TagValueOut,
+    ViewIn,
+    ViewOut,
 )
 from errata.domains.issues.service import IssueService
 
@@ -94,6 +96,38 @@ async def bulk_edit(
 ) -> list[IssueOut]:
     user.require_scope("event:write", "event:admin")
     return await service.bulk_update(user, issue_ids, body, org)
+
+
+@router.get("/organizations/{org}/views/", response_model=list[ViewOut])
+async def list_views(
+    org: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[IssueService],
+) -> list[ViewOut]:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.list_views(user, org)
+
+
+@router.post("/organizations/{org}/views/", status_code=201, response_model=ViewOut)
+async def create_view(
+    org: str,
+    body: ViewIn,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[IssueService],
+) -> ViewOut:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.create_view(user, org, body)
+
+
+@router.delete("/organizations/{org}/views/{view_id}/", status_code=204)
+async def delete_view(
+    org: str,
+    view_id: int,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[IssueService],
+) -> None:
+    user.require_scope("event:read", "event:write", "event:admin")
+    await service.delete_view(user, org, view_id)
 
 
 @router.post(

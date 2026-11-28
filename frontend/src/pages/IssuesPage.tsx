@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import { errorMessage, listIssues, listIssuesBulkUpdate, mergeIssues } from "../api";
+import { createView, errorMessage, listIssues, listIssuesBulkUpdate, listViews, mergeIssues } from "../api";
 import { formatCount } from "../app/format";
 import { useQuery } from "../app/query";
 import { useApp } from "../app/session";
@@ -16,7 +16,7 @@ import {
   StatusBadge,
   TimeAgo,
 } from "../components/ui";
-import type { Issue } from "../types";
+import type { Issue, IssueView } from "../types";
 
 const PAGE_SIZE = 25;
 
@@ -56,6 +56,7 @@ export function IssuesPage() {
   const [cursors, setCursors] = useState<Array<string | null>>([null]);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [viewId, setViewId] = useState("");
 
   const orgSlug = org?.slug;
   const projectSlug = onlyProject && project ? project.slug : undefined;
@@ -63,6 +64,7 @@ export function IssuesPage() {
   const query = [tabQuery, search].filter(Boolean).join(" ");
   const cursor = cursors[cursors.length - 1] ?? null;
 
+  const views = useQuery(orgSlug ? () => listViews(orgSlug) : null, [orgSlug]);
   const list = useQuery(
     orgSlug
       ? () =>
@@ -99,6 +101,38 @@ export function IssuesPage() {
     setTab("unresolved");
     setPeriod("");
     resetPaging();
+  }
+
+  function applyView(value: string) {
+    setViewId(value);
+    const view = views.data?.find((item: IssueView) => String(item.id) === value);
+    if (!view) return;
+    setTab("all");
+    setSearch(view.query);
+    setSort(view.sort);
+    setPeriod(view.period ?? "");
+    setOnlyProject(Boolean(view.project_slug && project && view.project_slug === project.slug));
+    resetPaging();
+  }
+
+  async function saveView() {
+    if (!orgSlug) return;
+    const name = window.prompt("Название представления");
+    if (!name?.trim()) return;
+    try {
+      await createView(orgSlug, {
+        name: name.trim(),
+        query,
+        sort,
+        period: period || null,
+        project_slug: projectSlug ?? null,
+        shared: false,
+      });
+      notify("Представление сохранено", "success");
+      views.reload();
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    }
   }
 
   function addHint(hint: string) {
@@ -188,21 +222,39 @@ export function IssuesPage() {
               </button>
             ))}
           </div>
-          <select
-            className="select select-sm w-auto"
-            aria-label="Сортировка"
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value);
-              resetPaging();
-            }}
-          >
-            {SORTS.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="select select-sm w-auto"
+              aria-label="Сохранённое представление"
+              value={viewId}
+              onChange={(event) => applyView(event.target.value)}
+            >
+              <option value="">Представления</option>
+              {views.data?.map((view) => (
+                <option key={view.id} value={view.id}>
+                  {view.name}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => void saveView()}>
+              Сохранить
+            </button>
+            <select
+              className="select select-sm w-auto"
+              aria-label="Сортировка"
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value);
+                resetPaging();
+              }}
+            >
+              {SORTS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <form onSubmit={applySearch} className="flex flex-wrap gap-2">

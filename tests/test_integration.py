@@ -500,3 +500,28 @@ async def test_merge_issues(services, tmp_path):
             assert summary.status_code == 200, summary.text
             assert summary.json()["count"] == 1
             assert summary.json()["p50_ms"] == 200
+
+            dashboard = await client.get(
+                f"/api/0/organizations/{org_slug}/dashboard/",
+                headers=headers,
+            )
+            assert dashboard.status_code == 200, dashboard.text
+            assert dashboard.json()["transactions"]["count"] == 1
+
+            view = await client.post(
+                f"/api/0/organizations/{org_slug}/views/",
+                json={"name": "My unresolved", "query": "is:unresolved"},
+                headers=headers,
+            )
+            assert view.status_code == 201, view.text
+            views = await client.get(
+                f"/api/0/organizations/{org_slug}/views/",
+                headers=headers,
+            )
+            assert views.status_code == 200, views.text
+            assert views.json()[0]["name"] == "My unresolved"
+            deleted = await client.delete(
+                f"/api/0/organizations/{org_slug}/views/{view.json()['id']}/",
+                headers=headers,
+            )
+            assert deleted.status_code == 204, deleted.text
