@@ -3,7 +3,16 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, LargeBinary, Text, UniqueConstraint, text
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,7 +21,28 @@ from errata.core.db import Base
 
 class Issue(Base):
     __tablename__ = "issues"
-    __table_args__ = (UniqueConstraint("project_id", "short_id"),)
+    __table_args__ = (
+        UniqueConstraint("project_id", "short_id"),
+        Index(
+            "issues_project_status_seen",
+            "project_id",
+            "status",
+            text("last_seen DESC"),
+            text("id DESC"),
+        ),
+        Index(
+            "issues_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index(
+            "issues_culprit_trgm",
+            "culprit",
+            postgresql_using="gin",
+            postgresql_ops={"culprit": "gin_trgm_ops"},
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     project_id: Mapped[int] = mapped_column(
@@ -61,6 +91,7 @@ class IssueFingerprint(Base):
 
 class IssueTagValue(Base):
     __tablename__ = "issue_tag_values"
+    __table_args__ = (Index("tag_search", "key", "value", "issue_id"),)
 
     issue_id: Mapped[int] = mapped_column(
         BigInteger,

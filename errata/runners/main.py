@@ -75,19 +75,25 @@ def main() -> None:
         return
 
     if settings.SERVER_ROLE in ("api", "all"):
-        import uvicorn
+        from granian import Granian
+        from granian.constants import Interfaces, Loops
+        from granian.log import LogLevels
 
-        from errata.runners.api import create_app
-
-        uvicorn.run(
-            create_app(settings),
-            host=settings.HOST,
+        workers = settings.SERVER_WORKERS if settings.SERVER_ROLE == "api" else 1
+        Granian(
+            "errata.runners.api:create_app",
+            address=settings.HOST,
             port=settings.PORT,
-            loop="uvloop",
-            access_log=False,
-            log_config=None,
-            timeout_graceful_shutdown=60,
-        )
+            interface=Interfaces.ASGI,
+            workers=workers,
+            loop=Loops.uvloop,
+            factory=True,
+            log_enabled=True,
+            log_access=False,
+            log_level=LogLevels.info,
+            respawn_failed_workers=True,
+            workers_kill_timeout=60,
+        ).serve()
         return
 
     asyncio.run(background(settings))

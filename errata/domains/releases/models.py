@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Text,
     UniqueConstraint,
     func,
@@ -80,6 +81,7 @@ class ReleaseFile(Base):
             "dist",
             postgresql_nulls_not_distinct=True,
         ),
+        Index("release_files_debug", "organization_id", "debug_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

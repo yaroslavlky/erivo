@@ -1,4 +1,4 @@
-.PHONY: install lock format lint typecheck test integration migrate run-api run-worker run-beat run-all bench check
+.PHONY: install lock format lint typecheck test integration migrate migration run-api run-worker run-beat run-all bench check
 install:
 	uv sync
 lock:
@@ -18,6 +18,8 @@ integration:
 check: lint typecheck test
 migrate:
 	uv run python -m errata migrate
+migration:
+	uv run alembic revision --autogenerate -m "$(m)"
 run-api:
 	SERVER_ROLE=api uv run python -m errata run
 run-worker:

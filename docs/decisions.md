@@ -11,12 +11,12 @@
 | 12 | 4 канала, outbox, retry queue, frequency. Cooldown в Redis не атомарен с SQL; при падении в промежутке доставка может быть пропущена. Доставки at-least-once, внешний HTTP/SMTP не даёт exactly-once. Фильтры по агрегатам issue, а не конкретному событию; project-wide filters ограничены. Перед production ограничить SSRF/egress, зашифровать channel secrets, проверять настройки каналов, протестировать retry/crash recovery и убрать гонки defer. |
 | 13, 20 | Основные маршруты и scoped auth, org membership, выдача DSN, issue search/keyset, events/tags/stats, SSE. DTO описаны Pydantic-схемами и отдаются через `response_model`. Пагинация не всех списков, stats_v2 не полная форма Sentry, API teams не реализован (таблицы есть). Приглашения выдаются токеном без SMTP. SSE отправляет batch с issue types; bearer требует fetch-based SSE client. |
 | 14 | Legacy multipart, chunk-upload, ZIP manifest, Source Map v3 VLQ и debug ID/release/dist. Не поддержаны indexed maps, lookup нестандартных sourceMappingURL, полноценный state machine/асинхронная сборка и compressed chunks; требуется smoke CLI + изоляция artifact на уровне проектов. Ограничение bundle 128 МиБ; reverse proxy должен ограничивать multipart request. |
-| 15 | Uvicorn + uvloop по умолчанию, Granian указан как альтернативная зависимость. Выбор нужен для простого запуска с фабрикой и graceful shutdown; сравнение не проведено. Procrastinate отдельный pool; миграция схемы очереди initial-only, upgrade её версий отдельная задача. |
+| 15 | Granian + uvloop по умолчанию, фабрика `create_app` и настраиваемое число API-воркеров. Для роли `all` один процесс, чтобы не дублировать pipeline и outbox. Procrastinate отдельный pool; миграция схемы очереди initial-only, upgrade её версий отдельная задача. |
 | 16, 18, 22 | Проверены pure/core тесты и синтаксис, не проверены реальная DB, Docker, настоящие JS/Go/Java SDK и sentry-cli, полный lint/strict types. Не считать v1 готовой. |
 
 ## Дополнительные зависимости
 
-redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; cachetools LRU для fingerprint/source maps; boto3 для S3; httpx/aiosmtplib для каналов; python-multipart для API; prometheus-client для /metrics; uvicorn/uvloop — запасной сервер. structlog предусмотрен, JSON logging сейчас стандартной библиотекой. psutil для бенчмарков. Никаких Celery, Kafka, ClickHouse, Elasticsearch.
+redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; cachetools LRU для fingerprint/source maps; boto3 для S3; httpx/aiosmtplib для каналов; python-multipart для API; prometheus-client для /metrics; Granian + uvloop — ASGI-сервер. structlog предусмотрен, JSON logging сейчас стандартной библиотекой. psutil для бенчмарков. Никаких Celery, Kafka, ClickHouse, Elasticsearch.
 
 ## P0 перед внешним трафиком
 
@@ -35,3 +35,10 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - `pydash` применяется для чтения вложенных настроек, `flatten`/`uniq` в символизации и `omit` при редактировании alert actions. Локальные стабы лежат в `typings/pydash`.
 - `asyncio`: `TaskSupervisor` управляет именованными задачами и отменой; независимые I/O выполняются конкурентно; Redis-пайплайны сокращают round trips; блокирующие операции уходят в `asyncio.to_thread`.
 - Inline-комментарии удалены. Оставлены один короткий docstring на модуль и объяснения в этой документации.
+
+## Миграции
+
+- Alembic настроен на `Base.metadata`; все модели регистрируются через `errata/models.py`.
+- Ревизии создаются стандартной командой `make migration m="..."` → `alembic revision --autogenerate`, имена файлов и revision id — как у Alembic по умолчанию, без ручных `0001`, `0002`.
+- Начальная ревизия `bd903e897fae` сгенерирована из ORM. В неё вручную добавлены только вещи, которые не выражает autogenerate: расширение `pg_trgm`, партиции `events`, `STORAGE EXTERNAL` для payload и игнорирование дочерних партиций при `alembic check`.
+- Для проверки расхождений схемы с моделями: `uv run alembic check` при поднятой БД.

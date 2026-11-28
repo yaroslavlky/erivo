@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     SERVER_ROLE: Literal["api", "worker", "beat", "all"] = "all"
     HOST: str = "0.0.0.0"
     PORT: int = Field(default=8000, ge=1, le=65535)
+    SERVER_WORKERS: int = Field(default=1, ge=1, le=64)
 
     FRONTEND_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     ENABLE_USER_REGISTRATION: bool = False

@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, LargeBinary, Text
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, LargeBinary, Text, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,6 +12,10 @@ from errata.core.db import Base
 
 class Event(Base):
     __tablename__ = "events"
+    __table_args__ = (
+        Index("events_issue_received", "issue_id", text("received_at DESC")),
+        {"postgresql_partition_by": "RANGE (received_at)"},
+    )
 
     event_id: Mapped[UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
@@ -36,6 +40,7 @@ class Event(Base):
 
 class EventReceipt(Base):
     __tablename__ = "event_receipts"
+    __table_args__ = (Index("event_receipts_age", "received_at"),)
 
     project_id: Mapped[int] = mapped_column(
         BigInteger,

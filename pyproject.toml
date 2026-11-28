@@ -3,7 +3,7 @@ name = "errata-backend"
 version = "0.1.0"
 description = "Lightweight error tracking backend"
 requires-python = ">=3.13"
-dependencies = ["fastapi>=0.115", "granian>=2.2", "uvicorn[standard]>=0.34", "sqlalchemy[asyncio]>=2.0.40", "asyncpg>=0.30", "alembic>=1.15", "redis>=6.0", "msgspec>=0.19", "orjson>=3.10", "zstandard>=0.23", "brotli>=1.1", "pydantic-settings>=2.8", "procrastinate>=3.0", "psycopg[binary,pool]>=3.2", "argon2-cffi>=23.1", "boto3>=1.37", "httpx>=0.28", "python-multipart>=0.0.20", "prometheus-client>=0.21", "cachetools>=5.5", "aiosmtplib>=4.0", "structlog>=25.1", "dishka>=1.10.1", "pydash>=8.1.0"]
+dependencies = ["fastapi>=0.115", "granian>=2.2", "uvloop>=0.21", "sqlalchemy[asyncio]>=2.0.40", "asyncpg>=0.30", "alembic>=1.15", "redis>=6.0", "msgspec>=0.19", "orjson>=3.10", "zstandard>=0.23", "brotli>=1.1", "pydantic-settings>=2.8", "procrastinate>=3.0", "psycopg[binary,pool]>=3.2", "argon2-cffi>=23.1", "boto3>=1.37", "httpx>=0.28", "python-multipart>=0.0.20", "prometheus-client>=0.21", "cachetools>=5.5", "aiosmtplib>=4.0", "structlog>=25.1", "dishka>=1.10.1", "pydash>=8.1.0"]
 [dependency-groups]
 dev = ["pytest>=8.3", "pytest-asyncio>=0.26", "pytest-cov>=6", "testcontainers[postgres,redis]>=4.10", "sentry-sdk>=2.22", "ruff>=0.11", "pyright>=1.1.397", "import-linter>=2.2", "psutil>=7"]
 [tool.uv]

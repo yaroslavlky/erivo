@@ -48,7 +48,7 @@
 
 - Python 3.13 или новее, менеджер пакетов uv.
 - FastAPI. Ingest-маршруты — сырые эндпоинты Starlette без pydantic-валидации внутри того же приложения.
-- ASGI-сервер Granian; если он создаёт проблемы, используй uvicorn с uvloop и запиши выбор в docs/decisions.md.
+- ASGI-сервер Granian с uvloop; число API-воркеров задаётся `SERVER_WORKERS`.
 - PostgreSQL 16+, SQLAlchemy 2 (async; Core там, где важна скорость), asyncpg, Alembic. Массовая вставка событий — copy\_records\_to\_table через драйверное соединение сессии.
 - Valkey 7+ (совместим с Redis 7+), клиент valkey-py или redis-py (asyncio).
 - msgspec, orjson, zstandard, pydantic v2, pydantic-settings.
