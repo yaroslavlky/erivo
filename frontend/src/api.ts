@@ -26,6 +26,8 @@ import type {
   TagSummary,
   TagValue,
   Dashboard,
+  DashboardConfig,
+  DashboardWidget,
   DebugFile,
   AlertDelivery,
   IssueView,
@@ -375,6 +377,26 @@ export async function createView(
 
 export async function deleteView(org: string, viewId: number): Promise<void> {
   await request<void>(`/organizations/${encodeURIComponent(org)}/views/${viewId}/`, {
+    method: "DELETE",
+  });
+}
+
+export async function listDashboards(org: string): Promise<DashboardConfig[]> {
+  return request<DashboardConfig[]>(`/organizations/${encodeURIComponent(org)}/dashboards/`);
+}
+
+export async function createDashboard(
+  org: string,
+  body: { name: string; widgets: DashboardWidget[]; shared: boolean },
+): Promise<DashboardConfig> {
+  return request<DashboardConfig>(`/organizations/${encodeURIComponent(org)}/dashboards/`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function deleteDashboard(org: string, dashboardId: number): Promise<void> {
+  await request<void>(`/organizations/${encodeURIComponent(org)}/dashboards/${dashboardId}/`, {
     method: "DELETE",
   });
 }

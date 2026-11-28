@@ -8,6 +8,7 @@ import { Loading } from "./components/ui";
 import { AlertsPage } from "./pages/AlertsPage";
 import { IssueDetailPage } from "./pages/IssueDetailPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DashboardsPage } from "./pages/DashboardsPage";
 import { MetricsPage } from "./pages/MetricsPage";
 import { ProfilesPage } from "./pages/ProfilesPage";
 import { IssuesPage } from "./pages/IssuesPage";
@@ -71,6 +72,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboards" element={<DashboardsPage />} />
             <Route path="/replays" element={<ReplaysPage />} />
             <Route path="/profiles" element={<ProfilesPage />} />
             <Route path="/issues" element={<IssuesPage />} />

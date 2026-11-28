@@ -7,6 +7,8 @@ from errata.api.errors import DomainError
 from errata.core.db import Database
 from errata.domains.dashboard.repository import DashboardRepository
 from errata.domains.dashboard.schemas import (
+    DashboardConfigOut,
+    DashboardIn,
     DashboardIssueCounts,
     DashboardOut,
     DashboardOutcomeOut,
@@ -20,6 +22,57 @@ from errata.domains.projects.access import ProjectAccess
 class DashboardService:
     def __init__(self, database: Database) -> None:
         self._database = database
+
+    async def list_dashboards(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+    ) -> list[DashboardConfigOut]:
+        async with self._database.session() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            rows = await DashboardRepository(session).list_dashboards(
+                organization.organization.id,
+                user.id,
+            )
+        return [DashboardConfigOut.model_validate(row) for row in rows]
+
+    async def create_dashboard(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        body: DashboardIn,
+    ) -> DashboardConfigOut:
+        async with self._database.transaction() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            row = await DashboardRepository(session).create_dashboard(
+                {
+                    "organization_id": organization.organization.id,
+                    "user_id": user.id,
+                    "name": body.name,
+                    "widgets": [widget.model_dump() for widget in body.widgets],
+                    "shared": body.shared,
+                }
+            )
+        return DashboardConfigOut.model_validate(row)
+
+    async def delete_dashboard(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        dashboard_id: int,
+    ) -> None:
+        async with self._database.transaction() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            row = await DashboardRepository(session).find_dashboard(dashboard_id)
+            if (
+                row is None
+                or row.organization_id != organization.organization.id
+                or row.user_id != user.id
+            ):
+                from errata.api.errors import not_found
+
+                raise not_found()
+            await DashboardRepository(session).delete_dashboard(row)
 
     async def summary(
         self,

@@ -600,6 +600,28 @@ async def test_merge_issues(services, tmp_path):
             assert profiles.status_code == 200, profiles.text
             assert len(profiles.json()) == 1
 
+            dashboard = await client.post(
+                f"/api/0/organizations/{org_slug}/dashboards/",
+                json={
+                    "name": "My board",
+                    "widgets": [{"type": "events", "title": "Events"}],
+                    "shared": False,
+                },
+                headers=headers,
+            )
+            assert dashboard.status_code == 201, dashboard.text
+            boards = await client.get(
+                f"/api/0/organizations/{org_slug}/dashboards/",
+                headers=headers,
+            )
+            assert boards.status_code == 200, boards.text
+            assert boards.json()[0]["name"] == "My board"
+            removed = await client.delete(
+                f"/api/0/organizations/{org_slug}/dashboards/{dashboard.json()['id']}/",
+                headers=headers,
+            )
+            assert removed.status_code == 204, removed.text
+
             metrics = await client.get(
                 f"/api/0/projects/{org_slug}/app/metrics/",
                 headers=headers,

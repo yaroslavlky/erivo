@@ -264,6 +264,21 @@ export interface IssueView {
   user_id: number;
 }
 
+export interface DashboardWidget {
+  type: "issues" | "events" | "transactions" | "p50" | "p95" | "p99" | "logs" | "outcomes" | "metric";
+  title: string;
+  project_slug: string | null;
+  metric_name: string | null;
+}
+
+export interface DashboardConfig {
+  id: number;
+  name: string;
+  widgets: DashboardWidget[];
+  shared: boolean;
+  user_id: number;
+}
+
 export interface Dashboard {
   period: string;
   issues: { unresolved: number; resolved: number; ignored: number };

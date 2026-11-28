@@ -1,6 +1,8 @@
 """Схемы сводного дашборда."""
 
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
 
 
 class DashboardIssueCounts(BaseModel):
@@ -29,3 +31,36 @@ class DashboardOut(BaseModel):
     transactions: DashboardTransactionStats
     logs: int
     outcomes: list[DashboardOutcomeOut]
+
+
+class WidgetIn(BaseModel):
+    type: Literal[
+        "issues",
+        "events",
+        "transactions",
+        "p50",
+        "p95",
+        "p99",
+        "logs",
+        "outcomes",
+        "metric",
+    ]
+    title: str
+    project_slug: str | None = None
+    metric_name: str | None = None
+
+
+class DashboardIn(BaseModel):
+    name: str
+    widgets: list[WidgetIn]
+    shared: bool = False
+
+
+class DashboardConfigOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    widgets: list[dict[str, object]]
+    shared: bool
+    user_id: int

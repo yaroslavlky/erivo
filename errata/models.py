@@ -6,6 +6,7 @@ from errata.domains.alerts.models import (
     AlertRule,
     NotificationOutbox,
 )
+from errata.domains.dashboard.models import Dashboard
 from errata.domains.events.models import Attachment, Event, EventReceipt
 from errata.domains.identity.models import ApiToken, User
 from errata.domains.issues.models import (
@@ -53,6 +54,7 @@ __all__ = [
     "ArtifactBundle",
     "Attachment",
     "CheckIn",
+    "Dashboard",
     "DebugFile",
     "Event",
     "EventReceipt",

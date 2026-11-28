@@ -118,3 +118,8 @@
 - `tests/test_native.py`: gcc-бинарник → SymCache → lookup функции `helper` и строки 2.
 - End-to-end на Lite: загрузка ELF через `/debug-files/`, событие с `debug_meta.images` и `instruction_addr`; итоговый frame получил `function=helper`, `filename=...sample.c`, `lineno=2`.
 - `make check` — 50 passed; integration — 3 passed; Alembic check чистый; frontend build успешный.
+
+## Кастомные дашборды
+
+- Integration-тест создаёт, читает и удаляет dashboard.
+- `make check` — 50 passed; integration — 3 passed; Alembic check чистый; frontend build успешный.

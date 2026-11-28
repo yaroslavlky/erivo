@@ -1,10 +1,12 @@
 """Запросы сводного дашборда по существующим доменам."""
 
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from errata.domains.dashboard.models import Dashboard
 from errata.domains.events.models import Event
 from errata.domains.issues.models import Issue
 from errata.domains.outcomes.models import Outcome
@@ -15,6 +17,32 @@ from errata.domains.telemetry.models import LogRecord, Transaction
 class DashboardRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def list_dashboards(self, organization_id: int, user_id: int) -> list[Dashboard]:
+        from sqlalchemy import or_
+
+        statement = (
+            select(Dashboard)
+            .where(
+                Dashboard.organization_id == organization_id,
+                or_(Dashboard.user_id == user_id, Dashboard.shared.is_(True)),
+            )
+            .order_by(Dashboard.name)
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def create_dashboard(self, values: dict[str, Any]) -> Dashboard:
+        dashboard = Dashboard(**values)
+        self._session.add(dashboard)
+        await self._session.flush()
+        return dashboard
+
+    async def find_dashboard(self, dashboard_id: int) -> Dashboard | None:
+        return await self._session.get(Dashboard, dashboard_id)
+
+    async def delete_dashboard(self, dashboard: Dashboard) -> None:
+        await self._session.delete(dashboard)
+        await self._session.flush()
 
     async def issue_counts(
         self,

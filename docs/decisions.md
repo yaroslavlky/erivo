@@ -146,3 +146,9 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - Pipeline проверяет `instruction_addr` и `debug_meta.images` до JavaScript-символикации. `ObjectLookup` находит образ по адресу, `SymCache.lookup` заполняет function/filename/lineno.
 - Ошибки символикации не роняют событие: инкрементится `errata_native_symbolication_errors_total`, payload остаётся исходным.
 - Поддержан формат ELF (проверено на скомпилированном C-бинарнике); PDB/Breakpad/PE обрабатываются тем же Symbolic, но реальными файлами на стенде не проверялись.
+
+## Кастомные дашборды
+
+- `dashboards` хранит имя, widgets JSON, владельца и признак shared. API CRUD в `/organizations/{org}/dashboards/`.
+- Widgets: issues, events, transactions, p50/p95/p99, logs, outcomes, metric. Значения считаются на клиенте из `/dashboard/` и `/metrics/summary/`; отдельного агрегатора нет.
+- Страница Dashboards позволяет создать доску, добавить/удалить виджеты и переключаться между сохранёнными досками.
