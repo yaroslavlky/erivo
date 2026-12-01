@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERIVO — фирменные ассеты</title>
+<link rel="icon" href="assets/favicon/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0f;
+    --panel: #13131a;
+    --line: #262632;
+    --text: #f2f2f7;
+    --muted: #9a9aab;
+    --accent: #cfcfe0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main, header, footer { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+  header { padding: 72px 0 40px; }
+  .eyebrow {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    font-size: 12px;
+    margin: 0 0 12px;
+  }
+  h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; margin: 0 0 16px; letter-spacing: -.02em; }
+  header p { color: var(--muted); max-width: 680px; margin: 0; }
+  section { padding: 40px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.01em; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+  }
+  .card img, .card svg { max-width: 100%; height: auto; }
+  .light { background: #f7f7fa; border-color: #e3e3ec; color: #101014; }
+  .light .cap { color: #646474; }
+  .checker-dark {
+    background:
+      repeating-conic-gradient(#16161e 0 25%, #1e1e28 0 50%) 0 0 / 24px 24px;
+  }
+  .checker-light {
+    background:
+      repeating-conic-gradient(#ffffff 0 25%, #e9e9f0 0 50%) 0 0 / 24px 24px;
+    border-color: #e3e3ec;
+  }
+  .checker-light .cap { color: #4b4b5a; }
+  .cap {
+    color: var(--muted);
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-align: center;
+    line-height: 1.6;
+    word-break: break-word;
+  }
+  .cap a { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; }
+  .wide { grid-column: 1 / -1; }
+  .wide img { width: min(760px, 100%); }
+  .logo-lg img { width: min(420px, 100%); }
+  .icon-lg img { width: min(300px, 100%); }
+  .wordmark-lg img { width: min(560px, 100%); }
+  .favicons { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; }
+  .fav { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .fav img { display: block; }
+  .fav span { color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
+  .fav .chip {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    background: #73738a;
+  }
+  .fav .chip img { width: 46px; height: 46px; }
+  .avatar { width: 240px; max-width: 100%; border-radius: 24px; overflow: hidden; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+  .swatch { display: flex; gap: 10px; align-items: center; color: var(--muted); font: 12px ui-monospace, monospace; }
+  .swatch i { width: 18px; height: 18px; border-radius: 50%; display: block; border: 1px solid var(--line); }
+  footer { padding: 48px 0 80px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+  footer a { color: var(--text); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Brand assets · v1.0</p>
+  <h1>ERIVO</h1>
+  <p>Векторный логотип, знак, надпись, горизонтальный лок-ап, favicon и аватары.
+     Все SVG построены трассировкой исходного PNG, PNG отрендерены из SVG.
+     Белые и чёрные версии — с прозрачным фоном.</p>
+</header>
+
+<main>
+
+  <section>
+    <h2>Вертикальный логотип</h2>
+    <p class="hint">Основной вариант: знак сверху, надпись снизу.</p>
+    <div class="grid">
+      <div class="card checker-dark logo-lg">
+        <img src="assets/svg/erivo-logo-white.svg" alt="ERIVO, белая версия">
+        <p class="cap"><a href="assets/svg/erivo-logo-white.svg">erivo-logo-white.svg</a><br>прозрачный фон</p>
+      </div>
+      <div class="card checker-light logo-lg">
+        <img src="assets/svg/erivo-logo-black.svg" alt="ERIVO, чёрная версия">
+        <p class="cap"><a href="assets/svg/erivo-logo-black.svg">erivo-logo-black.svg</a><br>прозрачный фон</p>
+      </div>
+      <div class="card dark logo-lg">
+        <img src="assets/svg/erivo-logo-white-on-dark.svg" alt="ERIVO на тёмной подложке">
+        <p class="cap"><a href="assets/svg/erivo-logo-white-on-dark.svg">erivo-logo-white-on-dark.svg</a><br>подложка #0B0B0F</p>
+      </div>
+      <div class="card light logo-lg">
+        <img src="assets/svg/erivo-logo-black-on-light.svg" alt="ERIVO на светлой подложке">
+        <p class="cap"><a href="assets/svg/erivo-logo-black-on-light.svg">erivo-logo-black-on-light.svg</a><br>белая подложка</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Горизонтальный лок-ап</h2>
+    <p class="hint">Для навигации, писем и узких контейнеров.</p>
+    <div class="grid">
+      <div class="card checker-dark wide">
+        <img src="assets/svg/erivo-logo-horizontal-white.svg" alt="ERIVO горизонтально, белая версия">
+        <p class="cap"><a href="assets/svg/erivo-logo-horizontal-white.svg">erivo-logo-horizontal-white.svg</a></p>
+      </div>
+      <div class="card checker-light wide">
+        <img src="assets/svg/erivo-logo-horizontal-black.svg" alt="ERIVO горизонтально, чёрная версия">
+        <p class="cap"><a href="assets/svg/erivo-logo-horizontal-black.svg">erivo-logo-horizontal-black.svg</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Знак</h2>
+    <p class="hint">Глаз со звездой. Используется отдельно от надписи.</p>
+    <div class="grid">
+      <div class="card checker-dark icon-lg">
+        <img src="assets/svg/erivo-icon-white.svg" alt="Знак ERIVO, белый">
+        <p class="cap"><a href="assets/svg/erivo-icon-white.svg">erivo-icon-white.svg</a> · <a href="assets/png/erivo-icon-white-1024.png">PNG 1024</a></p>
+      </div>
+      <div class="card checker-light icon-lg">
+        <img src="assets/svg/erivo-icon-black.svg" alt="Знак ERIVO, чёрный">
+        <p class="cap"><a href="assets/svg/erivo-icon-black.svg">erivo-icon-black.svg</a> · <a href="assets/png/erivo-icon-black-1024.png">PNG 1024</a></p>
+      </div>
+      <div class="card dark icon-lg">
+        <img src="assets/svg/erivo-icon-white-on-dark.svg" alt="Знак ERIVO на тёмном фоне">
+        <p class="cap"><a href="assets/svg/erivo-icon-white-on-dark.svg">erivo-icon-white-on-dark.svg</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Надпись</h2>
+    <p class="hint">Отдельный вордмарк без знака.</p>
+    <div class="grid">
+      <div class="card checker-dark wide wordmark-lg">
+        <img src="assets/svg/erivo-wordmark-white.svg" alt="Надпись ERIVO, белая">
+        <p class="cap"><a href="assets/svg/erivo-wordmark-white.svg">erivo-wordmark-white.svg</a></p>
+      </div>
+      <div class="card checker-light wide wordmark-lg">
+        <img src="assets/svg/erivo-wordmark-black.svg" alt="Надпись ERIVO, чёрная">
+        <p class="cap"><a href="assets/svg/erivo-wordmark-black.svg">erivo-wordmark-black.svg</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Favicon</h2>
+    <p class="hint">Чёрный знак для светлой темы, белый — для тёмной; SVG переключается сам.</p>
+    <div class="grid">
+      <div class="card checker-light">
+        <div class="favicons">
+          <div class="fav"><img src="assets/favicon/favicon-16.png" width="16" height="16" alt=""><span>16</span></div>
+          <div class="fav"><img src="assets/favicon/favicon-32.png" width="32" height="32" alt=""><span>32</span></div>
+          <div class="fav"><img src="assets/favicon/favicon-48.png" width="48" height="48" alt=""><span>48</span></div>
+          <div class="fav"><img src="assets/favicon/favicon-64.png" width="64" height="64" alt=""><span>64</span></div>
+          <div class="fav"><span class="chip"><img src="assets/favicon/favicon.svg" width="46" height="46" alt=""></span><span>svg</span></div>
+          <div class="fav"><img src="assets/favicon/apple-touch-icon.png" width="90" height="90" alt="" style="border-radius:18px"><span>180</span></div>
+        </div>
+        <p class="cap"><a href="assets/favicon/favicon.svg">favicon.svg</a> · <a href="assets/favicon/favicon.ico">favicon.ico</a> · <a href="assets/favicon/favicon-white.ico">favicon-white.ico</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Соцсети</h2>
+    <p class="hint">Квадратные аватары с охранным полем, 1024 и 512 px.</p>
+    <div class="grid">
+      <div class="card dark">
+        <img class="avatar" src="assets/social/erivo-avatar-dark-1024.png" alt="Аватар ERIVO на тёмном фоне">
+        <p class="cap"><a href="assets/social/erivo-avatar-dark-1024.png">erivo-avatar-dark-1024.png</a></p>
+      </div>
+      <div class="card light">
+        <img class="avatar" src="assets/social/erivo-avatar-light-1024.png" alt="Аватар ERIVO на светлом фоне">
+        <p class="cap"><a href="assets/social/erivo-avatar-light-1024.png">erivo-avatar-light-1024.png</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Как использовать</h2>
+    <p class="hint">Полный каталог и правила — в <a href="README.md">README.md</a>.</p>
+    <div class="card" style="align-items:flex-start">
+      <p style="margin:0;color:var(--muted)">
+        Для интерфейса берите <code>erivo-logo-currentcolor.svg</code> и задавайте цвет через
+        <code>color</code>. Для писем и соцсетей — PNG с нужным фоном. Для сайта подключите
+        <code>favicon.svg</code> и <code>favicon.ico</code>. Не растягивайте логотип и не
+        добавляйте обводки.
+      </p>
+      <div class="swatches">
+        <span class="swatch"><i style="background:#ffffff"></i>#FFFFFF</span>
+        <span class="swatch"><i style="background:#000000"></i>#000000</span>
+        <span class="swatch"><i style="background:#0b0b0f"></i>#0B0B0F</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  ERIVO · ассеты собраны из <a href="source/erivo-logo-original.png">исходного PNG</a>
+  скриптом <a href="tools/build_assets.py">tools/build_assets.py</a>.
+</footer>
+
+</body>
+</html>

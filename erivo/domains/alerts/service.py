@@ -3,6 +3,7 @@
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
+from uuid import uuid4
 
 import httpx
 from pydash import get as get_setting
@@ -14,8 +15,8 @@ from erivo.core.db import Database
 from erivo.core.settings import Settings
 from erivo.domains.alerts.channels import channel
 from erivo.domains.alerts.models import AlertRule
-from erivo.domains.alerts.repository import AlertRepository, OutboxEvent
-from erivo.domains.alerts.schemas import DeliveryOut, RuleIn
+from erivo.domains.alerts.repository import DELIVERY_CHANNEL, AlertRepository, OutboxEvent
+from erivo.domains.alerts.schemas import CHANNEL_CREDENTIALS, DeliveryOut, RuleIn, action_id
 from erivo.domains.identity.entities import AuthenticatedUser
 from erivo.domains.projects.access import ProjectAccess
 
@@ -103,10 +104,19 @@ class AlertService:
                 project_ref,
                 write=True,
             )
-            rule = await AlertRepository(session).update_rule(
+            repository = AlertRepository(session)
+            current = await repository.get_rule(project.id, rule_id, lock=True)
+            if current is None:
+                raise not_found()
+            values = rule_values(body, self._secrets, current)
+            await repository.identify_pending_channels(
+                rule_id,
+                [action_id(rule_id, index, action) for index, action in enumerate(current.actions)],
+            )
+            rule = await repository.update_rule(
                 project.id,
                 rule_id,
-                rule_values(body, self._secrets),
+                values,
             )
             if rule is None:
                 raise not_found()
@@ -151,7 +161,9 @@ class AlertService:
                 attempts=delivery.attempts,
                 error=delivery.error,
                 created_at=delivery.created_at,
-                payload=delivery.payload,
+                payload={
+                    key: value for key, value in delivery.payload.items() if key != DELIVERY_CHANNEL
+                },
             )
             for delivery, rule_name in rows
         ]
@@ -242,8 +254,13 @@ class AlertService:
                 "title": title,
                 "level": level,
             }
-            for index, _action in enumerate(rule.actions):
-                await repository.insert_delivery(rule.id, event.id, index, payload)
+            for index, action in enumerate(rule.actions):
+                await repository.insert_delivery(
+                    rule.id,
+                    event.id,
+                    index,
+                    {**payload, DELIVERY_CHANNEL: action_id(rule.id, index, action)},
+                )
 
     async def _matches(
         self,
@@ -273,7 +290,22 @@ class AlertService:
             await repository.increment_attempts(delivery_id)
 
         try:
-            action = self._secrets.decrypt_action(record.actions[record.action_index])
+            channel_id = record.payload.pop(DELIVERY_CHANNEL, None)
+            if channel_id is None:
+                stored_action = record.actions[record.action_index]
+            else:
+                stored_action = next(
+                    (
+                        item
+                        for index, item in enumerate(record.actions)
+                        if record.rule_id is not None
+                        and action_id(record.rule_id, index, item) == channel_id
+                    ),
+                    None,
+                )
+                if stored_action is None:
+                    raise ValueError("alert channel was removed")
+            action = self._secrets.decrypt_action(stored_action)
             await channel(self._settings, action, self._http).send(record.payload)
         except Exception as exc:
             async with self._database.transaction() as session:
@@ -363,15 +395,35 @@ class AlertService:
                         )
 
 
-def rule_values(body: RuleIn, secrets: SecretBox) -> dict[str, Any]:
+def rule_values(
+    body: RuleIn, secrets: SecretBox, current: AlertRule | None = None
+) -> dict[str, Any]:
+    previous = (
+        {action_id(current.id, index, item): item for index, item in enumerate(current.actions)}
+        if current is not None
+        else {}
+    )
+    actions: list[dict[str, Any]] = []
+    for action in body.actions:
+        values = secrets.encrypt_action(
+            action.model_dump(mode="json", exclude_none=True, by_alias=True)
+        )
+        if action.id is None:
+            values["id"] = str(uuid4())
+        else:
+            original = previous.pop(str(action.id), None)
+            if original is None or original.get("type") != action.type:
+                raise DomainError(409, "stale_alert_channel", "Reload the alert and edit it again")
+            for key in CHANNEL_CREDENTIALS:
+                if key not in action.model_fields_set and key in original:
+                    values[key] = original[key]
+        actions.append(values)
+
     return {
         "name": body.name,
         "kind": body.kind,
         "filters": body.filters,
-        "actions": [
-            secrets.encrypt_action(action.model_dump(mode="json", exclude_none=True, by_alias=True))
-            for action in body.actions
-        ],
+        "actions": actions,
         "cooldown": body.cooldown,
         "threshold": body.threshold,
         "window_minutes": body.window_minutes,

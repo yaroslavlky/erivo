@@ -10,7 +10,7 @@ from erivo.api.pagination import encode
 from erivo.core.db import Database
 from erivo.domains.identity.entities import AuthenticatedUser
 from erivo.domains.issues.access import IssueAccess
-from erivo.domains.issues.models import IssueComment, IssueStatBucket
+from erivo.domains.issues.models import IssueComment, IssueStatBucket, IssueViewFilters
 from erivo.domains.issues.repository import IssueRepository, IssueWithProject
 from erivo.domains.issues.schemas import (
     IssueOut,
@@ -89,6 +89,19 @@ class IssueService:
             has_next=bool(cursor) if result.reverse else result.has_extra,
         )
 
+    async def filter_values(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        projects: list[str] | None,
+        key: str | None,
+    ) -> list[str]:
+        async with self._database.session() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            return await IssueRepository(session).filter_values(
+                organization.organization.id, projects, key
+            )
+
     async def get(
         self,
         user: AuthenticatedUser,
@@ -166,6 +179,12 @@ class IssueService:
                     "sort": body.sort,
                     "period": body.period,
                     "project_slug": body.project_slug,
+                    "filters": IssueViewFilters(
+                        project_slugs=body.project_slugs
+                        if body.project_slugs is not None
+                        else ([body.project_slug] if body.project_slug else []),
+                        environments=body.environments,
+                    ),
                     "shared": body.shared,
                 }
             )

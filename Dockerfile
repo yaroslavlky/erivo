@@ -1,3 +1,10 @@
+FROM node:24-alpine AS frontend
+WORKDIR /src
+COPY frontend/package.json frontend/package-lock.json frontend/
+RUN cd frontend && npm ci
+COPY frontend frontend
+RUN cd frontend && ERIVO_FRONTEND_DIST=dist npm run build
+
 FROM python:3.13-slim AS build
 RUN pip install --no-cache-dir uv
 WORKDIR /app
@@ -11,6 +18,8 @@ WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY --chown=app:app erivo erivo
 COPY --chown=app:app migrations migrations
+COPY --chown=app:app scripts scripts
+COPY --from=frontend /src/frontend/dist /app/erivo/static
 COPY --chown=app:app alembic.ini pyproject.toml ./
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 FILE_STORAGE_PATH=/data
 USER app

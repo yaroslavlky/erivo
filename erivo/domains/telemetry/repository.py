@@ -4,9 +4,11 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, inspect, select
+from sqlalchemy import Select, String, cast, delete, func, inspect, or_, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import SQLColumnExpression
 
+from erivo.api.pagination import Cursor
 from erivo.core.sql import insert_for
 from erivo.domains.events.models import Event
 from erivo.domains.telemetry.ingest import TelemetryRecord
@@ -17,6 +19,7 @@ from erivo.domains.telemetry.models import (
     ProfileRecord,
     ReplaySegment,
     Transaction,
+    UptimeMonitor,
     UserReport,
 )
 
@@ -24,6 +27,57 @@ from erivo.domains.telemetry.models import (
 class TelemetryRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def uptime_monitors(self, project_id: int | None = None) -> list[UptimeMonitor]:
+        statement = select(UptimeMonitor).order_by(UptimeMonitor.id)
+        if project_id is None:
+            statement = statement.where(UptimeMonitor.is_active.is_(True)).limit(50)
+        else:
+            statement = statement.where(UptimeMonitor.project_id == project_id)
+        return list((await self._session.scalars(statement)).all())
+
+    async def create_monitor(self, monitor: UptimeMonitor) -> None:
+        self._session.add(monitor)
+        await self._session.flush()
+
+    async def update_monitor(
+        self, project_id: int, monitor_id: int, slug: str, values: dict[str, Any]
+    ) -> UptimeMonitor | None:
+        statement = (
+            update(UptimeMonitor)
+            .where(
+                UptimeMonitor.project_id == project_id,
+                UptimeMonitor.id == monitor_id,
+                UptimeMonitor.slug == slug,
+            )
+            .values(**values)
+            .returning(UptimeMonitor)
+        )
+        return await self._session.scalar(statement)
+
+    async def delete_monitor(self, project_id: int, monitor_id: int) -> None:
+        await self._session.execute(
+            delete(UptimeMonitor).where(
+                UptimeMonitor.project_id == project_id, UptimeMonitor.id == monitor_id
+            )
+        )
+
+    async def record_monitor_check(self, monitor: UptimeMonitor, check: CheckIn) -> None:
+        statement = (
+            update(UptimeMonitor)
+            .where(
+                UptimeMonitor.id == monitor.id,
+                UptimeMonitor.is_active.is_(True),
+                UptimeMonitor.url == monitor.url,
+                UptimeMonitor.timeout_seconds == monitor.timeout_seconds,
+                UptimeMonitor.expected_status == monitor.expected_status,
+                UptimeMonitor.last_checked_at == monitor.last_checked_at,
+            )
+            .values(last_checked_at=check.timestamp, last_status=check.status)
+            .returning(UptimeMonitor.id)
+        )
+        if await self._session.scalar(statement) is not None:
+            self._session.add(check)
 
     async def save(self, records: list[TelemetryRecord]) -> None:
         grouped: dict[type[TelemetryRecord], list[TelemetryRecord]] = {}
@@ -74,6 +128,8 @@ class TelemetryRepository:
         since: datetime,
         name: str | None,
         limit: int,
+        metric_type: str | None = None,
+        unit: str | None = None,
     ) -> list[MetricPoint]:
         statement = select(MetricPoint).where(
             MetricPoint.project_id == project_id,
@@ -81,7 +137,15 @@ class TelemetryRepository:
         )
         if name:
             statement = statement.where(MetricPoint.name == name)
-        statement = statement.order_by(MetricPoint.timestamp.desc()).limit(limit)
+        if metric_type is not None:
+            statement = statement.where(MetricPoint.metric_type == metric_type)
+        if unit is not None:
+            statement = statement.where(
+                MetricPoint.unit == unit if unit else MetricPoint.unit.is_(None)
+            )
+        statement = statement.order_by(MetricPoint.timestamp.desc(), MetricPoint.id.desc()).limit(
+            limit
+        )
         return list((await self._session.scalars(statement)).all())
 
     async def metric_names(self, project_id: int, since: datetime) -> list[str]:
@@ -93,13 +157,20 @@ class TelemetryRepository:
         )
         return list((await self._session.scalars(statement)).all())
 
-    async def transactions(self, project_id: int, limit: int) -> list[Transaction]:
-        statement = (
-            select(Transaction)
-            .where(Transaction.project_id == project_id)
-            .order_by(Transaction.started_at.desc())
-            .limit(limit)
-        )
+    async def transactions(
+        self,
+        project_id: int,
+        limit: int,
+        since: datetime | None,
+        name: str | None,
+        cursor: Cursor[datetime] | None,
+    ) -> list[Transaction]:
+        statement = select(Transaction).where(Transaction.project_id == project_id)
+        if since is not None:
+            statement = statement.where(Transaction.started_at >= since)
+        if name:
+            statement = statement.where(Transaction.name == name)
+        statement = _chronological(statement, Transaction.started_at, Transaction.id, cursor, limit)
         return list((await self._session.scalars(statement)).all())
 
     async def trace(self, project_id: int, trace_id: UUID) -> list[Transaction]:
@@ -146,18 +217,28 @@ class TelemetryRepository:
         self,
         project_id: int,
         limit: int,
+        since: datetime | None,
+        query: str | None,
+        cursor: Cursor[datetime] | None,
     ) -> list[tuple[UUID, datetime, datetime, int]]:
+        last_seen = func.max(ReplaySegment.timestamp)
         statement = (
             select(
-                ReplaySegment.replay_id,
-                func.min(ReplaySegment.timestamp),
-                func.max(ReplaySegment.timestamp),
-                func.count(),
+                ReplaySegment.replay_id, func.min(ReplaySegment.timestamp), last_seen, func.count()
             )
             .where(ReplaySegment.project_id == project_id)
             .group_by(ReplaySegment.replay_id)
-            .order_by(func.max(ReplaySegment.timestamp).desc())
-            .limit(limit)
+        )
+        if since is not None:
+            statement = statement.having(last_seen >= since)
+        if query:
+            statement = statement.where(
+                func.replace(cast(ReplaySegment.replay_id, String), "-", "").icontains(
+                    query.replace("-", ""), autoescape=True
+                )
+            )
+        statement = _chronological(
+            statement, last_seen, ReplaySegment.replay_id, cursor, limit, grouped=True
         )
         rows = (await self._session.execute(statement)).all()
         return [(row[0], row[1], row[2], int(row[3])) for row in rows]
@@ -177,12 +258,30 @@ class TelemetryRepository:
         )
         return list((await self._session.scalars(statement)).all())
 
-    async def profiles(self, project_id: int, limit: int) -> list[ProfileRecord]:
-        statement = (
-            select(ProfileRecord)
-            .where(ProfileRecord.project_id == project_id)
-            .order_by(ProfileRecord.timestamp.desc())
-            .limit(limit)
+    async def profiles(
+        self,
+        project_id: int,
+        limit: int,
+        since: datetime | None,
+        query: str | None,
+        cursor: Cursor[datetime] | None,
+    ) -> list[ProfileRecord]:
+        statement = select(ProfileRecord).where(ProfileRecord.project_id == project_id)
+        if since is not None:
+            statement = statement.where(ProfileRecord.timestamp >= since)
+        if query:
+            statement = statement.where(
+                or_(
+                    func.replace(cast(ProfileRecord.id, String), "-", "").icontains(
+                        query.replace("-", ""), autoescape=True
+                    ),
+                    ProfileRecord.release.icontains(query, autoescape=True),
+                    ProfileRecord.environment.icontains(query, autoescape=True),
+                    ProfileRecord.platform.icontains(query, autoescape=True),
+                )
+            )
+        statement = _chronological(
+            statement, ProfileRecord.timestamp, ProfileRecord.id, cursor, limit
         )
         return list((await self._session.scalars(statement)).all())
 
@@ -195,29 +294,14 @@ class TelemetryRepository:
 
     async def logs(
         self,
-        project_id: int,
-        limit: int,
-        level: str | None = None,
-        query: str | None = None,
-        since: datetime | None = None,
-    ) -> list[LogRecord]:
-        statement = select(LogRecord).where(LogRecord.project_id == project_id)
-        if level:
-            statement = statement.where(LogRecord.level == level)
-        if query:
-            statement = statement.where(LogRecord.body.ilike(f"%{query}%"))
-        if since:
-            statement = statement.where(LogRecord.timestamp >= since)
-        statement = statement.order_by(LogRecord.timestamp.desc()).limit(limit)
-        return list((await self._session.scalars(statement)).all())
-
-    async def logs_for_organization(
-        self,
         organization_id: int,
+        project_id: int | None,
         limit: int,
         level: str | None = None,
         query: str | None = None,
         since: datetime | None = None,
+        cursor: Cursor[datetime] | None = None,
+        trace_id: UUID | None = None,
     ) -> list[LogRecord]:
         from erivo.domains.projects.models import Project
 
@@ -226,13 +310,17 @@ class TelemetryRepository:
             .join(Project, Project.id == LogRecord.project_id)
             .where(Project.organization_id == organization_id)
         )
+        if project_id is not None:
+            statement = statement.where(LogRecord.project_id == project_id)
         if level:
             statement = statement.where(LogRecord.level == level)
         if query:
-            statement = statement.where(LogRecord.body.ilike(f"%{query}%"))
+            statement = statement.where(LogRecord.body.icontains(query, autoescape=True))
         if since:
             statement = statement.where(LogRecord.timestamp >= since)
-        statement = statement.order_by(LogRecord.timestamp.desc()).limit(limit)
+        if trace_id is not None:
+            statement = statement.where(LogRecord.trace_id == trace_id)
+        statement = _chronological(statement, LogRecord.timestamp, LogRecord.id, cursor, limit)
         return list((await self._session.scalars(statement)).all())
 
     async def check_ins(
@@ -240,6 +328,8 @@ class TelemetryRepository:
         organization_id: int,
         limit: int,
         monitor_slug: str | None = None,
+        project_id: int | None = None,
+        kind: str | None = None,
     ) -> list[CheckIn]:
         from erivo.domains.projects.models import Project
 
@@ -250,6 +340,11 @@ class TelemetryRepository:
         )
         if monitor_slug:
             statement = statement.where(CheckIn.monitor_slug == monitor_slug)
+        if project_id is not None:
+            statement = statement.where(CheckIn.project_id == project_id)
+        if kind:
+            url = CheckIn.payload["url"].as_string()
+            statement = statement.where(url.is_not(None) if kind == "uptime" else url.is_(None))
         statement = statement.order_by(CheckIn.timestamp.desc()).limit(limit)
         return list((await self._session.scalars(statement)).all())
 
@@ -262,6 +357,27 @@ class TelemetryRepository:
             .limit(limit)
         )
         return list((await self._session.scalars(statement)).all())
+
+
+def _chronological[*T](
+    statement: Select[*T],
+    timestamp: SQLColumnExpression[datetime],
+    identifier: SQLColumnExpression[UUID],
+    cursor: Cursor[datetime] | None,
+    limit: int,
+    *,
+    grouped: bool = False,
+) -> Select[*T]:
+    previous = cursor is not None and cursor.previous
+    if cursor is not None:
+        row = tuple_(timestamp, identifier)
+        boundary = tuple_(cursor.value, UUID(int=cursor.identifier))
+        comparison = row > boundary if previous else row < boundary
+        statement = statement.having(comparison) if grouped else statement.where(comparison)
+    ordering = (
+        (timestamp.asc(), identifier.asc()) if previous else (timestamp.desc(), identifier.desc())
+    )
+    return statement.order_by(*ordering).limit(limit)
 
 
 def _values(record: TelemetryRecord) -> dict[str, Any]:

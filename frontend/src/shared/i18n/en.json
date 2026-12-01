@@ -1,0 +1,867 @@
+{
+  "code": {
+    "previewLimit": "Use the JSON tree to inspect large events",
+    "source": "Source code",
+    "activeLine": "Error line {{number}}"
+  },
+  "chart": {
+    "range": "Chart range",
+    "rangeHelp": "Drag the handles to zoom into a range",
+    "resetRange": "Full range"
+  },
+  "app": {
+    "title": "ERIVO"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "create": "Create",
+    "copy": "Copy",
+    "copied": "Copied",
+    "delete": "Delete",
+    "edit": "Edit",
+    "empty": "Empty",
+    "loading": "Loading…",
+    "next": "Next",
+    "previous": "Previous",
+    "save": "Save",
+    "search": "Search",
+    "select": "Select",
+    "selectAll": "Select all",
+    "close": "Close",
+    "clear": "Clear",
+    "pageRows_one": "{{count}} record on this page",
+    "pageRows_few": "{{count}} records on this page",
+    "pageRows_many": "{{count}} records on this page",
+    "pageRows_other": "{{count}} records on this page",
+    "pagination": "Result pages",
+    "noResults": "No matches",
+    "selectedOption": "Selected",
+    "updated": "Changes saved",
+    "resetFilters": "Reset filters",
+    "sort": "Sort",
+    "required": "This field is required",
+    "selectPage": "Select all rows on this page",
+    "retry": "Retry",
+    "period": "Time range",
+    "refresh": "Refresh",
+    "checkFields": "Check the marked fields",
+    "invalidValue": "Check this value"
+  },
+  "periods": {
+    "1h": "1 hour",
+    "24h": "24 hours",
+    "7d": "7 days",
+    "30d": "30 days",
+    "all": "All time"
+  },
+  "roles": {
+    "owner": "Owner",
+    "manager": "Manager",
+    "member": "Member"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "login": "Sign in",
+    "register": "Sign up",
+    "logout": "Sign out",
+    "loginTitle": "Sign in to ERIVO",
+    "loginDescription": "Enter your email and password",
+    "registerTitle": "Sign up",
+    "registerDescription": "Create an account",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "invalidEmail": "Enter a valid email address",
+    "passwordRequired": "Enter your password",
+    "passwordLength": "Use at least 8 characters"
+  },
+  "nav": {
+    "groups": {
+      "overview": "Overview",
+      "errors": "Errors",
+      "telemetry": "Telemetry",
+      "projects": "Projects",
+      "team": "Team",
+      "projectExplore": "Project data",
+      "projectSettings": "Manage project"
+    },
+    "overview": "Overview",
+    "dashboards": "Dashboards",
+    "live": "Live",
+    "issues": "Issues",
+    "releases": "Releases",
+    "logs": "Logs",
+    "stats": "Stats",
+    "monitors": "Monitors",
+    "projects": "Projects",
+    "members": "Members",
+    "settings": "Settings",
+    "toggleSidebar": "Toggle sidebar",
+    "workspace": "Workspace",
+    "organizations": "Organizations",
+    "account": "Account"
+  },
+  "orgs": {
+    "title": "Organizations",
+    "description": "Pick an organization or create a new one",
+    "select": "Organization",
+    "all": "All organizations",
+    "create": "Create organization",
+    "createDescription": "An organization groups projects and the team",
+    "empty": "No organizations yet",
+    "emptyDescription": "Create your first organization to get started",
+    "fields": {
+      "name": "Name",
+      "slug": "Slug"
+    },
+    "search": "Find an organization",
+    "recent": "Recently visited"
+  },
+  "account": {
+    "title": "Account",
+    "description": "API tokens and interface language",
+    "language": "Interface language",
+    "tokens": {
+      "title": "API tokens",
+      "description": "Tokens are used by scripts and sentry-cli. The value is shown once.",
+      "create": "Create token",
+      "name": "Name",
+      "scopes": "Scopes",
+      "lastUsed": "Last used",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke token “{{name}}”?",
+      "revokeDescription": "Scripts using this token will stop working.",
+      "empty": "No tokens",
+      "issued": "New token",
+      "issuedHint": "Save it now: it is not shown again.",
+      "scopesHelp": "Select the permissions your integration needs. Copy the new token immediately after creating it."
+    }
+  },
+  "invite": {
+    "missingToken": "The link has no invitation token",
+    "accepted": "Invitation accepted",
+    "acceptedDescription": "You are now a member of the organization.",
+    "failed": "Could not accept the invitation",
+    "title": "Organization invitation",
+    "description": "Accept the invitation to access the organization.",
+    "accept": "Accept invitation",
+    "invalid": "Invitation unavailable"
+  },
+  "overview": {
+    "title": "Overview",
+    "description": "Organization summary",
+    "unresolved": "Unresolved issues",
+    "issuesHint": "Resolved: {{resolved}} · Ignored: {{ignored}}",
+    "events": "Events",
+    "transactions": "Transactions",
+    "errorRate": "Error rate: {{value}}",
+    "logs": "Logs",
+    "performance": "Performance",
+    "outcomes": "Outcomes",
+    "issueStatusScope": "Current status of all issues",
+    "showIssues": "View Issues",
+    "showLogs": "View Logs",
+    "showStats": "Ingestion stats"
+  },
+  "outcomes": {
+    "byHour": "Hourly ingestion",
+    "byDay": "Daily ingestion",
+    "title": "Stats",
+    "description": "Accepted, filtered and dropped events for the organization",
+    "empty": "No data for the selected period",
+    "accepted": "Accepted",
+    "filtered": "Filtered",
+    "rate_limited": "Rate limited",
+    "dropped": "Dropped",
+    "invalid": "Invalid",
+    "columns": {
+      "bucket": "Time",
+      "category": "Category",
+      "outcome": "Outcome",
+      "reason": "Reason",
+      "count": "Count"
+    },
+    "search": "Find a category or reason",
+    "everyOutcome": "All outcomes",
+    "outcome": "Ingestion outcome"
+  },
+  "members": {
+    "title": "Members",
+    "description": "Organization team and roles",
+    "invite": "Invite",
+    "inviteDescription": "The invitation creates a link with a token. Share it with the user.",
+    "inviteToken": "Invitation link:",
+    "empty": "No members",
+    "remove": "Remove",
+    "removeTitle": "Remove {{email}} from the organization?",
+    "removeDescription": "The member loses access to the organization's projects.",
+    "columns": {
+      "email": "Email",
+      "role": "Role"
+    },
+    "search": "Find a member by email",
+    "inviteHelp": "Copy the link and send it to the person you are inviting."
+  },
+  "organization": {
+    "settings": {
+      "title": "Organization settings",
+      "description": "Name and custom settings",
+      "general": "General",
+      "json": "Settings (JSON)",
+      "invalidJson": "Settings must be a valid JSON object",
+      "advanced": "Advanced settings"
+    }
+  },
+  "projects": {
+    "title": "Projects",
+    "description": "Projects accept events through a DSN",
+    "create": "Create project",
+    "createDescription": "The project gets a DSN key for the Sentry SDK",
+    "empty": "No projects yet",
+    "select": "Project",
+    "all": "All projects",
+    "active": "Active",
+    "inactive": "Disabled",
+    "columns": {
+      "name": "Name",
+      "slug": "Slug",
+      "platform": "Platform",
+      "status": "Status",
+      "created": "Created"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "keys": "Keys",
+      "ownership": "Ownership",
+      "alerts": "Alerts",
+      "transactions": "Performance",
+      "metrics": "Metrics",
+      "replays": "Replays",
+      "profiles": "Profiles",
+      "uptime": "Uptime",
+      "debugFiles": "Debug files",
+      "settings": "Settings"
+    },
+    "overview": {
+      "details": "Details",
+      "retention": "Retention (days)",
+      "defaultRetention": "Default",
+      "issueCounter": "Issue counter",
+      "outcomes": "Outcomes, all time"
+    },
+    "keys": {
+      "title": "Keys (DSN)",
+      "description": "Keys accept events from the Sentry SDK. A disabled key stops accepting events.",
+      "create": "Create key",
+      "createDescription": "Limits are a number of events per window in seconds. 0 means no limit.",
+      "empty": "No keys",
+      "label": "Label",
+      "active": "Active",
+      "rateLimit": "Limit",
+      "rateCount": "Events per window (0 — no limit)",
+      "rateWindow": "Window, seconds",
+      "removeTitle": "Delete key “{{name}}”?",
+      "noLimit": "Unlimited"
+    },
+    "ownership": {
+      "title": "Ownership",
+      "description": "Rules automatically assign an owner to new issues",
+      "create": "Add rule",
+      "createDescription": "The owner is assigned when the pattern matches",
+      "empty": "No rules",
+      "matcher": "Matcher",
+      "pattern": "Pattern",
+      "assignee": "Assignee",
+      "pickMember": "Pick a member",
+      "status": "Status",
+      "removeTitle": "Delete ownership rule?",
+      "matchers": {
+        "transaction": "Transaction",
+        "path": "File path",
+        "culprit": "Culprit",
+        "title": "Title",
+        "tag": "Tag"
+      },
+      "matcherHint": "The rule applies when an issue is created. For tags, use key:pattern."
+    },
+    "settings": {
+      "title": "Project settings",
+      "description": "Name, platform and event retention",
+      "general": "General",
+      "retention": "Event retention (days)",
+      "active": "Accept events",
+      "danger": "Danger zone",
+      "deleteDescription": "The project and all its events will be deleted permanently.",
+      "delete": "Delete project",
+      "deleteTitle": "Delete project “{{name}}”?",
+      "retentionHint": "This setting is stored. Cleanup currently uses the instance retention period."
+    },
+    "search": "Find a project",
+    "setup": "Set up the SDK",
+    "setupDescription": "Initialize the SDK with this project's DSN. Your first event will appear in Issues."
+  },
+  "issues": {
+    "title": "Issues",
+    "description": "Error groups with search, filters and bulk actions",
+    "search": "Search issues",
+    "searchPlaceholder": "is:unresolved level:error release:app@1.2 browser:\"Chrome\"",
+    "environment": "Environment",
+    "environmentPlaceholder": "production, staging",
+    "empty": "No issues found",
+    "emptyTitle": "No errors",
+    "emptyDescription": "Issues will appear here once the SDK sends events.",
+    "unassigned": "Unassigned",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "merge": "Merge",
+    "mergeTitle": "Merge issues?",
+    "mergeDescription": "The first selected issue becomes the target, the others are merged into it.",
+    "delete": "Delete",
+    "deleteTitle_one": "Delete {{count}} issue?",
+    "deleteTitle_other": "Delete {{count}} issues?",
+    "deleteOneTitle": "Delete issue?",
+    "deleteDescription": "This cannot be undone.",
+    "sort": {
+      "date": "By date",
+      "new": "New",
+      "freq": "By frequency",
+      "user": "By users"
+    },
+    "status": {
+      "unresolved": "Unresolved",
+      "resolved": "Resolved",
+      "ignored": "Ignored"
+    },
+    "views": {
+      "title": "Views",
+      "save": "Save view",
+      "name": "Name",
+      "shared": "Shared with the team",
+      "delete": "Delete view"
+    },
+    "columns": {
+      "issue": "Issue",
+      "level": "Level",
+      "status": "Status",
+      "project": "Project",
+      "events": "Events",
+      "users": "Users",
+      "lastSeen": "Last seen",
+      "assignee": "Assignee"
+    },
+    "events": {
+      "platform": "Platform",
+      "release": "Release",
+      "environment": "Environment",
+      "time": "Time"
+    },
+    "tabs": {
+      "details": "Details",
+      "events": "Events",
+      "tags": "Tags",
+      "comments": "Comments",
+      "reports": "User reports"
+    },
+    "detail": {
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "frequency": "Frequency, last 24 hours",
+      "latestEvent": "Latest event",
+      "noEvents": "No events yet",
+      "firstSeenLabel": "First seen",
+      "eventOverview": "Event details",
+      "breadcrumbs": "Breadcrumbs",
+      "raw": "Raw data",
+      "stackTrace": "Stack trace",
+      "hideSystem": "Hide system frames",
+      "showSystem": "Show system frames",
+      "noStack": "This event has no stack trace",
+      "inApp": "In-app",
+      "noSource": "Source context unavailable",
+      "eventContext": "Event context",
+      "contexts": "SDK contexts",
+      "findBreadcrumbs": "Search breadcrumbs",
+      "categories": "Categories",
+      "breadcrumbData": "Breadcrumb data",
+      "frameVariables": "Frame variables",
+      "noBreadcrumbs": "This event has no breadcrumbs",
+      "newerEvent": "Newer event",
+      "olderEvent": "Older event",
+      "selectedEvent": "Event",
+      "noStoredEvents": "Sampling or retention may have removed the event payload."
+    },
+    "tags": {
+      "empty": "The issue has no tags",
+      "unique_one": "{{count}} value",
+      "unique_other": "{{count}} values",
+      "lastSeen": "Count"
+    },
+    "comments": {
+      "new": "New comment",
+      "add": "Add comment",
+      "empty": "No comments",
+      "removeTitle": "Delete comment?"
+    },
+    "reports": {
+      "name": "Name",
+      "email": "Email",
+      "comments": "Message",
+      "empty": "No reports"
+    },
+    "addFilter": "Add filter",
+    "filterValue": "Filter value",
+    "findFilter": "Find a field or tag",
+    "filterFields": "Query fields",
+    "customValue": "Enter a custom value",
+    "assignedToMe": "Assigned to me",
+    "allStatuses": "All statuses",
+    "enterToSearch": "Enter a value and press Enter to search",
+    "searchHelp": "Use arrow keys to select suggestions and Enter to search. Prefix a field with ! to exclude matches.",
+    "editFilter": "Edit value",
+    "activity24h": "Last 24 hours",
+    "activityTotal": "Events in the last 24 hours: {{total}}",
+    "invalidSearch": "Check the query.",
+    "allEnvironments": "All environments",
+    "clearSearch": "Clear search filters",
+    "results": "Results",
+    "mergeTarget": "Merge target",
+    "backToList": "Back to Issues",
+    "fields": {
+      "is": "Status",
+      "level": "Level",
+      "assigned": "Assignee",
+      "release": "Release",
+      "platform": "Platform",
+      "has": "Has tag"
+    }
+  },
+  "live": {
+    "title": "Live",
+    "description": "New and changed issues in real time",
+    "connection": {
+      "connecting": "Connecting",
+      "open": "Online",
+      "error": "Error",
+      "reconnecting": "Reconnecting"
+    },
+    "pause": "Pause",
+    "resume": "Resume",
+    "clear": "Clear",
+    "emptyTitle": "Waiting for events",
+    "emptyDescription": "Changes appear when the SDK sends new events.",
+    "project": "project #{{id}}",
+    "events_one": "{{count}} event",
+    "events_other": "{{count}} events",
+    "types": {
+      "issue": {
+        "created": "New",
+        "updated": "Updated"
+      }
+    },
+    "feedTitle": "Live events",
+    "pending_one": "{{count}} new",
+    "pending_few": "{{count}} new",
+    "pending_many": "{{count}} new",
+    "pending_other": "{{count}} new"
+  },
+  "dashboards": {
+    "title": "Dashboards",
+    "description": "Custom boards with widgets",
+    "create": "Create dashboard",
+    "createDescription": "Widgets show metrics for the last 24 hours",
+    "empty": "No dashboards yet",
+    "emptyDescription": "Create a board to see the key numbers in one place.",
+    "shared": "Shared",
+    "personal": "Personal",
+    "widgets": "Widgets",
+    "deleteTitle": "Delete dashboard “{{name}}”?",
+    "fields": {
+      "name": "Name",
+      "shared": "Shared with the team"
+    },
+    "widget": {
+      "type": "Type",
+      "title": "Title",
+      "project": "Project",
+      "metric": "Metric name",
+      "add": "Add widget",
+      "remove": "Remove widget",
+      "types": {
+        "issues": "Unresolved issues",
+        "events": "Events",
+        "transactions": "Transactions",
+        "p50": "p50",
+        "p95": "p95",
+        "p99": "p99",
+        "logs": "Logs",
+        "outcomes": "Outcomes",
+        "metric": "Metric"
+      },
+      "metricProjectRequired": "Select a project and metric for this widget",
+      "noData": "No widget data"
+    },
+    "edit": "Edit dashboard",
+    "preview": "Preview",
+    "back": "Back to dashboards"
+  },
+  "logs": {
+    "traceId": "Trace ID",
+    "traceIdHint": "32 hexadecimal digits. Hyphens are optional.",
+    "onlyTrace": "All logs for this trace",
+    "title": "Logs",
+    "description": "Find log messages and open related traces.",
+    "allLevels": "All levels",
+    "searchPlaceholder": "Message text",
+    "empty": "No logs for the period",
+    "columns": {
+      "time": "Time",
+      "level": "Level",
+      "message": "Message"
+    },
+    "viewerTitle": "Project logs",
+    "viewer": {
+      "defaultTitle": "Logs",
+      "counter": "{{visible}} of {{total}} lines",
+      "capped": "(capped at {{max}})",
+      "streaming": "Streaming",
+      "paused": "Paused",
+      "noMatching": "No matching lines",
+      "noLogs": "No logs yet",
+      "noMatchingHint": "Try a different search or enable more levels.",
+      "noLogsHint": "Lines appear here once the SDK sends logs.",
+      "searchPlaceholder": "Search logs…",
+      "searchAria": "Search logs",
+      "clearSearch": "Clear search",
+      "loading": "Loading logs",
+      "follow": "Follow output",
+      "newLines": "{{count}} new lines",
+      "levels": {
+        "debug": "Debug",
+        "info": "Info",
+        "warn": "Warn",
+        "error": "Error"
+      },
+      "ranges": {
+        "5m": "Last 5 minutes",
+        "15m": "Last 15 minutes",
+        "1h": "Last hour",
+        "24h": "Last 24 hours",
+        "all": "All time"
+      },
+      "outputAria": "{{title}} output"
+    },
+    "level": "Log level",
+    "autoRefresh": "Auto-refresh",
+    "autoRefreshPaused": "Auto-refresh on first page",
+    "searchMessage": "Search log messages",
+    "detail": "Log entry",
+    "attributes": "Attributes"
+  },
+  "releases": {
+    "title": "Releases",
+    "description": "Application versions, source maps and artifacts",
+    "create": "Create release",
+    "createDescription": "A version usually looks like app@1.2.0",
+    "empty": "No releases",
+    "released": "Released",
+    "unreleased": "Not released",
+    "markReleased": "Mark as released",
+    "noRef": "No ref set",
+    "columns": {
+      "version": "Version",
+      "ref": "Ref (commit)",
+      "status": "Status",
+      "created": "Created",
+      "projects": "Projects"
+    },
+    "files": {
+      "title": "Release files",
+      "file": "File",
+      "dist": "Dist",
+      "name": "Name",
+      "upload": "Upload",
+      "empty": "No files"
+    },
+    "search": "Find a release version",
+    "allStatuses": "All statuses",
+    "filterStatus": "Release status",
+    "relatedIssues": "Release issues",
+    "duplicateStatus": "Release published",
+    "projects": "Release projects"
+  },
+  "monitors": {
+    "title": "Monitors",
+    "description": "Cron check-ins across the organization",
+    "all": "All monitors",
+    "empty": "No check-ins",
+    "status": {
+      "ok": "OK",
+      "in_progress": "In progress",
+      "error": "Error",
+      "missed": "Missed"
+    },
+    "columns": {
+      "monitor": "Monitor",
+      "status": "Status",
+      "duration": "Duration",
+      "time": "Time"
+    },
+    "search": "Find a scheduled job",
+    "latest": "Latest 100 check-ins",
+    "history": "Check-in history"
+  },
+  "metrics": {
+    "title": "Metrics",
+    "description": "Counters, gauges and distributions from the SDK",
+    "namePlaceholder": "Metric name, e.g. checkout.duration",
+    "allNames": "All metrics",
+    "empty": "No metrics for the period",
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "count": "Points",
+      "unit": "Unit"
+    },
+    "select": "Find a metric",
+    "pointsLimit": "Up to the latest 200 points in this range",
+    "noPoints": "No points in this time range"
+  },
+  "transactions": {
+    "title": "Performance",
+    "description": "Transactions and the p50 / p95 / p99 summary",
+    "empty": "No transactions for the period",
+    "latencyP95": "p95 latency",
+    "byName": "Transaction operations",
+    "viewTrace": "Open trace",
+    "spans": "Spans",
+    "tags": "Tags",
+    "payload": "Payload",
+    "release": "Release",
+    "summary": {
+      "count": "Transactions",
+      "errorRate": "Error rate"
+    },
+    "columns": {
+      "name": "Name",
+      "op": "Operation",
+      "status": "Status",
+      "duration": "Duration",
+      "started": "Started"
+    },
+    "recent": "Transactions in the selected range",
+    "allNames": "All operations"
+  },
+  "traces": {
+    "sql": "SQL query",
+    "title": "Trace",
+    "transactions": "Transactions",
+    "totalDuration": "Total duration",
+    "empty": "The trace has no transactions",
+    "waterfall": "Span waterfall",
+    "span": "Span",
+    "duration": "Duration",
+    "criticalPath": "Highlight the critical path",
+    "resetZoom": "Reset zoom",
+    "closeDetail": "Close span detail",
+    "meta": {
+      "spans_one": "{{count}} span",
+      "spans_other": "{{count}} spans",
+      "services_one": "{{count}} service",
+      "services_other": "{{count}} services",
+      "errors_one": "{{count}} error",
+      "errors_other": "{{count}} errors"
+    },
+    "spans_one": "{{count}} span",
+    "spans_few": "{{count}} spans",
+    "spans_many": "{{count}} spans",
+    "spans_other": "{{count}} spans"
+  },
+  "replays": {
+    "title": "Replays",
+    "description": "Recordings of user sessions",
+    "detail": "Replay",
+    "empty": "No replays",
+    "columns": {
+      "id": "Replay ID",
+      "segments": "Segments",
+      "first": "First segment",
+      "last": "Last segment"
+    },
+    "segments": {
+      "id": "#",
+      "kind": "Kind",
+      "time": "Time",
+      "empty": "No segments",
+      "pick": "Pick a segment",
+      "payload": "Segment {{id}}"
+    },
+    "playback": "Playback",
+    "playbackError": "Could not open recording",
+    "incomplete": "Recording incomplete",
+    "incompleteDescription": "Playback needs a full page snapshot. The recorded segments are still available.",
+    "duration": "Duration {{duration}}",
+    "kinds": {
+      "event": "Metadata",
+      "recording": "Recording"
+    },
+    "searchRecent": "Find in the latest 50 replays",
+    "durationColumn": "Duration",
+    "search": "Find a replay by ID"
+  },
+  "profiles": {
+    "title": "Profiles",
+    "description": "CPU profiles from the SDK",
+    "detail": "Profile",
+    "empty": "No profiles",
+    "raw": "Raw data",
+    "columns": {
+      "id": "ID",
+      "time": "Time"
+    },
+    "functions": {
+      "title": "Top functions by samples",
+      "name": "Function",
+      "samples": "Samples",
+      "root": "All stacks"
+    },
+    "transaction": "View transaction",
+    "graph": "Flame graph",
+    "unsupported": "No supported stack data in this profile",
+    "searchRecent": "Find in the latest 50 profiles",
+    "search": "Search by ID, release or environment"
+  },
+  "uptime": {
+    "title": "Uptime",
+    "description": "HTTP availability checks for services",
+    "create": "Add monitor",
+    "createDescription": "The check runs at the given interval",
+    "empty": "No monitors",
+    "notChecked": "Not checked",
+    "removeTitle": "Delete monitor “{{name}}”?",
+    "columns": {
+      "name": "Monitor",
+      "interval": "Interval",
+      "status": "Status",
+      "checked": "Checked"
+    },
+    "form": {
+      "interval": "Interval, sec",
+      "timeout": "Timeout, sec",
+      "expectedStatus": "Expected status"
+    },
+    "history": "Check history",
+    "state": "State"
+  },
+  "alerts": {
+    "title": "Alerts",
+    "description": "Notification rules and delivery history",
+    "create": "Create rule",
+    "edit": "Alert rule",
+    "formDescription": "Channels receive notifications when the rule fires",
+    "empty": "No rules",
+    "test": "Test",
+    "testSent": "Test notification sent",
+    "removeTitle": "Delete rule “{{name}}”?",
+    "cooldown": "Cooldown, sec",
+    "threshold": "Threshold",
+    "window": "Window, min",
+    "filters": "Filters (JSON)",
+    "invalidFilters": "Filters must be a JSON object",
+    "channels": "Channels",
+    "columns": {
+      "name": "Name",
+      "kind": "Kind",
+      "channels": "Channels",
+      "status": "Status"
+    },
+    "kinds": {
+      "new_issue": "New issue",
+      "regression": "Regression",
+      "event_frequency": "Event frequency",
+      "metric": "Metric"
+    },
+    "channel": {
+      "type": "Channel",
+      "url": "URL (webhook / Slack)",
+      "secret": "Secret (webhook)",
+      "to": "Recipient (email)",
+      "chatId": "Chat ID (Telegram)",
+      "token": "Token (Telegram)",
+      "add": "Add channel",
+      "remove": "Remove channel",
+      "types": {
+        "email": "Email",
+        "webhook": "Webhook",
+        "slack": "Slack",
+        "telegram": "Telegram"
+      },
+      "configured": "Configured",
+      "from": "Sender",
+      "replaceHint": "Enter a new value to replace the saved one."
+    },
+    "deliveries": {
+      "title": "Delivery history",
+      "empty": "No deliveries yet",
+      "attempts": "Attempts",
+      "error": "Error",
+      "time": "Time"
+    },
+    "metric": "Metric",
+    "metrics": {
+      "error_rate": "Error rate",
+      "p50_ms": "p50, ms",
+      "p95_ms": "p95, ms",
+      "p99_ms": "p99, ms",
+      "transactions": "Transaction count"
+    },
+    "rules": "Rules",
+    "searchRules": "Find a rule"
+  },
+  "debugFiles": {
+    "title": "Debug files",
+    "description": "Symbols for native symbolication",
+    "upload": "Upload file",
+    "file": "File (dSYM, ELF, PDB…)",
+    "uploadButton": "Upload",
+    "empty": "No debug files",
+    "removeTitle": "Delete debug file?",
+    "columns": {
+      "arch": "Architecture",
+      "format": "Format",
+      "size": "Size, bytes"
+    }
+  },
+  "pages": {
+    "notFound": {
+      "title": "Page not found",
+      "description": "This address does not exist.",
+      "back": "Go home"
+    }
+  },
+  "json": {
+    "tree": "Tree",
+    "search": "Search keys and values",
+    "clearSearch": "Clear search",
+    "previousMatch": "Previous match",
+    "nextMatch": "Next match",
+    "noMatches": "No matches",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "copyJson": "Copy JSON",
+    "copyPath": "Copy path",
+    "copyValue": "Copy value",
+    "copied": "Copied",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "root": "Root",
+    "statusHint": "Navigate the JSON"
+  },
+  "files": {
+    "selected": "{{name}} · {{size}}",
+    "uploading": "Uploading file…",
+    "uploaded": "File uploaded",
+    "choose": "Choose a file",
+    "debugHelp": "Upload a native debug file for symbolication. Upload source maps under release files.",
+    "upload": "Upload file"
+  }
+}

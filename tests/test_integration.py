@@ -1,6 +1,7 @@
 """Настоящие PostgreSQL/Valkey; Docker обязателен. Проверяет receipt и HTTP API."""
 
 import os
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import httpx
@@ -430,20 +431,21 @@ async def test_merge_issues(services, tmp_path):
                 assert result.status_code == 200, result.text
 
             trace_id = uuid4().hex
+            started_at = (datetime.now(UTC) - timedelta(minutes=1)).timestamp()
             transaction = orjson.dumps(
                 {
                     "event_id": uuid4().hex,
                     "transaction": "/checkout",
-                    "start_timestamp": 1795873000.0,
-                    "timestamp": 1795873000.2,
+                    "start_timestamp": started_at,
+                    "timestamp": started_at + 0.2,
                     "contexts": {"trace": {"trace_id": trace_id, "span_id": uuid4().hex[:16]}},
                     "spans": [
                         {
                             "span_id": uuid4().hex[:16],
                             "op": "db",
                             "description": "SELECT 1",
-                            "start_timestamp": 1795873000.0,
-                            "timestamp": 1795873000.1,
+                            "start_timestamp": started_at,
+                            "timestamp": started_at + 0.1,
                         }
                     ],
                 }
@@ -463,7 +465,7 @@ async def test_merge_issues(services, tmp_path):
             for kind, payload in (
                 (
                     "replay_event",
-                    {"replay_id": replay_id, "segment_id": 0, "timestamp": 1795873000},
+                    {"replay_id": replay_id, "segment_id": 0, "timestamp": started_at},
                 ),
                 (
                     "replay_recording",
@@ -471,14 +473,14 @@ async def test_merge_issues(services, tmp_path):
                 ),
                 (
                     "profile",
-                    {"profile": {"samples": []}, "platform": "python", "timestamp": 1795873000},
+                    {"profile": {"samples": []}, "platform": "python", "timestamp": started_at},
                 ),
                 (
                     "trace_metric",
                     {
                         "items": [
                             {
-                                "timestamp": 1795873000,
+                                "timestamp": started_at,
                                 "trace_id": trace_id,
                                 "name": "test.requests",
                                 "value": 1,

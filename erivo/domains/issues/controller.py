@@ -61,6 +61,18 @@ async def list_issues(
     return page.items
 
 
+@router.get("/organizations/{org}/issues/filter-values/", response_model=list[str])
+async def issue_filter_values(
+    org: str,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[IssueService],
+    project: Annotated[list[str] | None, Query(max_length=100)] = None,
+    key: Annotated[str | None, Query(max_length=200)] = None,
+) -> list[str]:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.filter_values(user, org, project, key)
+
+
 @router.get("/issues/{issue_id}/", response_model=IssueOut)
 @router.get("/organizations/{org}/issues/{issue_id}/", response_model=IssueOut)
 async def issue_detail(

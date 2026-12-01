@@ -113,6 +113,18 @@
 - Integration-тест отправляет `trace_metric` item и проверяет `/metrics/` и `/metrics/summary/`.
 - Alembic check чистый, frontend build успешный.
 
+## Новый интерфейс и Lite-образ
+
+- `npm run typecheck` и `npm run build` в `frontend` — успешно. Сборка лежит в `erivo/static`.
+- Бэкенд отдаёт `/`, `/login`, `/o/demo/overview`, favicon и статику сборки; несуществующий файл с расширением возвращает `404`. API по-прежнему отвечает на `/api/0/...`, ingest — на `/api/{project_id}/envelope/`.
+- Старый интерфейс `/demo/` и каталоги `frontend/`, `erivo/static` удалены.
+- `Dockerfile` собирает фронтенд в стадии `node:24-alpine` и копирует результат в runtime. `compose.lite.yaml` поднимает `erivo:lite`, ждёт healthy и запускает `seed`.
+- Проверено на чистом volume: `docker compose -f compose.lite.yaml up -d --build`; `erivo-app-1` healthy, `seed` завершился с кодом 0.
+- Демо-стенд: 4 организации, 8 проектов в `demo`, 100+ issues, транзакции, логи, метрики, replays, profiles, uptime-мониторы, релизы, правила алертов, участники и общий дашборд. Логин: `demo@erivo.local / demo-password`.
+- Алерты доставляются на `/webhook/alerts` (`ALLOW_PRIVATE_WEBHOOKS=true` в Lite), история доставок заполнена. Uptime-проверки идут без ошибок `lite_maintenance` после нормализации naive datetime из SQLite.
+- `ruff format --check`, `ruff check`, `lint-imports`, `pyright` — без ошибок; unit-тесты — 50 passed.
+- Не проверялось: сценарии в браузере (клики, формы, плеер replay) и `make integration` в этом прогоне.
+
 ## Нативная символикация
 
 - `tests/test_native.py`: gcc-бинарник → SymCache → lookup функции `helper` и строки 2.

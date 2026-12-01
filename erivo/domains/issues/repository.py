@@ -42,6 +42,25 @@ class IssueRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
+    async def filter_values(
+        self, organization_id: int, projects: list[str] | None, key: str | None
+    ) -> list[str]:
+        column = IssueTagValue.value if key else IssueTagValue.key
+        statement = (
+            select(column)
+            .join(Issue, Issue.id == IssueTagValue.issue_id)
+            .join(Project, Project.id == Issue.project_id)
+            .where(Project.organization_id == organization_id)
+        )
+        if projects and "-1" not in projects:
+            statement = statement.where(
+                or_(Project.slug.in_(projects), cast(Project.id, String).in_(projects))
+            )
+        if key:
+            statement = statement.where(IssueTagValue.key == key)
+        statement = statement.group_by(column).order_by(func.count().desc(), column).limit(100)
+        return list((await self._session.scalars(statement)).all())
+
     async def find(self, issue_id: int) -> IssueWithProject | None:
         statement = (
             select(Issue, Project.slug, Project.name, Project.organization_id)

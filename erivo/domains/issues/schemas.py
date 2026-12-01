@@ -113,6 +113,8 @@ class ViewIn(BaseModel):
     sort: Literal["date", "new", "freq", "user"] = "date"
     period: str | None = None
     project_slug: str | None = None
+    project_slugs: list[str] | None = Field(default=None, max_length=100)
+    environments: list[str] = Field(default_factory=list, max_length=100)
     shared: bool = False
 
 
@@ -125,6 +127,8 @@ class ViewOut(BaseModel):
     sort: str
     period: str | None
     project_slug: str | None
+    project_slugs: list[str]
+    environments: list[str]
     shared: bool
     user_id: int
 

@@ -18,7 +18,7 @@ class Cursor[T]:
     previous: bool
 
 
-def encode(value: datetime | int, identifier: int, previous: bool = False) -> str:
+def encode(value: datetime | int, identifier: int | str, previous: bool = False) -> str:
     payload = orjson.dumps([value, identifier, previous])
     return base64.urlsafe_b64encode(payload).decode().rstrip("=")
 

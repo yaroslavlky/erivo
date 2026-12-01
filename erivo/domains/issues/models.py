@@ -15,7 +15,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from erivo.core.db import Base
 from erivo.core.types import bigint_pk_type, json_type
@@ -137,11 +137,34 @@ class IssueView(Base):
     sort: Mapped[str] = mapped_column(Text, default="date", server_default=text("'date'"))
     period: Mapped[str | None] = mapped_column(Text)
     project_slug: Mapped[str | None] = mapped_column(Text)
+    filters: Mapped["IssueViewFilters | None"] = relationship(
+        lazy="selectin", cascade="all, delete-orphan", passive_deletes=True
+    )
     shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
     )
+
+    @property
+    def project_slugs(self) -> list[str]:
+        if self.filters is not None:
+            return self.filters.project_slugs
+        return [self.project_slug] if self.project_slug else []
+
+    @property
+    def environments(self) -> list[str]:
+        return self.filters.environments if self.filters is not None else []
+
+
+class IssueViewFilters(Base):
+    __tablename__ = "issue_view_filters"
+
+    view_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("issue_views.id", ondelete="CASCADE"), primary_key=True
+    )
+    project_slugs: Mapped[list[str]] = mapped_column(json_type())
+    environments: Mapped[list[str]] = mapped_column(json_type())
 
 
 class IssueComment(Base):

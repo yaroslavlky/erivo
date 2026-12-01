@@ -466,7 +466,7 @@ def send_event(
 
 
 def create_rules(client: httpx.Client, base: str, token: str, org: str, project: str) -> None:
-    webhook = "http://127.0.0.1:8000/demo/webhook"
+    webhook = "http://127.0.0.1:8000/webhook/alerts"
     rules = [
         {
             "name": "Новая ошибка",

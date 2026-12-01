@@ -1,0 +1,881 @@
+{
+  "code": {
+    "previewLimit": "Для больших событий используйте дерево JSON",
+    "source": "Исходный код",
+    "activeLine": "Строка ошибки {{number}}"
+  },
+  "chart": {
+    "range": "Диапазон графика",
+    "rangeHelp": "Перетащите границы, чтобы приблизить интервал",
+    "resetRange": "Весь диапазон"
+  },
+  "app": {
+    "title": "ERIVO"
+  },
+  "common": {
+    "cancel": "Отмена",
+    "create": "Создать",
+    "copy": "Копировать",
+    "copied": "Скопировано",
+    "delete": "Удалить",
+    "edit": "Редактировать",
+    "empty": "Пусто",
+    "loading": "Загрузка…",
+    "next": "Дальше",
+    "previous": "Назад",
+    "save": "Сохранить",
+    "search": "Найти",
+    "select": "Выбрать",
+    "selectAll": "Выбрать все",
+    "close": "Закрыть",
+    "clear": "Очистить",
+    "pageRows_one": "На странице {{count}} запись",
+    "pageRows_few": "На странице {{count}} записи",
+    "pageRows_many": "На странице {{count}} записей",
+    "pageRows_other": "На странице {{count}} записей",
+    "pagination": "Страницы результатов",
+    "noResults": "Совпадений нет",
+    "selectedOption": "Выбрано",
+    "updated": "Изменения сохранены",
+    "resetFilters": "Сбросить фильтры",
+    "sort": "Сортировка",
+    "required": "Заполните поле",
+    "selectPage": "Выбрать все строки на странице",
+    "retry": "Повторить",
+    "period": "Период",
+    "refresh": "Обновить",
+    "checkFields": "Проверьте отмеченные поля",
+    "invalidValue": "Проверьте значение"
+  },
+  "periods": {
+    "1h": "1 час",
+    "24h": "24 часа",
+    "7d": "7 дней",
+    "30d": "30 дней",
+    "all": "Всё время"
+  },
+  "roles": {
+    "owner": "Владелец",
+    "manager": "Менеджер",
+    "member": "Участник"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Пароль",
+    "login": "Войти",
+    "register": "Регистрация",
+    "logout": "Выйти",
+    "loginTitle": "Вход в ERIVO",
+    "loginDescription": "Введите email и пароль",
+    "registerTitle": "Регистрация",
+    "registerDescription": "Создайте аккаунт",
+    "noAccount": "Нет аккаунта?",
+    "haveAccount": "Уже есть аккаунт?",
+    "invalidEmail": "Укажите корректный email",
+    "passwordRequired": "Введите пароль",
+    "passwordLength": "Пароль должен содержать минимум 8 символов"
+  },
+  "nav": {
+    "groups": {
+      "overview": "Обзор",
+      "errors": "Ошибки",
+      "telemetry": "Телеметрия",
+      "projects": "Проекты",
+      "team": "Команда",
+      "projectExplore": "Данные проекта",
+      "projectSettings": "Управление проектом"
+    },
+    "overview": "Обзор",
+    "dashboards": "Дашборды",
+    "live": "Live",
+    "issues": "Issues",
+    "releases": "Релизы",
+    "logs": "Логи",
+    "stats": "Статистика",
+    "monitors": "Мониторы",
+    "projects": "Проекты",
+    "members": "Участники",
+    "settings": "Настройки",
+    "toggleSidebar": "Переключить боковую панель",
+    "workspace": "Рабочее пространство",
+    "organizations": "Организации",
+    "account": "Аккаунт"
+  },
+  "orgs": {
+    "title": "Организации",
+    "description": "Выберите организацию или создайте новую",
+    "select": "Организация",
+    "all": "Все организации",
+    "create": "Создать организацию",
+    "createDescription": "Организация объединяет проекты и команду",
+    "empty": "Организаций пока нет",
+    "emptyDescription": "Создайте первую организацию, чтобы начать работу",
+    "fields": {
+      "name": "Название",
+      "slug": "Идентификатор (slug)"
+    },
+    "search": "Найти организацию",
+    "recent": "Недавно открывалась"
+  },
+  "account": {
+    "title": "Аккаунт",
+    "description": "API-токены и язык интерфейса",
+    "language": "Язык интерфейса",
+    "tokens": {
+      "title": "API-токены",
+      "description": "Токены нужны для скриптов и sentry-cli. Значение показывается один раз.",
+      "create": "Создать токен",
+      "name": "Название",
+      "scopes": "Права",
+      "lastUsed": "Использован",
+      "revoke": "Отозвать",
+      "revokeTitle": "Отозвать токен «{{name}}»?",
+      "revokeDescription": "Скрипты, использующие токен, перестанут работать.",
+      "empty": "Токенов нет",
+      "issued": "Новый токен",
+      "issuedHint": "Сохраните его сейчас: повторно он не отображается.",
+      "scopesHelp": "Выберите разрешения, которые нужны интеграции. Значение нового токена можно скопировать сразу после создания."
+    }
+  },
+  "invite": {
+    "missingToken": "В ссылке нет токена приглашения",
+    "accepted": "Приглашение принято",
+    "acceptedDescription": "Теперь вы участник организации.",
+    "failed": "Не удалось принять приглашение",
+    "title": "Приглашение в организацию",
+    "description": "Примите приглашение, чтобы получить доступ к организации.",
+    "accept": "Принять приглашение",
+    "invalid": "Приглашение недоступно"
+  },
+  "overview": {
+    "title": "Обзор",
+    "description": "Сводка по организации",
+    "unresolved": "Нерешённые issues",
+    "issuesHint": "Решено: {{resolved}} · Игнорируется: {{ignored}}",
+    "events": "События",
+    "transactions": "Транзакции",
+    "errorRate": "Error rate: {{value}}",
+    "logs": "Логи",
+    "performance": "Производительность",
+    "outcomes": "Outcomes",
+    "issueStatusScope": "Текущее состояние всех ошибок",
+    "showIssues": "Открыть ошибки",
+    "showLogs": "Открыть логи",
+    "showStats": "Статистика приёма"
+  },
+  "outcomes": {
+    "byHour": "Приём данных по часам",
+    "byDay": "Приём данных по дням",
+    "title": "Статистика",
+    "description": "Принятые, отфильтрованные и отброшенные события по организации",
+    "empty": "За выбранный период данных нет",
+    "accepted": "Принято",
+    "filtered": "Отфильтровано",
+    "rate_limited": "Ограничено",
+    "dropped": "Отброшено",
+    "invalid": "Некорректно",
+    "columns": {
+      "bucket": "Время",
+      "category": "Категория",
+      "outcome": "Исход",
+      "reason": "Причина",
+      "count": "Количество"
+    },
+    "search": "Найти категорию или причину",
+    "everyOutcome": "Все результаты",
+    "outcome": "Результат приёма"
+  },
+  "members": {
+    "title": "Участники",
+    "description": "Команда организации и роли",
+    "invite": "Пригласить",
+    "inviteDescription": "Приглашение создаёт ссылку с токеном. Передайте её пользователю.",
+    "inviteToken": "Ссылка-приглашение:",
+    "empty": "Участников нет",
+    "remove": "Удалить",
+    "removeTitle": "Удалить {{email}} из организации?",
+    "removeDescription": "Участник потеряет доступ к проектам организации.",
+    "columns": {
+      "email": "Email",
+      "role": "Роль"
+    },
+    "search": "Найти участника по email",
+    "inviteHelp": "Скопируйте ссылку и отправьте её тому, кого хотите пригласить."
+  },
+  "organization": {
+    "settings": {
+      "title": "Настройки организации",
+      "description": "Название и произвольные настройки",
+      "general": "Основное",
+      "json": "Настройки (JSON)",
+      "invalidJson": "Настройки должны быть корректным JSON-объектом",
+      "advanced": "Дополнительные настройки"
+    }
+  },
+  "projects": {
+    "title": "Проекты",
+    "description": "Проекты принимают события через DSN",
+    "create": "Создать проект",
+    "createDescription": "Проект получит ключ DSN для Sentry SDK",
+    "empty": "Проектов пока нет",
+    "select": "Проект",
+    "all": "Все проекты",
+    "active": "Активен",
+    "inactive": "Выключен",
+    "columns": {
+      "name": "Название",
+      "slug": "Идентификатор",
+      "platform": "Платформа",
+      "status": "Статус",
+      "created": "Создан"
+    },
+    "tabs": {
+      "overview": "Обзор",
+      "keys": "Ключи",
+      "ownership": "Ownership",
+      "alerts": "Алерты",
+      "transactions": "Performance",
+      "metrics": "Метрики",
+      "replays": "Replays",
+      "profiles": "Профили",
+      "uptime": "Uptime",
+      "debugFiles": "Debug-файлы",
+      "settings": "Настройки"
+    },
+    "overview": {
+      "details": "Детали",
+      "retention": "Хранение (дней)",
+      "defaultRetention": "По умолчанию",
+      "issueCounter": "Счётчик issues",
+      "outcomes": "Outcomes за всё время"
+    },
+    "keys": {
+      "title": "Ключи (DSN)",
+      "description": "Ключи принимают события от Sentry SDK. Отключённый ключ перестаёт принимать события.",
+      "create": "Создать ключ",
+      "createDescription": "Лимиты задаются как количество событий за окно в секундах. 0 — без лимита.",
+      "empty": "Ключей нет",
+      "label": "Название",
+      "active": "Активен",
+      "rateLimit": "Лимит",
+      "rateCount": "Событий за окно (0 — без лимита)",
+      "rateWindow": "Окно, секунд",
+      "removeTitle": "Удалить ключ «{{name}}»?",
+      "noLimit": "Без лимита"
+    },
+    "ownership": {
+      "title": "Ownership",
+      "description": "Правила автоматически назначают исполнителя новым issues",
+      "create": "Добавить правило",
+      "createDescription": "Исполнитель назначается, если совпал шаблон",
+      "empty": "Правил нет",
+      "matcher": "Признак",
+      "pattern": "Шаблон",
+      "assignee": "Исполнитель",
+      "pickMember": "Выберите участника",
+      "status": "Статус",
+      "removeTitle": "Удалить правило ownership?",
+      "matchers": {
+        "transaction": "Транзакция",
+        "path": "Путь файла",
+        "culprit": "Culprit",
+        "title": "Заголовок",
+        "tag": "Тег"
+      },
+      "matcherHint": "Правило применяется при создании ошибки. Для тега используйте формат ключ:шаблон."
+    },
+    "settings": {
+      "title": "Настройки проекта",
+      "description": "Имя, платформа и хранение событий",
+      "general": "Основное",
+      "retention": "Хранение событий (дней)",
+      "active": "Принимать события",
+      "danger": "Опасная зона",
+      "deleteDescription": "Проект и все его события будут удалены без восстановления.",
+      "delete": "Удалить проект",
+      "deleteTitle": "Удалить проект «{{name}}»?",
+      "retentionHint": "Срок хранится в настройках. Очистка пока использует общий срок хранения."
+    },
+    "search": "Найти проект",
+    "setup": "Подключить SDK",
+    "setupDescription": "Используйте DSN проекта при инициализации SDK. Когда придёт первое событие, оно появится в списке ошибок."
+  },
+  "issues": {
+    "title": "Issues",
+    "description": "Группы ошибок с поиском, фильтрами и массовыми действиями",
+    "search": "Поиск issues",
+    "searchPlaceholder": "is:unresolved level:error release:app@1.2 browser:\"Chrome\"",
+    "environment": "Окружение",
+    "environmentPlaceholder": "production, staging",
+    "empty": "Issues не найдены",
+    "emptyTitle": "Ошибок нет",
+    "emptyDescription": "Здесь появятся issues, как только SDK отправит события.",
+    "unassigned": "Не назначен",
+    "merge": "Объединить",
+    "mergeTitle": "Объединить issues?",
+    "mergeDescription": "Первый выбранный issue станет целевым, остальные будут объединены в него.",
+    "delete": "Удалить",
+    "deleteOneTitle": "Удалить issue?",
+    "deleteDescription": "Удаление нельзя отменить.",
+    "sort": {
+      "date": "По дате",
+      "new": "Новые",
+      "freq": "По частоте",
+      "user": "По пользователям"
+    },
+    "status": {
+      "unresolved": "Нерешённые",
+      "resolved": "Решённые",
+      "ignored": "Игнорируемые"
+    },
+    "views": {
+      "title": "Представления",
+      "save": "Сохранить представление",
+      "name": "Название",
+      "shared": "Общее для команды",
+      "delete": "Удалить представление"
+    },
+    "columns": {
+      "issue": "Issue",
+      "level": "Уровень",
+      "status": "Статус",
+      "project": "Проект",
+      "events": "События",
+      "users": "Пользователи",
+      "lastSeen": "Последнее",
+      "assignee": "Исполнитель"
+    },
+    "events": {
+      "platform": "Платформа",
+      "release": "Релиз",
+      "environment": "Окружение",
+      "time": "Время"
+    },
+    "tabs": {
+      "details": "Детали",
+      "events": "События",
+      "tags": "Теги",
+      "comments": "Комментарии",
+      "reports": "Отчёты пользователей"
+    },
+    "detail": {
+      "firstSeen": "Впервые",
+      "lastSeen": "Последний раз",
+      "frequency": "Частота за 24 часа",
+      "latestEvent": "Последнее событие",
+      "noEvents": "Событий пока нет",
+      "firstSeenLabel": "Впервые",
+      "eventOverview": "Разбор события",
+      "breadcrumbs": "Хронология",
+      "raw": "Исходные данные",
+      "stackTrace": "Стек вызовов",
+      "hideSystem": "Скрыть системные кадры",
+      "showSystem": "Показать системные кадры",
+      "noStack": "В событии нет стека вызовов",
+      "inApp": "Код проекта",
+      "noSource": "Исходный код кадра недоступен",
+      "eventContext": "Контекст события",
+      "contexts": "Контексты SDK",
+      "findBreadcrumbs": "Поиск по хронологии",
+      "categories": "Категории",
+      "breadcrumbData": "Данные записи",
+      "frameVariables": "Переменные кадра",
+      "noBreadcrumbs": "В событии нет записи хронологии",
+      "newerEvent": "Событие новее",
+      "olderEvent": "Событие старше",
+      "selectedEvent": "Событие",
+      "noStoredEvents": "Событие могло не сохраниться из-за сэмплинга или срока хранения."
+    },
+    "tags": {
+      "empty": "У issue нет тегов",
+      "lastSeen": "Количество",
+      "unique_one": "{{count}} значение",
+      "unique_few": "{{count}} значения",
+      "unique_many": "{{count}} значений",
+      "unique_other": "{{count}} значений"
+    },
+    "comments": {
+      "new": "Новый комментарий",
+      "add": "Добавить комментарий",
+      "empty": "Комментариев нет",
+      "removeTitle": "Удалить комментарий?"
+    },
+    "reports": {
+      "name": "Имя",
+      "email": "Email",
+      "comments": "Сообщение",
+      "empty": "Отчётов нет"
+    },
+    "selected_one": "Выбрано: {{count}}",
+    "selected_few": "Выбрано: {{count}}",
+    "selected_many": "Выбрано: {{count}}",
+    "selected_other": "Выбрано: {{count}}",
+    "deleteTitle_one": "Удалить {{count}} issue?",
+    "deleteTitle_few": "Удалить {{count}} issue?",
+    "deleteTitle_many": "Удалить {{count}} issues?",
+    "deleteTitle_other": "Удалить {{count}} issues?",
+    "addFilter": "Фильтр",
+    "filterValue": "Значение фильтра",
+    "findFilter": "Найти поле или тег",
+    "filterFields": "Поля запроса",
+    "customValue": "Ввести своё значение",
+    "assignedToMe": "Назначено мне",
+    "allStatuses": "Все статусы",
+    "enterToSearch": "Введите значение и нажмите Enter для поиска",
+    "searchHelp": "Стрелки для выбора подсказки, Enter для поиска. Перед полем можно добавить ! для исключения.",
+    "editFilter": "Изменить значение",
+    "activity24h": "За 24 часа",
+    "activityTotal": "События за 24 часа: {{total}}",
+    "invalidSearch": "Проверьте запрос.",
+    "allEnvironments": "Все окружения",
+    "clearSearch": "Снять ограничения поиска",
+    "results": "Результаты",
+    "mergeTarget": "Основная ошибка",
+    "backToList": "К списку ошибок",
+    "fields": {
+      "is": "Статус",
+      "level": "Уровень",
+      "assigned": "Исполнитель",
+      "release": "Релиз",
+      "platform": "Платформа",
+      "has": "Наличие тега"
+    }
+  },
+  "live": {
+    "title": "Live",
+    "description": "Новые и изменённые issues в реальном времени",
+    "connection": {
+      "connecting": "Подключение",
+      "open": "Онлайн",
+      "error": "Ошибка",
+      "reconnecting": "Переподключение"
+    },
+    "pause": "Пауза",
+    "resume": "Продолжить",
+    "clear": "Очистить",
+    "emptyTitle": "Ожидаем события",
+    "emptyDescription": "Изменения появятся, когда SDK отправит новые события.",
+    "project": "проект #{{id}}",
+    "events_one": "{{count}} событие",
+    "events_few": "{{count}} события",
+    "events_many": "{{count}} событий",
+    "events_other": "{{count}} события",
+    "types": {
+      "issue": {
+        "created": "Новый",
+        "updated": "Обновлён"
+      }
+    },
+    "feedTitle": "События в реальном времени",
+    "pending_one": "{{count}} новое",
+    "pending_few": "{{count}} новых",
+    "pending_many": "{{count}} новых",
+    "pending_other": "{{count}} новых"
+  },
+  "dashboards": {
+    "title": "Дашборды",
+    "description": "Свои доски с виджетами",
+    "create": "Создать дашборд",
+    "createDescription": "Виджеты показывают показатели за последние 24 часа",
+    "empty": "Дашбордов пока нет",
+    "emptyDescription": "Создайте доску, чтобы видеть ключевые показатели в одном месте.",
+    "shared": "Общий",
+    "personal": "Личный",
+    "widgets": "Виджеты",
+    "deleteTitle": "Удалить дашборд «{{name}}»?",
+    "fields": {
+      "name": "Название",
+      "shared": "Общий для команды"
+    },
+    "widget": {
+      "type": "Тип",
+      "title": "Заголовок",
+      "project": "Проект",
+      "metric": "Имя метрики",
+      "add": "Добавить виджет",
+      "remove": "Удалить виджет",
+      "types": {
+        "issues": "Нерешённые issues",
+        "events": "События",
+        "transactions": "Транзакции",
+        "p50": "p50",
+        "p95": "p95",
+        "p99": "p99",
+        "logs": "Логи",
+        "outcomes": "Outcomes",
+        "metric": "Метрика"
+      },
+      "metricProjectRequired": "Выберите проект и метрику для этого виджета",
+      "noData": "Нет данных для виджета"
+    },
+    "edit": "Редактировать дашборд",
+    "preview": "Предпросмотр",
+    "back": "К дашбордам"
+  },
+  "logs": {
+    "traceId": "ID трассировки",
+    "traceIdHint": "32 шестнадцатеричные цифры, дефисы необязательны.",
+    "onlyTrace": "Все логи этой трассировки",
+    "title": "Логи",
+    "description": "Ищите сообщения и переходите к связанным трассировкам.",
+    "allLevels": "Все уровни",
+    "searchPlaceholder": "Текст сообщения",
+    "empty": "Логов за период нет",
+    "columns": {
+      "time": "Время",
+      "level": "Уровень",
+      "message": "Сообщение"
+    },
+    "viewerTitle": "Логи проекта",
+    "viewer": {
+      "defaultTitle": "Логи",
+      "counter": "{{visible}} из {{total}} строк",
+      "capped": "(лимит {{max}})",
+      "streaming": "Поток",
+      "paused": "Пауза",
+      "noMatching": "Совпадений нет",
+      "noLogs": "Логов пока нет",
+      "noMatchingHint": "Измените запрос или включите больше уровней.",
+      "noLogsHint": "Строки появятся, когда SDK пришлёт логи.",
+      "searchPlaceholder": "Поиск по логам…",
+      "searchAria": "Поиск логов",
+      "clearSearch": "Очистить поиск",
+      "loading": "Загрузка логов",
+      "follow": "Следить за выводом",
+      "newLines": "{{count}} новых строк",
+      "levels": {
+        "debug": "Отладка",
+        "info": "Инфо",
+        "warn": "Предупр.",
+        "error": "Ошибки"
+      },
+      "ranges": {
+        "5m": "5 минут",
+        "15m": "15 минут",
+        "1h": "1 час",
+        "24h": "24 часа",
+        "all": "Всё время"
+      },
+      "outputAria": "Вывод: {{title}}"
+    },
+    "level": "Уровень лога",
+    "autoRefresh": "Автообновление",
+    "autoRefreshPaused": "Автообновление на первой странице",
+    "searchMessage": "Поиск по тексту сообщения",
+    "detail": "Запись журнала",
+    "attributes": "Атрибуты"
+  },
+  "releases": {
+    "title": "Релизы",
+    "description": "Версии приложения, source maps и артефакты",
+    "create": "Создать релиз",
+    "createDescription": "Версия обычно выглядит как app@1.2.0",
+    "empty": "Релизов нет",
+    "released": "Выпущен",
+    "unreleased": "Не выпущен",
+    "markReleased": "Отметить выпущенным",
+    "noRef": "Ref не задан",
+    "columns": {
+      "version": "Версия",
+      "ref": "Ref (коммит)",
+      "status": "Статус",
+      "created": "Создан",
+      "projects": "Проекты"
+    },
+    "files": {
+      "title": "Файлы релиза",
+      "file": "Файл",
+      "dist": "Dist",
+      "name": "Имя",
+      "upload": "Загрузить",
+      "empty": "Файлов нет"
+    },
+    "search": "Найти версию релиза",
+    "allStatuses": "Все статусы",
+    "filterStatus": "Статус релиза",
+    "relatedIssues": "Ошибки релиза",
+    "duplicateStatus": "Релиз опубликован",
+    "projects": "Проекты релиза"
+  },
+  "monitors": {
+    "title": "Мониторы",
+    "description": "Check-in задачи (cron) по организации",
+    "all": "Все мониторы",
+    "empty": "Check-in нет",
+    "status": {
+      "ok": "OK",
+      "in_progress": "Выполняется",
+      "error": "Ошибка",
+      "missed": "Пропущен"
+    },
+    "columns": {
+      "monitor": "Монитор",
+      "status": "Статус",
+      "duration": "Длительность",
+      "time": "Время"
+    },
+    "search": "Найти задачу",
+    "latest": "Последние 100 отметок",
+    "history": "История выполнения"
+  },
+  "metrics": {
+    "title": "Метрики",
+    "description": "Счётчики, gauge и distribution из SDK",
+    "namePlaceholder": "Имя метрики, например checkout.duration",
+    "allNames": "Все метрики",
+    "empty": "Метрик за период нет",
+    "columns": {
+      "name": "Имя",
+      "type": "Тип",
+      "count": "Точек",
+      "unit": "Единица"
+    },
+    "select": "Найти метрику",
+    "pointsLimit": "До 200 последних точек за выбранный период",
+    "noPoints": "За выбранный период нет точек"
+  },
+  "transactions": {
+    "title": "Performance",
+    "description": "Транзакции и сводка p50 / p95 / p99",
+    "empty": "Транзакций за период нет",
+    "latencyP95": "Задержка p95",
+    "byName": "Операции по запросам",
+    "viewTrace": "Открыть trace",
+    "spans": "Спаны",
+    "tags": "Теги",
+    "payload": "Payload",
+    "release": "Релиз",
+    "summary": {
+      "count": "Транзакций",
+      "errorRate": "Error rate"
+    },
+    "columns": {
+      "name": "Имя",
+      "op": "Операция",
+      "status": "Статус",
+      "duration": "Длительность",
+      "started": "Начало"
+    },
+    "recent": "Транзакции за выбранный период",
+    "allNames": "Все операции"
+  },
+  "traces": {
+    "sql": "SQL-запрос",
+    "title": "Trace",
+    "transactions": "Транзакций",
+    "totalDuration": "Общая длительность",
+    "empty": "В trace нет транзакций",
+    "waterfall": "Водопад спанов",
+    "span": "Спан",
+    "duration": "Длительность",
+    "criticalPath": "Выделить критический путь",
+    "resetZoom": "Сбросить масштаб",
+    "closeDetail": "Закрыть детали спана",
+    "meta": {
+      "spans_one": "{{count}} спан",
+      "spans_few": "{{count}} спана",
+      "spans_many": "{{count}} спанов",
+      "spans_other": "{{count}} спана",
+      "services_one": "{{count}} сервис",
+      "services_few": "{{count}} сервиса",
+      "services_many": "{{count}} сервисов",
+      "services_other": "{{count}} сервиса",
+      "errors_one": "{{count}} ошибка",
+      "errors_few": "{{count}} ошибки",
+      "errors_many": "{{count}} ошибок",
+      "errors_other": "{{count}} ошибки"
+    },
+    "spans_one": "{{count}} спан",
+    "spans_few": "{{count}} спана",
+    "spans_many": "{{count}} спанов",
+    "spans_other": "{{count}} спанов"
+  },
+  "replays": {
+    "title": "Replays",
+    "description": "Записи сессий пользователей",
+    "detail": "Replay",
+    "empty": "Replays нет",
+    "columns": {
+      "id": "Replay ID",
+      "segments": "Сегментов",
+      "first": "Первый сегмент",
+      "last": "Последний сегмент"
+    },
+    "segments": {
+      "id": "№",
+      "kind": "Тип",
+      "time": "Время",
+      "empty": "Сегментов нет",
+      "pick": "Выберите сегмент",
+      "payload": "Сегмент {{id}}"
+    },
+    "playback": "Воспроизведение",
+    "playbackError": "Не удалось открыть запись",
+    "incomplete": "Запись неполная",
+    "incompleteDescription": "Для воспроизведения нужен полный снимок страницы. Сохранённые сегменты доступны отдельно.",
+    "duration": "Длительность {{duration}}",
+    "kinds": {
+      "event": "Метаданные",
+      "recording": "Запись"
+    },
+    "searchRecent": "Поиск среди последних 50 повторов",
+    "durationColumn": "Длительность",
+    "search": "Поиск повтора по ID"
+  },
+  "profiles": {
+    "title": "Профили",
+    "description": "Профили CPU из SDK",
+    "detail": "Профиль",
+    "empty": "Профилей нет",
+    "raw": "Исходные данные",
+    "columns": {
+      "id": "ID",
+      "time": "Время"
+    },
+    "functions": {
+      "title": "Топ функций по сэмплам",
+      "name": "Функция",
+      "samples": "Сэмплов",
+      "root": "Все стеки"
+    },
+    "transaction": "Открыть транзакцию",
+    "graph": "Flame graph",
+    "unsupported": "В профиле нет поддерживаемых стеков",
+    "searchRecent": "Поиск среди последних 50 профилей",
+    "search": "Поиск по ID, релизу или окружению"
+  },
+  "uptime": {
+    "title": "Uptime",
+    "description": "HTTP-проверки доступности сервисов",
+    "create": "Добавить монитор",
+    "createDescription": "Проверка выполняется с заданным интервалом",
+    "empty": "Мониторов нет",
+    "notChecked": "Не проверялся",
+    "removeTitle": "Удалить монитор «{{name}}»?",
+    "columns": {
+      "name": "Монитор",
+      "interval": "Интервал",
+      "status": "Статус",
+      "checked": "Проверен"
+    },
+    "form": {
+      "interval": "Интервал, сек",
+      "timeout": "Таймаут, сек",
+      "expectedStatus": "Ожидаемый статус"
+    },
+    "history": "История проверок",
+    "state": "Состояние"
+  },
+  "alerts": {
+    "title": "Алерты",
+    "description": "Правила уведомлений и история доставок",
+    "create": "Создать правило",
+    "edit": "Правило алерта",
+    "formDescription": "Каналы получают уведомления, когда правило срабатывает",
+    "empty": "Правил нет",
+    "test": "Тест",
+    "testSent": "Тестовое уведомление отправлено",
+    "removeTitle": "Удалить правило «{{name}}»?",
+    "cooldown": "Пауза, сек",
+    "threshold": "Порог",
+    "window": "Окно, мин",
+    "filters": "Фильтры (JSON)",
+    "invalidFilters": "Фильтры должны быть JSON-объектом",
+    "channels": "Каналы",
+    "columns": {
+      "name": "Название",
+      "kind": "Тип",
+      "channels": "Каналы",
+      "status": "Статус"
+    },
+    "kinds": {
+      "new_issue": "Новый issue",
+      "regression": "Регрессия",
+      "event_frequency": "Частота событий",
+      "metric": "Метрика"
+    },
+    "channel": {
+      "type": "Канал",
+      "url": "URL (webhook / Slack)",
+      "secret": "Секрет (webhook)",
+      "to": "Получатель (email)",
+      "chatId": "Chat ID (Telegram)",
+      "token": "Токен (Telegram)",
+      "add": "Добавить канал",
+      "remove": "Удалить канал",
+      "types": {
+        "email": "Email",
+        "webhook": "Webhook",
+        "slack": "Slack",
+        "telegram": "Telegram"
+      },
+      "configured": "Сохранено",
+      "from": "Отправитель",
+      "replaceHint": "Введите новое значение, чтобы заменить сохранённое."
+    },
+    "deliveries": {
+      "title": "История доставок",
+      "empty": "Доставок пока нет",
+      "attempts": "Попыток",
+      "error": "Ошибка",
+      "time": "Время"
+    },
+    "metric": "Метрика",
+    "metrics": {
+      "error_rate": "Доля ошибок",
+      "p50_ms": "p50, мс",
+      "p95_ms": "p95, мс",
+      "p99_ms": "p99, мс",
+      "transactions": "Количество транзакций"
+    },
+    "rules": "Правила",
+    "searchRules": "Найти правило"
+  },
+  "debugFiles": {
+    "title": "Debug-файлы",
+    "description": "Символы для нативной символикации",
+    "upload": "Загрузка файла",
+    "file": "Файл (dSYM, ELF, PDB…)",
+    "uploadButton": "Загрузить",
+    "empty": "Debug-файлов нет",
+    "removeTitle": "Удалить debug-файл?",
+    "columns": {
+      "arch": "Архитектура",
+      "format": "Формат",
+      "size": "Размер, байт"
+    }
+  },
+  "pages": {
+    "notFound": {
+      "title": "Страница не найдена",
+      "description": "Такого адреса не существует.",
+      "back": "На главную"
+    }
+  },
+  "json": {
+    "tree": "Дерево",
+    "search": "Поиск ключей и значений",
+    "clearSearch": "Очистить поиск",
+    "previousMatch": "Предыдущее совпадение",
+    "nextMatch": "Следующее совпадение",
+    "noMatches": "Совпадений нет",
+    "expandAll": "Развернуть всё",
+    "collapseAll": "Свернуть всё",
+    "copyJson": "Копировать JSON",
+    "copyPath": "Копировать путь",
+    "copyValue": "Копировать значение",
+    "copied": "Скопировано",
+    "showMore": "Показать ещё",
+    "showLess": "Свернуть",
+    "root": "Корень",
+    "statusHint": "Навигация по JSON"
+  },
+  "files": {
+    "selected": "{{name}} · {{size}}",
+    "uploading": "Загрузка файла…",
+    "uploaded": "Файл загружен",
+    "choose": "Выберите файл",
+    "debugHelp": "Загрузите нативный отладочный файл для символикации. Source maps загружаются в файлах релиза.",
+    "upload": "Загрузить файл"
+  }
+}

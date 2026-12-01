@@ -1,10 +1,13 @@
 """Сервис чтения телеметрии."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from erivo.api.errors import not_found
+from erivo.api.errors import DomainError, not_found
+from erivo.api.pagination import Cursor, decode, encode
 from erivo.core.db import Database
 from erivo.domains.identity.entities import AuthenticatedUser
 from erivo.domains.issues.access import IssueAccess
@@ -28,6 +31,13 @@ from erivo.domains.telemetry.schemas import (
 )
 
 
+@dataclass(frozen=True, slots=True)
+class TelemetryPage[T]:
+    items: list[T]
+    previous: str | None
+    next: str | None
+
+
 class TelemetryService:
     def __init__(self, database: Database) -> None:
         self._database = database
@@ -38,14 +48,22 @@ class TelemetryService:
         organization_ref: str,
         project_ref: str,
         limit: int = 100,
-    ) -> list[Transaction]:
+        period: str | None = None,
+        name: str | None = None,
+        cursor: str | None = None,
+    ) -> TelemetryPage[Transaction]:
+        since = _since(period)
+        marker = _time_cursor(cursor)
         async with self._database.session() as session:
             project = await ProjectAccess(session).require(
                 user,
                 organization_ref,
                 project_ref,
             )
-            return await TelemetryRepository(session).transactions(project.id, limit)
+            rows = await TelemetryRepository(session).transactions(
+                project.id, limit + 1, since, name, marker
+            )
+        return _time_page(rows, limit, marker, lambda row: (row.started_at, row.id))
 
     async def transaction(
         self,
@@ -142,15 +160,21 @@ class TelemetryService:
         organization_ref: str,
         project_ref: str,
         limit: int = 50,
-    ) -> list[ReplaySummaryOut]:
+        period: str | None = None,
+        query: str | None = None,
+        cursor: str | None = None,
+    ) -> TelemetryPage[ReplaySummaryOut]:
+        marker = _time_cursor(cursor)
         async with self._database.session() as session:
             project = await ProjectAccess(session).require(
                 user,
                 organization_ref,
                 project_ref,
             )
-            rows = await TelemetryRepository(session).replays(project.id, limit)
-        return [
+            rows = await TelemetryRepository(session).replays(
+                project.id, limit + 1, _since(period), query, marker
+            )
+        result = [
             ReplaySummaryOut(
                 replay_id=replay_id,
                 first_seen=first,
@@ -159,6 +183,7 @@ class TelemetryService:
             )
             for replay_id, first, last, count in rows
         ]
+        return _time_page(result, limit, marker, lambda row: (row.last_seen, row.replay_id))
 
     async def replay(
         self,
@@ -195,15 +220,22 @@ class TelemetryService:
         organization_ref: str,
         project_ref: str,
         limit: int = 50,
-    ) -> list[ProfileSummaryOut]:
+        period: str | None = None,
+        query: str | None = None,
+        cursor: str | None = None,
+    ) -> TelemetryPage[ProfileSummaryOut]:
+        marker = _time_cursor(cursor)
         async with self._database.session() as session:
             project = await ProjectAccess(session).require(
                 user,
                 organization_ref,
                 project_ref,
             )
-            rows = await TelemetryRepository(session).profiles(project.id, limit)
-        return [ProfileSummaryOut.model_validate(row) for row in rows]
+            rows = await TelemetryRepository(session).profiles(
+                project.id, limit + 1, _since(period), query, marker
+            )
+        result = [ProfileSummaryOut.model_validate(row) for row in rows]
+        return _time_page(result, limit, marker, lambda row: (row.timestamp, row.id))
 
     async def profile(
         self,
@@ -231,6 +263,8 @@ class TelemetryService:
         period: str = "24h",
         name: str | None = None,
         limit: int = 500,
+        metric_type: str | None = None,
+        unit: str | None = None,
     ) -> list[MetricPointOut]:
         since = datetime.now(UTC) - timedelta(seconds=_period_seconds(period))
         async with self._database.session() as session:
@@ -239,7 +273,9 @@ class TelemetryService:
                 organization_ref,
                 project_ref,
             )
-            rows = await TelemetryRepository(session).metrics(project.id, since, name, limit)
+            rows = await TelemetryRepository(session).metrics(
+                project.id, since, name, limit, metric_type, unit
+            )
         return [MetricPointOut.model_validate(row) for row in rows]
 
     async def metric_summary(
@@ -287,28 +323,35 @@ class TelemetryService:
         limit: int = 100,
         query: str | None = None,
         period: str | None = None,
-    ) -> list[LogRecord]:
-        since = datetime.now(UTC) - timedelta(seconds=_period_seconds(period)) if period else None
+        cursor: str | None = None,
+        trace_id: UUID | None = None,
+    ) -> TelemetryPage[LogRecord]:
+        since = _since(period)
+        marker = _time_cursor(cursor)
         async with self._database.session() as session:
-            repository = TelemetryRepository(session)
+            project_id = None
             if project_ref:
                 project = await ProjectAccess(session).require(
                     user,
                     organization_ref,
                     project_ref,
                 )
-                return await repository.logs(project.id, limit, level, query, since)
-            organization = await OrganizationAccess(session).require(
-                user,
-                organization_ref,
-            )
-            return await repository.logs_for_organization(
-                organization.organization.id,
-                limit,
+                organization_id = project.organization_id
+                project_id = project.id
+            else:
+                organization = await OrganizationAccess(session).require(user, organization_ref)
+                organization_id = organization.organization.id
+            rows = await TelemetryRepository(session).logs(
+                organization_id,
+                project_id,
+                limit + 1,
                 level,
                 query,
                 since,
+                marker,
+                trace_id,
             )
+        return _time_page(rows, limit, marker, lambda row: (row.timestamp, row.id))
 
     async def check_ins(
         self,
@@ -316,16 +359,25 @@ class TelemetryService:
         organization_ref: str,
         monitor_slug: str | None,
         limit: int = 100,
+        project_ref: str | None = None,
+        kind: str | None = None,
     ) -> list[CheckIn]:
         async with self._database.session() as session:
             organization = await OrganizationAccess(session).require(
                 user,
                 organization_ref,
             )
+            project = (
+                await ProjectAccess(session).require(user, organization_ref, project_ref)
+                if project_ref
+                else None
+            )
             return await TelemetryRepository(session).check_ins(
                 organization.organization.id,
                 limit,
                 monitor_slug,
+                project.id if project else None,
+                kind,
             )
 
     async def user_reports(
@@ -341,6 +393,37 @@ class TelemetryService:
                 issue_id,
                 limit,
             )
+
+
+def _since(period: str | None) -> datetime | None:
+    return datetime.now(UTC) - timedelta(seconds=_period_seconds(period)) if period else None
+
+
+def _time_cursor(cursor: str | None) -> Cursor[datetime] | None:
+    marker = decode(cursor, datetime.fromisoformat) if cursor else None
+    if marker and not 0 <= marker.identifier < 2**128:
+        raise DomainError(400, "invalid_cursor", "Invalid cursor")
+    return marker
+
+
+def _time_page[T](
+    rows: list[T],
+    limit: int,
+    marker: Cursor[datetime] | None,
+    position: Callable[[T], tuple[datetime, UUID]],
+) -> TelemetryPage[T]:
+    extra = len(rows) > limit
+    items = rows[:limit]
+    reverse = marker is not None and marker.previous
+    if reverse:
+        items.reverse()
+    if not items:
+        return TelemetryPage(items, None, None)
+    first_at, first_id = position(items[0])
+    last_at, last_id = position(items[-1])
+    previous = encode(first_at, str(first_id.int), True) if (extra if reverse else marker) else None
+    next_cursor = encode(last_at, str(last_id.int)) if (marker if reverse else extra) else None
+    return TelemetryPage(items, previous, next_cursor)
 
 
 def _percentile(values: list[int], ratio: float) -> int | None:
@@ -359,8 +442,6 @@ def _period_seconds(value: str) -> int:
         if not 0 < seconds <= 366 * 86400:
             raise ValueError
     except (ValueError, KeyError):
-        from erivo.api.errors import DomainError
-
         raise DomainError(400, "invalid_period", "Invalid period") from None
     return seconds
 

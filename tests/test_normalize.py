@@ -21,13 +21,13 @@ def test_normalization_auto_ip_future_timestamp():
                 "user": {"ip_address": "{{auto}}"},
                 "tags": [["foo", "bar"]],
                 "message": "failure",
+                "breadcrumbs": {"values": [{"category": "navigation", "message": "opened page"}]},
             }
         ),
     )
     event = normalize(entry)
     assert event.timestamp == event.received
     assert event.tags["foo"] == "bar"
-    assert (
-        orjson.loads(zstandard.ZstdDecompressor().decompress(event.payload))["user"]["ip_address"]
-        == "1.2.3.4"
-    )
+    payload = orjson.loads(zstandard.ZstdDecompressor().decompress(event.payload))
+    assert payload["user"]["ip_address"] == "1.2.3.4"
+    assert payload["breadcrumbs"]["values"][0]["category"] == "navigation"

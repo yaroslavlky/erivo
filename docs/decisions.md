@@ -82,6 +82,14 @@ redis-py: mature asyncio Redis/Valkey client; Brotli для протокола; 
 - При `ANALYTICS_ENGINE=duckdb` приложение проверяет наличие расширения на старте и падает с понятной ошибкой, если его нет.
 - На SQLite `ANALYTICS_ENGINE=duckdb` запрещён на уровне настроек.
 
+## Frontend
+
+- Интерфейс находится в `frontend/` и использует React 19, Rsbuild и shadcn/ui.
+- Rsbuild собирает в `erivo/static`. Бэкенд монтирует каталог на `/` и отдаёт `index.html` на клиентские маршруты React Router; отсутствующий файл статики возвращает `404`.
+- API вызывается с текущего origin (`PUBLIC_API_URL` пуст по умолчанию). В dev-режиме Rsbuild проксирует `/api` на `127.0.0.1:8000`.
+- Dockerfile собирает фронтенд на стадии `node:24-alpine` и копирует готовую статику в runtime-образ.
+- `compose.lite.yaml` содержит одноразовый сервис `seed`: после healthy `app` он наполняет стенд через management API (`seed_many` и `seed_telemetry`) и завершается. Повторный `up` добавляет ещё данные; чтобы начать с чистого листа, удалите volume.
+
 ## MCP
 
 - `python -m erivo mcp` запускает отдельный процесс в том же образе. Он не подключается к БД и не использует backend-настройки: только `ERIVO_URL` и токен.

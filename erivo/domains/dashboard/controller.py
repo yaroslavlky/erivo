@@ -40,6 +40,18 @@ async def create_dashboard(
     return await service.create_dashboard(user, org, body)
 
 
+@router.put("/organizations/{org}/dashboards/{dashboard_id}/", response_model=DashboardConfigOut)
+async def update_dashboard(
+    org: str,
+    dashboard_id: int,
+    body: DashboardIn,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[DashboardService],
+) -> DashboardConfigOut:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.update_dashboard(user, org, dashboard_id, body)
+
+
 @router.delete("/organizations/{org}/dashboards/{dashboard_id}/", status_code=204)
 async def delete_dashboard(
     org: str,

@@ -12,11 +12,12 @@ from dishka.integrations.fastapi import DishkaRoute, setup_dishka
 from fastapi import APIRouter, FastAPI, Request
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from redis.asyncio import Redis
+from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import (
     JSONResponse,
     PlainTextResponse,
-    RedirectResponse,
+    Response,
 )
 from starlette.routing import Route
 from starlette.staticfiles import StaticFiles
@@ -44,6 +45,25 @@ def operation_id(route: Any) -> str:
     tags = getattr(route, "tags", None) or ["system"]
     checksum = abs(zlib.crc32(route.path.encode()))
     return f"{tags[0]}_{route.name}_{checksum}"
+
+
+class SinglePageFiles(StaticFiles):
+    """Отдаёт index.html на клиентские маршруты React Router."""
+
+    async def get_response(self, path: str, scope: Any) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as error:
+            reserved = {"api", "health", "webhook", "metrics", "docs"}
+            parts = path.split("/")
+            release_page = len(parts) >= 4 and parts[0] == "o" and parts[2] == "releases"
+            if (
+                error.status_code != 404
+                or ("." in parts[-1] and not release_page)
+                or parts[0] in reserved
+            ):
+                raise
+            return await super().get_response("index.html", scope)
 
 
 class ManagementCors:
@@ -112,8 +132,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     health = APIRouter(route_class=DishkaRoute, tags=["system"])
 
-    @health.post("/demo/webhook", include_in_schema=False)
-    async def demo_webhook() -> dict[str, bool]:
+    @health.post("/webhook/alerts", include_in_schema=False)
+    async def alert_webhook() -> dict[str, bool]:
         return {"ok": True}
 
     @health.get("/health/live")
@@ -158,13 +178,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health)
 
-    static_directory = Path(__file__).resolve().parent.parent / "static"
-    app.mount("/demo", StaticFiles(directory=static_directory, html=True), name="demo")
-
-    @app.get("/", include_in_schema=False)
-    async def root() -> RedirectResponse:
-        return RedirectResponse("/demo/")
-
     def raw_endpoint(kind: str) -> Any:
         async def endpoint(request: Request) -> Any:
             request.path_params["kind"] = kind
@@ -180,6 +193,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     raw_endpoint(kind),
                     methods=["POST", "OPTIONS"],
                 )
+            )
+
+    static_directory = Path(__file__).resolve().parent.parent / "static"
+    if static_directory.is_dir():
+        app.mount("/", SinglePageFiles(directory=static_directory, html=True), name="ui")
+    else:
+
+        @app.get("/", include_in_schema=False)
+        async def root() -> PlainTextResponse:
+            return PlainTextResponse(
+                "Frontend is not built. Run `npm run build` in frontend.",
+                status_code=503,
             )
 
     return app

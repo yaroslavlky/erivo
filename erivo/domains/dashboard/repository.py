@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from erivo.domains.dashboard.models import Dashboard
@@ -36,6 +36,21 @@ class DashboardRepository:
         self._session.add(dashboard)
         await self._session.flush()
         return dashboard
+
+    async def update_dashboard(
+        self, organization_id: int, user_id: int, dashboard_id: int, values: dict[str, Any]
+    ) -> Dashboard | None:
+        statement = (
+            update(Dashboard)
+            .where(
+                Dashboard.id == dashboard_id,
+                Dashboard.organization_id == organization_id,
+                Dashboard.user_id == user_id,
+            )
+            .values(**values)
+            .returning(Dashboard)
+        )
+        return await self._session.scalar(statement)
 
     async def find_dashboard(self, dashboard_id: int) -> Dashboard | None:
         return await self._session.get(Dashboard, dashboard_id)

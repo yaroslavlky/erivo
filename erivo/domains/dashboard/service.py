@@ -3,7 +3,7 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 
-from erivo.api.errors import DomainError
+from erivo.api.errors import DomainError, not_found
 from erivo.core.db import Database
 from erivo.domains.dashboard.repository import DashboardRepository
 from erivo.domains.dashboard.schemas import (
@@ -55,6 +55,22 @@ class DashboardService:
             )
         return DashboardConfigOut.model_validate(row)
 
+    async def update_dashboard(
+        self,
+        user: AuthenticatedUser,
+        organization_ref: str,
+        dashboard_id: int,
+        body: DashboardIn,
+    ) -> DashboardConfigOut:
+        async with self._database.transaction() as session:
+            organization = await OrganizationAccess(session).require(user, organization_ref)
+            row = await DashboardRepository(session).update_dashboard(
+                organization.organization.id, user.id, dashboard_id, body.model_dump()
+            )
+            if row is None:
+                raise not_found()
+        return DashboardConfigOut.model_validate(row)
+
     async def delete_dashboard(
         self,
         user: AuthenticatedUser,
@@ -69,8 +85,6 @@ class DashboardService:
                 or row.organization_id != organization.organization.id
                 or row.user_id != user.id
             ):
-                from erivo.api.errors import not_found
-
                 raise not_found()
             await DashboardRepository(session).delete_dashboard(row)
 

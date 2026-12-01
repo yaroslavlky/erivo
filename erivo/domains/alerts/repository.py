@@ -16,6 +16,8 @@ from erivo.domains.alerts.models import (
 from erivo.domains.issues.models import Issue, IssueTagValue
 from erivo.domains.telemetry.models import Transaction
 
+DELIVERY_CHANNEL = "_channel_id"
+
 
 @dataclass(frozen=True, slots=True)
 class OutboxEvent:
@@ -47,11 +49,15 @@ class AlertRepository:
         )
         return list((await self._session.scalars(statement)).all())
 
-    async def get_rule(self, project_id: int, rule_id: int) -> AlertRule | None:
+    async def get_rule(
+        self, project_id: int, rule_id: int, *, lock: bool = False
+    ) -> AlertRule | None:
         statement = select(AlertRule).where(
             AlertRule.id == rule_id,
             AlertRule.project_id == project_id,
         )
+        if lock:
+            statement = for_update(statement, self._session)
         return await self._session.scalar(statement)
 
     async def create_rule(self, project_id: int, values: dict[str, Any]) -> AlertRule:
@@ -76,6 +82,7 @@ class AlertRepository:
             .where(AlertRule.id == rule_id, AlertRule.project_id == project_id)
             .values(**values)
             .returning(AlertRule)
+            .execution_options(populate_existing=True)
         )
         return await self._session.scalar(statement)
 
@@ -133,7 +140,20 @@ class AlertRepository:
             )
             .order_by(AlertRule.id)
         )
-        return list((await self._session.scalars(statement)).all())
+        return list((await self._session.scalars(for_update(statement, self._session))).all())
+
+    async def identify_pending_channels(self, rule_id: int, channels: list[str]) -> None:
+        statement = select(AlertDelivery).where(
+            AlertDelivery.rule_id == rule_id,
+            AlertDelivery.status == "pending",
+            AlertDelivery.payload[DELIVERY_CHANNEL].as_string().is_(None),
+        )
+        for delivery in await self._session.scalars(for_update(statement, self._session)):
+            index = delivery.action_index
+            delivery.payload = {
+                **delivery.payload,
+                DELIVERY_CHANNEL: channels[index] if 0 <= index < len(channels) else "",
+            }
 
     async def has_tag(self, issue_id: int, key: str, value: str) -> bool:
         statement = select(IssueTagValue.issue_id).where(

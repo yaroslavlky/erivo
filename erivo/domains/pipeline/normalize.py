@@ -28,6 +28,8 @@ class RawEvent(msgspec.Struct):
     message: str | None = None
     logentry: dict[str, Any] | None = None
     exception: dict[str, Any] | None = None
+    stacktrace: Any = None
+    breadcrumbs: Any = None
     fingerprint: list[str] | None = None
     tags: dict[str, Any] | list[list[str]] | None = None
     user: dict[str, Any] | None = None

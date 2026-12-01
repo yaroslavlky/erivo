@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Any, Literal
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 from pydash import omit
@@ -10,6 +11,7 @@ from pydash import omit
 class Action(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
+    id: UUID | None = None
     type: Literal["email", "webhook", "slack", "telegram"]
     url: HttpUrl | None = None
     secret: str | None = None
@@ -48,8 +50,24 @@ class RuleOut(BaseModel):
 
     def redacted(self) -> "RuleOut":
         return self.model_copy(
-            update={"actions": [omit(action, "secret", "token", "url") for action in self.actions]}
+            update={
+                "actions": [
+                    {
+                        **omit(action, *CHANNEL_CREDENTIALS),
+                        "id": action_id(self.id, index, action),
+                        "configured": [key for key in CHANNEL_CREDENTIALS if action.get(key)],
+                    }
+                    for index, action in enumerate(self.actions)
+                ]
+            }
         )
+
+
+CHANNEL_CREDENTIALS = ("url", "secret", "token")
+
+
+def action_id(rule_id: int, index: int, action: dict[str, Any]) -> str:
+    return action["id"] if "id" in action else str(uuid5(NAMESPACE_URL, f"erivo:{rule_id}:{index}"))
 
 
 class DeliveryOut(BaseModel):

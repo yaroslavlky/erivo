@@ -1,11 +1,12 @@
 """HTTP-маршруты телеметрии."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 
+from erivo.api.pagination import set_links
 from erivo.domains.identity.entities import AuthenticatedUser
 from erivo.domains.telemetry.schemas import (
     CheckInOut,
@@ -24,7 +25,7 @@ from erivo.domains.telemetry.schemas import (
     UptimeMonitorOut,
     UserReportOut,
 )
-from erivo.domains.telemetry.service import TelemetryService
+from erivo.domains.telemetry.service import TelemetryPage, TelemetryService
 from erivo.domains.telemetry.uptime import UptimeService
 
 router = APIRouter(route_class=DishkaRoute, tags=["telemetry"])
@@ -37,13 +38,19 @@ router = APIRouter(route_class=DishkaRoute, tags=["telemetry"])
 async def list_transactions(
     org: str,
     project: str,
+    request: Request,
+    response: Response,
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    period: str | None = None,
+    name: Annotated[str | None, Query(max_length=500)] = None,
+    cursor: str | None = None,
 ) -> list[TransactionOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    rows = await service.transactions(user, org, project, limit)
-    return [TransactionOut.model_validate(row) for row in rows]
+    page = await service.transactions(user, org, project, limit, period, name, cursor)
+    _page_links(request, response, page)
+    return [TransactionOut.model_validate(row) for row in page.items]
 
 
 @router.get(
@@ -119,9 +126,11 @@ async def list_metrics(
     period: str = "24h",
     name: str | None = None,
     limit: Annotated[int, Query(ge=1, le=2000)] = 500,
+    metric_type: str | None = None,
+    unit: str | None = None,
 ) -> list[MetricPointOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    return await service.metrics(user, org, project, period, name, limit)
+    return await service.metrics(user, org, project, period, name, limit, metric_type, unit)
 
 
 @router.get(
@@ -146,12 +155,19 @@ async def metric_summary(
 async def list_replays(
     org: str,
     project: str,
+    request: Request,
+    response: Response,
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: str | None = None,
+    period: str | None = None,
+    query: Annotated[str | None, Query(max_length=200)] = None,
 ) -> list[ReplaySummaryOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    return await service.replays(user, org, project, limit)
+    page = await service.replays(user, org, project, limit, period, query, cursor)
+    _page_links(request, response, page)
+    return page.items
 
 
 @router.get(
@@ -176,12 +192,19 @@ async def get_replay(
 async def list_profiles(
     org: str,
     project: str,
+    request: Request,
+    response: Response,
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: str | None = None,
+    period: str | None = None,
+    query: Annotated[str | None, Query(max_length=200)] = None,
 ) -> list[ProfileSummaryOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    return await service.profiles(user, org, project, limit)
+    page = await service.profiles(user, org, project, limit, period, query, cursor)
+    _page_links(request, response, page)
+    return page.items
 
 
 @router.get(
@@ -229,6 +252,22 @@ async def create_uptime_monitor(
     return await service.create(user, org, project, body)
 
 
+@router.put(
+    "/projects/{org}/{project}/uptime-monitors/{monitor_id}/",
+    response_model=UptimeMonitorOut,
+)
+async def update_uptime_monitor(
+    org: str,
+    project: str,
+    monitor_id: int,
+    body: UptimeMonitorIn,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[UptimeService],
+) -> UptimeMonitorOut:
+    user.require_scope("project:write", "project:admin", "event:admin")
+    return await service.update(user, org, project, monitor_id, body)
+
+
 @router.delete(
     "/projects/{org}/{project}/uptime-monitors/{monitor_id}/",
     status_code=204,
@@ -247,32 +286,42 @@ async def delete_uptime_monitor(
 @router.get("/organizations/{org}/logs/", response_model=list[LogOut])
 async def organization_logs(
     org: str,
+    request: Request,
+    response: Response,
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     level: str | None = None,
     query: Annotated[str | None, Query(max_length=200)] = None,
     period: str | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    cursor: str | None = None,
+    trace_id: UUID | None = None,
 ) -> list[LogOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    rows = await service.logs(user, org, None, level, limit, query, period)
-    return [LogOut.model_validate(row) for row in rows]
+    page = await service.logs(user, org, None, level, limit, query, period, cursor, trace_id)
+    _page_links(request, response, page)
+    return [LogOut.model_validate(row) for row in page.items]
 
 
 @router.get("/projects/{org}/{project}/logs/", response_model=list[LogOut])
 async def project_logs(
     org: str,
     project: str,
+    request: Request,
+    response: Response,
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     level: str | None = None,
     query: Annotated[str | None, Query(max_length=200)] = None,
     period: str | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    cursor: str | None = None,
+    trace_id: UUID | None = None,
 ) -> list[LogOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    rows = await service.logs(user, org, project, level, limit, query, period)
-    return [LogOut.model_validate(row) for row in rows]
+    page = await service.logs(user, org, project, level, limit, query, period, cursor, trace_id)
+    _page_links(request, response, page)
+    return [LogOut.model_validate(row) for row in page.items]
 
 
 @router.get("/organizations/{org}/monitors/", response_model=list[CheckInOut])
@@ -281,9 +330,11 @@ async def list_check_ins(
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    project: str | None = None,
+    kind: Literal["cron", "uptime"] | None = None,
 ) -> list[CheckInOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    rows = await service.check_ins(user, org, None, limit)
+    rows = await service.check_ins(user, org, None, limit, project, kind)
     return [CheckInOut.model_validate(row) for row in rows]
 
 
@@ -297,9 +348,11 @@ async def monitor_checks(
     user: FromDishka[AuthenticatedUser],
     service: FromDishka[TelemetryService],
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    project: str | None = None,
+    kind: Literal["cron", "uptime"] | None = None,
 ) -> list[CheckInOut]:
     user.require_scope("event:read", "event:write", "event:admin")
-    rows = await service.check_ins(user, org, monitor_slug, limit)
+    rows = await service.check_ins(user, org, monitor_slug, limit, project, kind)
     return [CheckInOut.model_validate(row) for row in rows]
 
 
@@ -321,3 +374,7 @@ async def user_reports(
     user.require_scope("event:read", "event:write", "event:admin")
     rows = await service.user_reports(user, issue_id, org, limit)
     return [UserReportOut.model_validate(row) for row in rows]
+
+
+def _page_links[T](request: Request, response: Response, page: TelemetryPage[T]) -> None:
+    set_links(request, response, page.previous, page.next, bool(page.previous), bool(page.next))
