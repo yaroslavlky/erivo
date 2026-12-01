@@ -237,7 +237,7 @@ export SENTRY_PROJECT=app
 - Email, IP и заголовки запроса по умолчанию не попадают в контекст.
 - `MCP_ORG` и `MCP_PROJECT` ограничивают агента одним тенантом.
 
-Запуск и настройка Cursor/Claude Code: [docs/mcp.md](docs/mcp.md).
+Запуск и настройка MCP: [архитектура](docs/architecture.md#mcp).
 
 ### Команда, доступ и API
 
@@ -379,7 +379,7 @@ Erivo уже работает end-to-end и покрывает основные 
 - MCP работает с одним токеном; OAuth и multi-tenant hosted MCP — следующий этап.
 - Перед публичным продакшеном нужны TLS reverse proxy, замена секретов, ограничение egress, проверка SSRF и нагрузочный тест на вашем железе.
 
-Полный чек-лист и известные отступления: [docs/verification.md](docs/verification.md), [docs/decisions.md](docs/decisions.md).
+Проверки и известные ограничения: [архитектура](docs/architecture.md#проверка-и-открытые-ограничения).
 
 ## Документация и разработка
 
@@ -391,11 +391,8 @@ make migrate      # Alembic
 make speed-test   # ingest, pipeline, API, ресурсы
 ```
 
-- [docs/decisions.md](docs/decisions.md) — архитектурные решения и отступления.
-- [docs/verification.md](docs/verification.md) — что проверено, а что нет.
-- [docs/mcp.md](docs/mcp.md) — MCP-сервер и настройка AI-клиентов.
-- [docs/protocol-notes.md](docs/protocol-notes.md) — заметки по Sentry-протоколу.
-- [docs/specification.md](docs/specification.md) — исходное ТЗ.
+- [Спецификация](docs/specification.md) — требования, границы и критерии проверки.
+- [Архитектура](docs/architecture.md) — устройство, потоки данных, развёртывание и ограничения.
 
 Фронтенд в `frontend/` использует React 19, Rsbuild и shadcn/ui.
 

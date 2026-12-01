@@ -30,7 +30,7 @@ description: Самопроверка читаемости, типизации, 
 
 **Файлы для агентов в репозитории.** Создай их на этапе 2 раздела 17.
 
-- AGENTS.md в корне, не длиннее одного экрана: что это за проект, команды (make check, make test, make migrate), карта каталогов, главные запреты (разделы 3 и 6), ссылка на docs/decisions.md.
+- AGENTS.md в корне, не длиннее одного экрана: что это за проект, команды (make check, make test, make migrate), карта каталогов, ключевые ограничения и ссылки на docs/specification.md и docs/architecture.md.
 - .claude/skills/python-backend-style/SKILL.md. Поле name: python-backend-style, description: когда применять (проектирование структуры, добавление доменных операций, упрощение кода). Тело — раздел 6 этого промпта.
 - .claude/skills/fastapi-practices/SKILL.md. Тело — раздел 20.
 - .claude/skills/readability-review/SKILL.md. Тело — раздел 21 и промпты ниже.
