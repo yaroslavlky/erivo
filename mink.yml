@@ -1,0 +1,207 @@
+version: 1
+repository:
+  name: Erivo
+  description: Backend development and local services
+commands:
+  install:
+    kind: command
+    name: Install Python dependencies
+    exec: uv
+    args: [sync]
+  lock:
+    kind: command
+    name: Update Python lockfile
+    exec: uv
+    args: [lock]
+  format:
+    kind: command
+    name: Format Python code
+    exec: uv
+    args: [run, ruff, format, .]
+  format-check:
+    kind: command
+    name: Check Python formatting
+    exec: uv
+    args: [run, ruff, format, --check, .]
+  lint-code:
+    kind: command
+    name: Lint Python code
+    exec: uv
+    args: [run, ruff, check, .]
+  lint-imports:
+    kind: command
+    name: Check import boundaries
+    exec: uv
+    args: [run, lint-imports]
+  lint:
+    kind: pipeline
+    name: Lint backend
+    max_parallel: 1
+    steps:
+      formatting: { uses: format-check }
+      code: { uses: lint-code, needs: [formatting] }
+      imports: { uses: lint-imports, needs: [code] }
+  typecheck:
+    kind: command
+    name: Type-check backend
+    exec: uv
+    args: [run, pyright]
+  test:
+    kind: command
+    name: Run unit tests with coverage
+    exec: uv
+    args: [run, python, -m, pytest, -m, 'not integration', '--cov=erivo']
+  integration:
+    kind: command
+    name: Run integration tests
+    description: Requires Docker for PostgreSQL and Valkey testcontainers.
+    exec: uv
+    args: [run, python, -m, pytest, -m, integration, -v]
+  check:
+    kind: pipeline
+    name: Check backend
+    description: Matches the ordered lint, typecheck, and unit test targets in make check.
+    max_parallel: 1
+    steps:
+      lint: { uses: lint }
+      types: { uses: typecheck, needs: [lint] }
+      tests: { uses: test, needs: [types] }
+  migrate:
+    kind: command
+    name: Apply database migrations
+    description: Uses the configured DATABASE_URL.
+    exec: uv
+    args: [run, python, -m, erivo, migrate]
+  migration:
+    kind: command
+    name: Generate an Alembic migration
+    exec: uv
+    args: [run, alembic, revision, --autogenerate]
+    params:
+      message: { type: string, flag: -m, required: true, description: Migration message }
+  run-api:
+    kind: command
+    name: Run local API
+    description: Uses the configured database and Valkey; readiness assumes the default port 8000.
+    exec: make
+    args: [run-api]
+    run:
+      mode: service
+      ready: { type: http, url: 'http://127.0.0.1:8000/health/ready' }
+  run-worker:
+    kind: command
+    name: Run local worker
+    exec: make
+    args: [run-worker]
+    run: { mode: service, ready: { type: process } }
+  run-beat:
+    kind: command
+    name: Run local scheduler
+    exec: make
+    args: [run-beat]
+    run: { mode: service, ready: { type: process } }
+  run-all:
+    kind: command
+    name: Run all local roles
+    description: Readiness assumes the default port 8000.
+    exec: make
+    args: [run-all]
+    run:
+      mode: service
+      ready: { type: http, url: 'http://127.0.0.1:8000/health/ready' }
+  run-lite:
+    kind: command
+    name: Run local Lite backend
+    description: Creates data/ and runs SQLite with in-process Valkey; readiness assumes port 8000.
+    exec: make
+    args: [run-lite]
+    run:
+      mode: service
+      ready: { type: http, url: 'http://127.0.0.1:8000/health/ready' }
+  lite-up:
+    kind: command
+    name: Start Lite Compose stack
+    description: Builds the image and seeds demo data; Compose controls container health.
+    exec: docker
+    args: [compose, -f, compose.lite.yaml, up, -d, --build]
+  lite-down:
+    kind: command
+    name: Stop Lite Compose stack
+    exec: docker
+    args: [compose, -f, compose.lite.yaml, down]
+  pro-up:
+    kind: command
+    name: Start Pro Compose stack
+    description: Builds API, worker and beat with PostgreSQL and Valkey; configure .env first.
+    exec: docker
+    args: [compose, up, -d, --build]
+  pro-down:
+    kind: command
+    name: Stop Pro Compose stack
+    exec: docker
+    args: [compose, down]
+  analytics-up:
+    kind: command
+    name: Start analytics Compose stack
+    exec: docker
+    args: [compose, -f, compose.yaml, -f, compose.analytics.yaml, --profile, single, up, -d, --build]
+  analytics-down:
+    kind: command
+    name: Stop analytics Compose stack
+    exec: docker
+    args: [compose, -f, compose.yaml, -f, compose.analytics.yaml, --profile, single, down]
+  mcp-up:
+    kind: command
+    name: Start Pro MCP stack
+    description: Uses MCP_TOKEN and other settings from the environment or .env.
+    exec: docker
+    args: [compose, --profile, single, --profile, ai, up, -d, --build, all, mcp]
+  mcp-lite-up:
+    kind: command
+    name: Start Lite MCP stack
+    description: Uses MCP_TOKEN and other settings from the environment or .env.
+    exec: docker
+    args: [compose, -f, compose.lite.yaml, --profile, ai, up, -d, --build]
+  compare-profiles:
+    kind: command
+    name: Compare profiles
+    exec: uv
+    args: [run, python, -m, scripts.compare_profiles]
+  chart-profiles:
+    kind: command
+    name: Chart profiles
+    exec: uv
+    args: [run, python, -m, scripts.chart_profiles]
+  speed-test:
+    kind: command
+    name: Run speed suite
+    exec: uv
+    args: [run, python, scripts/speed_suite.py]
+  frontend-install:
+    kind: command
+    name: Install frontend dependencies
+    cwd: frontend
+    exec: npm
+    args: [install]
+  frontend-dev:
+    kind: command
+    name: Run frontend development server
+    cwd: frontend
+    exec: npm
+    args: [run, dev]
+    run:
+      mode: service
+      ready: { type: tcp, port: 3000 }
+  frontend-build:
+    kind: command
+    name: Build frontend
+    description: Type-checks and writes the frontend build to erivo/static.
+    cwd: frontend
+    exec: npm
+    args: [run, build]
+  frontend-api-update:
+    kind: command
+    name: Update frontend API schema and types
+    cwd: frontend
+    exec: npm
+    args: [run, api:update]
