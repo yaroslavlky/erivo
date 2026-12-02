@@ -1,0 +1,29 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+export function CopyButton() {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const reset = useRef<number>(undefined);
+
+  useEffect(() => () => window.clearTimeout(reset.current), []);
+
+  async function copyCommand() {
+    const code = document.getElementById("cmd")?.textContent;
+    if (!code || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.clearTimeout(reset.current);
+      reset.current = window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <button id="copy" className="btn btn-glow rounded-full min-h-11 px-6" onClick={copyCommand}>
+      {t(copied ? "copied" : "copy")}
+    </button>
+  );
+}

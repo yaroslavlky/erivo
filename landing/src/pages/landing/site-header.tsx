@@ -1,0 +1,61 @@
+import { useRef } from "react";
+import { useLanding } from "./use-landing";
+
+export function SiteHeader() {
+  const { assets, repo, t, alternatePath, alternateLang, alternateLabel } = useLanding();
+  const mobileMenu = useRef<HTMLDetailsElement>(null);
+  const links = [
+    { href: "#features", label: t("featuresNav") },
+    { href: "#quickstart", label: t("quickstartNav") },
+    { href: "#editions", label: "Lite & Pro" },
+    { href: "#performance", label: t("performanceNav") },
+  ];
+
+  function closeMenu() {
+    mobileMenu.current?.removeAttribute("open");
+  }
+
+  return (
+    <header className="site-header glass">
+      <a className="site-header-brand" href="#top" aria-label="Erivo">
+        <img src={`${assets}img/logo.svg`} alt="" />
+      </a>
+
+      <nav className="site-header-nav">
+        <ul className="menu menu-horizontal menu-sm">
+          {links.map(({ href, label }) => <li key={href}><a href={href}>{label}</a></li>)}
+        </ul>
+      </nav>
+
+      <div className="site-header-actions">
+        <a className="btn btn-ghost btn-sm" href={alternatePath} lang={alternateLang} hrefLang={alternateLang} aria-label={t("switchLanguage")}>{alternateLabel}</a>
+        <a className="btn btn-sm rounded-full btn-glow" href={repo} aria-label="GitHub">
+          <img className="lg !h-4 !w-4 !opacity-100" src={`${assets}logos/github.svg`} alt="" />
+          <span className="site-header-github-label">GitHub</span>
+        </a>
+        <details
+          className="site-header-menu dropdown dropdown-end"
+          ref={mobileMenu}
+          onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) closeMenu();
+          }}
+          onKeyDown={event => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            closeMenu();
+            event.currentTarget.querySelector("summary")?.focus();
+          }}
+        >
+          <summary className="btn btn-sm btn-ghost">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 8h16M4 16h16" />
+            </svg>
+            <span className="site-header-menu-label">{t("menu")}</span>
+          </summary>
+          <ul className="dropdown-content menu rounded-box z-10 mt-2 w-48 p-2">
+            {links.map(({ href, label }) => <li key={href}><a href={href} onClick={closeMenu}>{label}</a></li>)}
+          </ul>
+        </details>
+      </div>
+    </header>
+  );
+}
