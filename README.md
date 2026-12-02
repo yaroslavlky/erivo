@@ -1,9 +1,6 @@
 # Erivo
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="design/assets/svg/erivo-logo-horizontal-white.svg">
-  <img src="design/assets/svg/erivo-logo-horizontal-black.svg" alt="Логотип Erivo" width="300">
-</picture>
+![Erivo is open-source, self-hosted error tracking compatible with Sentry SDKs. Triage issues, follow trace waterfalls, run Erivo Lite in one container, and query telemetry through MCP.](docs/assets/erivo-overview.webp)
 
 **Sentry-совместимый error tracking и observability, который живёт у вас.**
 
