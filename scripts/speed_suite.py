@@ -1,5 +1,3 @@
-"""Полный speed-test: ingest, pipeline, API, ресурсы и графики."""
-
 import argparse
 import json
 import os

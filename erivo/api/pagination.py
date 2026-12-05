@@ -1,5 +1,3 @@
-"""Keyset-курсоры и Link-заголовок в стиле Sentry."""
-
 import base64
 from collections.abc import Callable
 from dataclasses import dataclass

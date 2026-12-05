@@ -1,5 +1,3 @@
-"""Порт записи outcomes без зависимости ingest от SQL."""
-
 from typing import Protocol
 
 

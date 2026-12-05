@@ -1,5 +1,3 @@
-"""Сохранённые дашборды организации."""
-
 from datetime import datetime
 from typing import Any
 

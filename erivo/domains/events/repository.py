@@ -1,5 +1,3 @@
-"""Запросы сохранённых событий."""
-
 from uuid import UUID
 
 from sqlalchemy import select

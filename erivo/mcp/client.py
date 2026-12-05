@@ -1,5 +1,3 @@
-"""HTTP-клиент MCP к management API Erivo."""
-
 from typing import Any
 
 import httpx

@@ -1,5 +1,3 @@
-"""Разбор non-error Sentry envelope items в строки телеметрии."""
-
 from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID, uuid4

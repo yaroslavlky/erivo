@@ -1,5 +1,3 @@
-"""Проверки MCP-инструментов и write-gating без реального API."""
-
 from typing import Any
 
 import pytest

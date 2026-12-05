@@ -1,5 +1,3 @@
-"""Операции issues, поиска, тегов и статистики."""
-
 from dataclasses import dataclass
 
 from redis.asyncio import Redis

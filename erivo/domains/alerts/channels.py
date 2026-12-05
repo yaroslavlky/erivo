@@ -1,5 +1,3 @@
-"""Каналы уведомлений."""
-
 import hashlib
 import hmac
 from email.message import EmailMessage

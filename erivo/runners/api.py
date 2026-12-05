@@ -1,5 +1,3 @@
-"""ASGI-фабрика приложения."""
-
 import hmac
 import zlib
 from collections.abc import AsyncIterator
@@ -48,8 +46,6 @@ def operation_id(route: Any) -> str:
 
 
 class SinglePageFiles(StaticFiles):
-    """Отдаёт index.html на клиентские маршруты React Router."""
-
     async def get_response(self, path: str, scope: Any) -> Response:
         try:
             return await super().get_response(path, scope)

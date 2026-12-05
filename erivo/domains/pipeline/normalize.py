@@ -1,5 +1,3 @@
-"""Извлечение полей события перед агрегацией."""
-
 import hashlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta

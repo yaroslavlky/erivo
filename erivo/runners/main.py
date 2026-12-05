@@ -1,5 +1,3 @@
-"""Команды запуска, создания пользователя и миграции."""
-
 import argparse
 import asyncio
 import getpass

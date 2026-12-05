@@ -1,5 +1,3 @@
-"""Проверки выбора Lite/Pro и аналитического движка."""
-
 import pytest
 from pydantic import ValidationError
 

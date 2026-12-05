@@ -1,5 +1,3 @@
-"""Procrastinate: задачи, периодика и ретраи доставок."""
-
 import asyncio
 import logging
 from typing import Any

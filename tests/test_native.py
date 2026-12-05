@@ -1,5 +1,3 @@
-"""Проверки сборки SymCache для нативной символики."""
-
 import shutil
 import subprocess
 from pathlib import Path

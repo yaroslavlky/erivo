@@ -1,5 +1,3 @@
-"""Нативная символикация через Symbolic и SymCache."""
-
 import asyncio
 import io
 import logging

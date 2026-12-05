@@ -1,5 +1,3 @@
-"""Отправить в стенд телеметрические envelope items для проверки UI."""
-
 import argparse
 import random
 import time

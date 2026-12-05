@@ -1,5 +1,3 @@
-"""Единый формат доменных и HTTP-ошибок."""
-
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError

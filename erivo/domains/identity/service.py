@@ -1,5 +1,3 @@
-"""Пароли, сессии и API-токены."""
-
 import asyncio
 import hashlib
 import secrets

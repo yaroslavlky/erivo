@@ -1,5 +1,3 @@
-"""Нагрузка на management API: RPS и перцентили по эндпоинтам."""
-
 import argparse
 import asyncio
 import json

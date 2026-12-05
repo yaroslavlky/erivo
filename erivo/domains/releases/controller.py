@@ -1,5 +1,3 @@
-"""HTTP-маршруты релизов и artifact bundle."""
-
 from typing import Annotated, Any, cast
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka

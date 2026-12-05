@@ -1,5 +1,3 @@
-"""Запросы проектов и ключей."""
-
 from collections.abc import Iterable
 from typing import Any
 

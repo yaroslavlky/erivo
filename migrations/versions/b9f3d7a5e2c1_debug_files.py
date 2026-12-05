@@ -1,5 +1,3 @@
-"""Отладочные файлы для нативной символикации."""
-
 import sqlalchemy as sa
 from alembic import op
 

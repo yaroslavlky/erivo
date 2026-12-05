@@ -1,5 +1,3 @@
-"""ORM-модели телеметрии: транзакции, логи, check-in, user reports и сессии."""
-
 from datetime import datetime
 from typing import Any
 from uuid import UUID

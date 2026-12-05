@@ -1,5 +1,3 @@
-"""ORM-модели issues, отпечатков, тегов и часовых счётчиков."""
-
 from datetime import datetime
 from typing import Any
 

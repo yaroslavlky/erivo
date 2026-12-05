@@ -1,5 +1,3 @@
-"""Alembic и схема Procrastinate отдельным шагом."""
-
 import asyncio
 
 from alembic import command

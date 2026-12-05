@@ -1,5 +1,3 @@
-"""Пул SQLAlchemy, декларативная база и границы транзакций."""
-
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any

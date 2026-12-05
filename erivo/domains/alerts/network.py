@@ -1,5 +1,3 @@
-"""Безопасные webhook-вызовы: запрет private/loopback/metadata адресов."""
-
 import asyncio
 import ipaddress
 import socket

@@ -1,5 +1,3 @@
-"""Проверки сжатия ответов MCP."""
-
 from erivo.mcp.shaping import MAX_FRAMES, compact_event, compact_transaction, fit
 
 

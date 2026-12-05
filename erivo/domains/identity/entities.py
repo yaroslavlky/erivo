@@ -1,5 +1,3 @@
-"""Внутренние представления идентичности."""
-
 from dataclasses import dataclass
 
 from erivo.api.errors import forbidden

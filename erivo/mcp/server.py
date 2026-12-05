@@ -1,5 +1,3 @@
-"""Сборка MCPServer и регистрация инструментов."""
-
 from mcp.server import MCPServer
 
 from erivo.mcp.config import McpConfig

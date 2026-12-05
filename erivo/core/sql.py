@@ -1,5 +1,3 @@
-"""Небольшие dialect-aware помощники для PostgreSQL и SQLite."""
-
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession

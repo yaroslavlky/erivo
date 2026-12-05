@@ -1,5 +1,3 @@
-"""Запросы релизов, файлов и artifact bundle."""
-
 from datetime import datetime
 from typing import Any
 

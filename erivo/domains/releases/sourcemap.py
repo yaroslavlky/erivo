@@ -1,5 +1,3 @@
-"""Декодер Source Map v3 без indexed sections."""
-
 from bisect import bisect_right
 from dataclasses import dataclass
 from typing import Any, cast

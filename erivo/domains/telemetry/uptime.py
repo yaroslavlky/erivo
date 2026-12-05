@@ -1,5 +1,3 @@
-"""Активные uptime-мониторы: CRUD и HTTP-проверки."""
-
 import time
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4

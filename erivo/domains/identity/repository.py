@@ -1,5 +1,3 @@
-"""Запросы пользователей и API-токенов."""
-
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select, update

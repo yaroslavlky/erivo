@@ -1,5 +1,3 @@
-"""HTTP-маршруты сохранённых событий."""
-
 from typing import Annotated, Any
 from uuid import UUID
 

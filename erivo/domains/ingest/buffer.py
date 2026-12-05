@@ -1,5 +1,3 @@
-"""Доставка at-least-once и атомарная запись в поток."""
-
 import asyncio
 import hashlib
 import time

@@ -1,5 +1,3 @@
-"""ORM-модели алертов, outbox и доставок."""
-
 from datetime import datetime
 from typing import Any
 

@@ -1,5 +1,3 @@
-"""HTTP-маршруты issues, поиска, тегов и статистики."""
-
 from typing import Annotated, Literal
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka

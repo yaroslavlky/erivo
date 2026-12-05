@@ -1,5 +1,3 @@
-"""Индекс для поиска транзакций по trace_id."""
-
 from alembic import op
 
 revision = "c4a8e2f1b9d3"

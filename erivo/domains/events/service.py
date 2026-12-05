@@ -1,5 +1,3 @@
-"""Операции чтения сохранённых событий."""
-
 import asyncio
 from typing import Any, cast
 from uuid import UUID

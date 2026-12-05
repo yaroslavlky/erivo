@@ -1,5 +1,3 @@
-"""Локальные token buckets и распределённые квоты."""
-
 import time
 from collections import OrderedDict
 from datetime import UTC, datetime

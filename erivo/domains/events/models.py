@@ -1,5 +1,3 @@
-"""ORM-модели событий, receipt-журнала и вложений."""
-
 from datetime import datetime
 from uuid import UUID
 

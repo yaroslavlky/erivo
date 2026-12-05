@@ -1,5 +1,3 @@
-"""Файловое хранилище, блокирующие операции выполняются в thread pool."""
-
 import asyncio
 from pathlib import Path
 from typing import Any, Protocol, cast

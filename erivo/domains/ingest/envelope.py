@@ -1,5 +1,3 @@
-"""Разбор Sentry envelope без декодирования событий."""
-
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 

@@ -1,5 +1,3 @@
-"""Сборка зависимостей и жизненный цикл процесса."""
-
 import asyncio
 import logging
 import os

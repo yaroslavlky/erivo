@@ -1,5 +1,3 @@
-"""Правила автоназначения issues."""
-
 import sqlalchemy as sa
 from alembic import op
 

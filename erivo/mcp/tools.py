@@ -1,5 +1,3 @@
-"""MCP-инструменты чтения и триажа поверх management API Erivo."""
-
 import asyncio
 from typing import Any
 from urllib.parse import quote

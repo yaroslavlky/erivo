@@ -1,5 +1,3 @@
-# Erivo Pro Analytics: PostgreSQL с pg_duckdb для тяжёлых аналитических запросов.
-# docker compose -f compose.yaml -f compose.analytics.yaml --profile single up --build
 x-analytics: &analytics
   ANALYTICS_ENGINE: duckdb
 services:

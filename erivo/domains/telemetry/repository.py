@@ -1,5 +1,3 @@
-"""Запросы и пакетная запись телеметрии."""
-
 from datetime import datetime
 from typing import Any
 from uuid import UUID

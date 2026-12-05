@@ -1,5 +1,3 @@
-"""Типы SQLAlchemy, совместимые c PostgreSQL и SQLite."""
-
 from typing import Any
 
 from sqlalchemy import JSON, BigInteger, Integer, Text, Uuid

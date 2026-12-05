@@ -1,5 +1,3 @@
-"""Активные uptime-мониторы."""
-
 import sqlalchemy as sa
 from alembic import op
 

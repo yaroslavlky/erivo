@@ -1,5 +1,3 @@
-"""Запросы организаций, участников и приглашений."""
-
 from datetime import UTC, datetime
 from typing import Any
 

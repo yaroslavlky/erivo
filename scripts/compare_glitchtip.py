@@ -1,5 +1,3 @@
-"""Сравнительный benchmark Erivo и GlitchTip."""
-
 import argparse
 import asyncio
 import json

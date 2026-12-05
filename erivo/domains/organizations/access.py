@@ -1,5 +1,3 @@
-"""Проверка доступа к организации внутри транзакции."""
-
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession

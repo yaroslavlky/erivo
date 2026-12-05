@@ -1,5 +1,3 @@
-"""HTTP-маршрут сводного дашборда."""
-
 from typing import Annotated
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka

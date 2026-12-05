@@ -1,5 +1,3 @@
-"""Создать демо-проект и отправить в него события через Sentry SDK."""
-
 import argparse
 import time
 

@@ -1,5 +1,3 @@
-"""Сохранённые дашборды."""
-
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql

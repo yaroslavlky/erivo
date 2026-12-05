@@ -1,5 +1,3 @@
-"""Доменные операции ingest без SQL."""
-
 import fnmatch
 from typing import Any
 

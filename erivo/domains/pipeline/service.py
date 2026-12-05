@@ -1,5 +1,3 @@
-"""Оркестрация транзакции pipeline и side effects."""
-
 import asyncio
 import hashlib
 import logging

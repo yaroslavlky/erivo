@@ -1,5 +1,3 @@
-"""Мультивыбор проектов и окружений в представлениях Issues."""
-
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB

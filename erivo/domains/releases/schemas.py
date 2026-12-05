@@ -1,5 +1,3 @@
-"""Схемы HTTP-слоя релизов."""
-
 from datetime import datetime
 from typing import Any
 

@@ -1,5 +1,3 @@
-"""Схемы HTTP-слоя алертов."""
-
 from datetime import datetime
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5

@@ -1,5 +1,3 @@
-"""Ежедневные UTC-партиции и retention."""
-
 import re
 from datetime import UTC, date, datetime, timedelta
 

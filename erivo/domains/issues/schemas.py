@@ -1,5 +1,3 @@
-"""Схемы HTTP-слоя issues."""
-
 from datetime import datetime
 from typing import Any, Literal
 

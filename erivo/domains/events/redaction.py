@@ -1,5 +1,3 @@
-"""Маскирование секретов в payload события перед отдачей в API."""
-
 import re
 from typing import Any
 

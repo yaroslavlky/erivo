@@ -1,5 +1,3 @@
-"""SSE и общий Pub/Sub fanout на процесс."""
-
 import asyncio
 import logging
 from collections import defaultdict

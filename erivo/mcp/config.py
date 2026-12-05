@@ -1,5 +1,3 @@
-"""Настройки MCP-процесса, независимые от настроек backend."""
-
 import os
 from dataclasses import dataclass
 

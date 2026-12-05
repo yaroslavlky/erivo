@@ -1,6 +1,3 @@
-"""Детерминированный выбор сохраняемых payload в пачке."""
-
-
 def allowed_count(
     previous: int,
     batch_size: int,

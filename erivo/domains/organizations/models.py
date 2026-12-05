@@ -1,5 +1,3 @@
-"""ORM-модели организаций, участников и приглашений."""
-
 from datetime import datetime
 from typing import Any
 

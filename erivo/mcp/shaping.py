@@ -1,5 +1,3 @@
-"""Сжатие ответов API до размера, пригодного для контекста LLM."""
-
 from typing import Any
 
 import orjson

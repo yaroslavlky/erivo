@@ -1,5 +1,3 @@
-"""Пакетная запись outcomes и чтение статистики."""
-
 import asyncio
 import logging
 from collections import Counter

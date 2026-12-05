@@ -1,5 +1,3 @@
-"""ORM-модели проектов и ключей."""
-
 from datetime import datetime
 from typing import Any
 

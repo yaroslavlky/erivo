@@ -1,5 +1,3 @@
-"""Транзакционные операции pipeline."""
-
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from fnmatch import fnmatch

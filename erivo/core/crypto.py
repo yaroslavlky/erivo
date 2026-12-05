@@ -1,5 +1,3 @@
-"""Симметричное шифрование секретов каналов алертов."""
-
 import base64
 import hashlib
 from typing import Any

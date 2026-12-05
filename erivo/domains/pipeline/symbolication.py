@@ -1,5 +1,3 @@
-"""Символикация JavaScript вне транзакции pipeline."""
-
 import asyncio
 import logging
 from typing import Any, cast

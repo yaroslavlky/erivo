@@ -1,5 +1,3 @@
-"""HTTP-маршруты проектов и ключей."""
-
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter
 

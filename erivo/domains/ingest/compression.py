@@ -1,5 +1,3 @@
-"""Ограничение распакованного тела до передачи в парсер."""
-
 import asyncio
 import io
 import zlib

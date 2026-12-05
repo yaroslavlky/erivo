@@ -1,5 +1,3 @@
-"""Операции проектов, ключей и загрузка кэша ключей."""
-
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4

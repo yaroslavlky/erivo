@@ -1,5 +1,3 @@
-"""ORM-модель статистики outcomes."""
-
 from datetime import datetime
 
 from sqlalchemy import BigInteger, DateTime, Text

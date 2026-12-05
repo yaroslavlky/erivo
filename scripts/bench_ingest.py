@@ -1,5 +1,3 @@
-"""HTTP-нагрузка на ingest: горячий issue и длинный хвост."""
-
 import argparse
 import asyncio
 import time

@@ -1,5 +1,3 @@
-"""AST поиска и компиляция в SQLAlchemy Core."""
-
 import shlex
 from dataclasses import dataclass
 from typing import Any

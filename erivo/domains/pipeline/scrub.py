@@ -1,5 +1,3 @@
-"""Очистка payload от секретов и PII до записи в PostgreSQL."""
-
 import re
 from typing import Any
 

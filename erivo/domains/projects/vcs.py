@@ -1,5 +1,3 @@
-"""Данные коммита GitHub или GitLab для suspect commits."""
-
 import time
 from dataclasses import dataclass
 from typing import Any, cast

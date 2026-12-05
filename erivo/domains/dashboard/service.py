@@ -1,5 +1,3 @@
-"""Сервис сводного дашборда."""
-
 import asyncio
 from collections import Counter
 from datetime import UTC, datetime, timedelta

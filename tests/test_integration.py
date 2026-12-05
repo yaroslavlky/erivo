@@ -1,5 +1,3 @@
-"""Настоящие PostgreSQL/Valkey; Docker обязателен. Проверяет receipt и HTTP API."""
-
 import os
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4

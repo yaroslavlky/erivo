@@ -1,5 +1,3 @@
-"""Точка входа MCP-сервера."""
-
 import argparse
 
 from erivo.mcp.config import McpConfig

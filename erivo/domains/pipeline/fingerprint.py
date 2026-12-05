@@ -1,5 +1,3 @@
-"""Стабильная группировка событий."""
-
 import hashlib
 import re
 from typing import Any

@@ -1,5 +1,3 @@
-"""Запросы статистики outcomes."""
-
 from datetime import datetime
 
 from sqlalchemy import func, select

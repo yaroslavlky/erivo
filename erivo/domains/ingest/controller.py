@@ -1,5 +1,3 @@
-"""Сырые Starlette-маршруты ingest."""
-
 import time
 from typing import Any, cast
 from uuid import uuid4

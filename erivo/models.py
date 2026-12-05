@@ -1,5 +1,3 @@
-"""Регистрация всех ORM-моделей в метаданных Alembic."""
-
 from erivo.core.db import Base
 from erivo.domains.alerts.models import (
     AlertDelivery,

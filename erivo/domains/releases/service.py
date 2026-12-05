@@ -1,5 +1,3 @@
-"""Релизы, blobs и artifact bundle."""
-
 import asyncio
 import hashlib
 import io

@@ -1,5 +1,3 @@
-"""Алерты, outbox, доставки и частотные правила."""
-
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast

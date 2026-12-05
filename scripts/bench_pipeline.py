@@ -1,5 +1,3 @@
-"""Измерение persist_batch на отдельной тестовой БД и существующем проекте."""
-
 import argparse
 import asyncio
 import resource

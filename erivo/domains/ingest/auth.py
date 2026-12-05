@@ -1,5 +1,3 @@
-"""Кэш ключей: single-flight загрузка."""
-
 import asyncio
 import time
 from collections import OrderedDict

@@ -1,5 +1,3 @@
-"""Проверка доступа к проекту внутри транзакции."""
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from erivo.api.errors import not_found

@@ -1,5 +1,3 @@
-"""Настройки процесса, читаются один раз при сборке приложения."""
-
 from typing import Literal
 
 from pydantic import Field, model_validator

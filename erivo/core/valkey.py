@@ -1,5 +1,3 @@
-"""Асинхронный клиент Valkey."""
-
 from typing import cast
 
 from fakeredis.aioredis import FakeRedis
