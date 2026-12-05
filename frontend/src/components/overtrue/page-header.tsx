@@ -1,57 +1,48 @@
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 
+/**
+ * Compact page title: the heading and the page actions share one row, the
+ * description is a single quiet line. `meta` holds inline facts (ids, badges).
+ */
 export function PageHeader({
   eyebrow,
   title,
   description,
+  meta,
   actions,
   className,
 }: {
-  eyebrow?: string;
-  title: string;
-  description?: string;
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  meta?: ReactNode;
   actions?: ReactNode;
   className?: string;
 }) {
   return (
     <header
       data-slot="page-header"
-      className={cn(
-        "flex flex-wrap items-end justify-between gap-x-6 gap-y-4",
-        className,
-      )}
+      className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3", className)}
     >
-      <div
-        data-slot="page-header-heading"
-        className="min-w-0 transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:starting:translate-y-1 motion-safe:starting:opacity-0 motion-reduce:transition-none"
-      >
+      <div data-slot="page-header-heading" className="min-w-0 flex-1">
         {eyebrow && (
-          <p
-            data-slot="page-header-eyebrow"
-            className="m-0 mb-2 flex items-center gap-2 text-[13px] leading-5 font-medium text-muted-foreground"
-          >
-            <span
-              aria-hidden="true"
-              className="size-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-primary)_16%,transparent)] dark:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-primary)_22%,transparent),0_0_10px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]"
-            />
+          <div data-slot="page-header-eyebrow" className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
             {eyebrow}
-          </p>
+          </div>
         )}
-        <h1 className="m-0 text-2xl leading-8 font-semibold tracking-[-0.025em] text-balance text-foreground">
+        <h1 className="m-0 text-xl leading-7 font-semibold tracking-[-0.02em] text-balance wrap-anywhere text-foreground">
           {title}
         </h1>
         {description && (
-          <p className="m-0 mt-1.5 max-w-3xl text-sm leading-6 text-pretty text-muted-foreground">
+          <p className="m-0 mt-0.5 max-w-3xl text-[13px] leading-5 text-pretty text-muted-foreground">
             {description}
           </p>
         )}
+        {meta && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">{meta}</div>}
       </div>
       {actions && (
-        <div
-          data-slot="page-header-actions"
-          className="flex flex-wrap items-center gap-2"
-        >
+        <div data-slot="page-header-actions" className="flex flex-wrap items-center gap-2">
           {actions}
         </div>
       )}

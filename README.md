@@ -1,5 +1,3 @@
-# Erivo
-
 ![Erivo is open-source, self-hosted error tracking compatible with Sentry SDKs. Triage issues, follow trace waterfalls, run Erivo Lite in one container, and query telemetry through MCP.](docs/assets/erivo-overview.webp)
 
 Erivo is a self-hosted error tracker that accepts telemetry from existing Sentry SDKs. Point your SDK at Erivo by changing its DSN. You run the server and set your own limits. Erivo is free and open source, with no usage fees or outbound product telemetry.
@@ -85,6 +83,10 @@ browser:"Chrome 120" !tag:canary payment*
 
 <details>
 <summary>Interface screenshots</summary>
+
+![Organization overview with an ingestion chart, recent issues, and latency percentiles](design/screenshots/04-overview.png)
+
+![Dashboard editor with a live chart preview and a formula for the acceptance rate](design/screenshots/19-dashboard-edit.png)
 
 ![Issue search with tag suggestions and 24-hour activity charts](design/screenshots/55-issues-tag-values.png)
 

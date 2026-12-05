@@ -26,6 +26,7 @@ import {
 import { IssueAssigneeSelect, IssueStatusButtons, useInvalidateIssues } from "@/blocks/issue-actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTable } from "@/components/data-table";
+import { UserAvatar } from "@/components/user-avatar";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorAlert } from "@/components/error-alert";
 import { EventInspector, tagQuery } from "./event-inspector";
@@ -275,7 +276,10 @@ function CommentsSection({ org, issueId }: { org: string; issueId: string }) {
 				{comments.data?.map((comment: Comment) => (
 					<li key={comment.id} className="rounded-lg border p-3">
 						<div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-							<span>{comment.author ?? "—"}</span>
+							<span className="flex min-w-0 items-center gap-2">
+								<UserAvatar email={comment.author} size="sm" />
+								<span className="truncate">{comment.author ?? "—"}</span>
+							</span>
 							<span className="flex items-center gap-3">
 								<RelativeTime value={comment.created_at} />
 								<ConfirmDialog

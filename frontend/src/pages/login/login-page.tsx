@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { Logo } from "@/components/logo";
+import { ThemeSwitch } from "@/components/theme-switch";
 
 const schema = z.object({
 	email: z.string().trim().email(),
@@ -48,7 +49,8 @@ export function LoginPage() {
 	});
 
 	return (
-		<main className="flex min-h-svh items-center justify-center p-4">
+		<main className="relative flex min-h-svh items-center justify-center p-4 pt-16 sm:pt-4">
+			<ThemeSwitch className="absolute top-4 right-4" />
 			<Card className="w-full max-w-sm">
 				<CardHeader className="items-center text-center">
 					<Logo className="mb-2 h-6 w-auto" />

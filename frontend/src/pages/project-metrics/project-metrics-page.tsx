@@ -3,7 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { statsPeriods, type StatsPeriod } from "@/entities/dashboard";
-import { metricPointsQuery, metricSummaryQuery, type MetricSummary } from "@/entities/metric";
+import { metricId, metricPointsQuery, metricSummaryQuery, type MetricSummary } from "@/entities/metric";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorAlert } from "@/components/error-alert";
@@ -17,10 +17,6 @@ import { useUrlFilters } from "@/shared/hooks/use-url-filters";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
-
-function metricId(item: MetricSummary) {
-	return JSON.stringify([item.name, item.type, item.unit]);
-}
 
 export function ProjectMetricsPage() {
 	const { org = "", project = "" } = useParams();
@@ -55,7 +51,7 @@ export function ProjectMetricsPage() {
 	return (
 		<div className="space-y-5">
 			<PageHeader title={t("metrics.title")} description={t("metrics.description")} />
-			<div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+			<div className="flex flex-wrap items-center gap-2">
 				<OptionPicker label={t("metrics.select")} placeholder={t("metrics.select")} items={metrics.map((item) => ({ value: metricId(item), label: [item.name, item.type, item.unit].filter(Boolean).join(" · ") }))} values={active ? [metricId(active)] : []} onChange={([metric]) => apply({ metric })} allowClear={false} disabled={summary.isPending || !metrics.length} />
 				<PeriodSelect value={period} options={statsPeriods} onValueChange={(period) => apply({ period })} />
 			</div>

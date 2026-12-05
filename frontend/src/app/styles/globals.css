@@ -8,49 +8,132 @@
 @custom-variant data-closed (&[data-state="closed"]);
 @custom-variant data-checked (&[data-state="checked"]);
 @custom-variant data-unchecked (&[data-state="unchecked"]);
-@custom-variant data-active (&[data-state="active"]);
-@custom-variant data-selected (&[data-state="selected"]);
+@custom-variant data-active (&:is([data-state="active"], [data-active="true"]));
+@custom-variant data-selected (&:is([data-state="selected"], [data-selected="true"]));
 @custom-variant data-popup-open (&[data-state="open"]);
 
-:root,
+/*
+ * Erivo design tokens.
+ * Neutrals carry a slight cool tint; the single accent is the Erivo brand blue
+ * (landing: #2875ff). Chart slots 1–5 are a categorical palette validated for
+ * CVD separation and contrast on the card surface of each theme — assign them
+ * in order, never by rank. Status and log-level colors are reserved and never
+ * reused as chart series.
+ */
+:root {
+	color-scheme: light;
+	--radius: 0.5rem;
+	--gutter: 1rem;
+	--header-height: 3.25rem;
+
+	--background: oklch(0.985 0.002 270);
+	--foreground: oklch(0.21 0.012 270);
+	--card: oklch(1 0 0);
+	--card-foreground: var(--foreground);
+	--popover: oklch(1 0 0);
+	--popover-foreground: var(--foreground);
+	--primary: oklch(0.55 0.2 262);
+	--primary-foreground: oklch(0.99 0 0);
+	--secondary: oklch(0.955 0.004 270);
+	--secondary-foreground: var(--foreground);
+	--muted: oklch(0.96 0.004 270);
+	--muted-foreground: oklch(0.5 0.016 270);
+	--accent: oklch(0.95 0.006 270);
+	--accent-foreground: var(--foreground);
+	--destructive: oklch(0.55 0.2 25);
+	--border: oklch(0.915 0.005 270);
+	--input: oklch(0.88 0.006 270);
+	--ring: oklch(0.55 0.2 262);
+
+	--chart-1: #2563eb;
+	--chart-2: #0e9f8a;
+	--chart-3: #7c4ddb;
+	--chart-4: #c27c0e;
+	--chart-5: #d6457a;
+
+	--success: oklch(0.56 0.14 155);
+	--warning: oklch(0.62 0.14 70);
+	--danger: oklch(0.55 0.2 25);
+	--info: oklch(0.55 0.15 245);
+
+	--level-fatal: oklch(0.5 0.21 15);
+	--level-error: oklch(0.57 0.21 27);
+	--level-warning: oklch(0.66 0.15 70);
+	--level-info: oklch(0.56 0.14 245);
+	--level-debug: oklch(0.58 0.03 270);
+	--level-trace: oklch(0.7 0.02 270);
+
+	--sidebar: oklch(0.97 0.003 270);
+	--sidebar-foreground: oklch(0.3 0.012 270);
+	--sidebar-primary: var(--primary);
+	--sidebar-primary-foreground: var(--primary-foreground);
+	--sidebar-accent: oklch(0.93 0.006 270);
+	--sidebar-accent-foreground: oklch(0.18 0.012 270);
+	--sidebar-border: var(--border);
+	--sidebar-ring: var(--ring);
+
+	--status-active: var(--success);
+	--status-scaling: var(--warning);
+}
+
 .dark {
-	--radius: 0.625rem;
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
-	--chart-1: oklch(0.488 0.243 264.376);
-	--chart-2: oklch(0.696 0.17 162.48);
-	--chart-3: oklch(0.769 0.188 70.08);
-	--chart-4: oklch(0.627 0.265 303.9);
-	--chart-5: oklch(0.645 0.246 16.439);
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.556 0 0);
-	--status-active: oklch(0.72 0.19 145);
-	--status-scaling: oklch(0.8 0.16 85);
+	color-scheme: dark;
+	--background: oklch(0.172 0.005 270);
+	--foreground: oklch(0.955 0.004 270);
+	--card: oklch(0.198 0.006 270);
+	--card-foreground: var(--foreground);
+	--popover: oklch(0.215 0.007 270);
+	--popover-foreground: var(--foreground);
+	--primary: oklch(0.63 0.18 260);
+	--primary-foreground: oklch(0.99 0 0);
+	--secondary: oklch(0.25 0.008 270);
+	--secondary-foreground: var(--foreground);
+	--muted: oklch(0.245 0.008 270);
+	--muted-foreground: oklch(0.7 0.013 270);
+	--accent: oklch(0.26 0.009 270);
+	--accent-foreground: var(--foreground);
+	--destructive: oklch(0.66 0.19 23);
+	--border: oklch(1 0 0 / 8.5%);
+	--input: oklch(1 0 0 / 13%);
+	--ring: oklch(0.63 0.18 260);
+
+	--chart-1: #4c8dff;
+	--chart-2: #1fae9b;
+	--chart-3: #a37cf5;
+	--chart-4: #c98a26;
+	--chart-5: #e0608b;
+
+	--success: oklch(0.72 0.15 155);
+	--warning: oklch(0.79 0.14 75);
+	--danger: oklch(0.67 0.19 23);
+	--info: oklch(0.7 0.13 240);
+
+	--level-fatal: oklch(0.64 0.22 10);
+	--level-error: oklch(0.67 0.19 25);
+	--level-warning: oklch(0.79 0.14 75);
+	--level-info: oklch(0.7 0.12 240);
+	--level-debug: oklch(0.62 0.025 270);
+	--level-trace: oklch(0.5 0.02 270);
+
+	--sidebar: oklch(0.155 0.005 270);
+	--sidebar-foreground: oklch(0.8 0.01 270);
+	--sidebar-primary: var(--primary);
+	--sidebar-primary-foreground: var(--primary-foreground);
+	--sidebar-accent: oklch(0.235 0.008 270);
+	--sidebar-accent-foreground: oklch(0.97 0.003 270);
+	--sidebar-border: oklch(1 0 0 / 7%);
+	--sidebar-ring: var(--ring);
+}
+
+@media (min-width: 640px) {
+	:root {
+		--gutter: 1.5rem;
+	}
 }
 
 @theme inline {
+	--font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
@@ -78,6 +161,16 @@
 	--color-chart-3: var(--chart-3);
 	--color-chart-4: var(--chart-4);
 	--color-chart-5: var(--chart-5);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-danger: var(--danger);
+	--color-info: var(--info);
+	--color-level-fatal: var(--level-fatal);
+	--color-level-error: var(--level-error);
+	--color-level-warning: var(--level-warning);
+	--color-level-info: var(--level-info);
+	--color-level-debug: var(--level-debug);
+	--color-level-trace: var(--level-trace);
 	--color-sidebar: var(--sidebar);
 	--color-sidebar-foreground: var(--sidebar-foreground);
 	--color-sidebar-primary: var(--sidebar-primary);
@@ -94,10 +187,46 @@
 	}
 
 	html {
-		color-scheme: dark;
+		-webkit-text-size-adjust: 100%;
 	}
 
 	body {
-		@apply bg-background text-foreground antialiased;
+		@apply bg-background font-sans text-foreground antialiased;
+		font-synthesis: none;
+		text-rendering: optimizeLegibility;
+	}
+
+	code,
+	kbd,
+	pre,
+	samp {
+		@apply font-mono;
+		font-variant-ligatures: none;
+	}
+
+	table {
+		font-variant-numeric: tabular-nums;
+	}
+
+	::selection {
+		background: color-mix(in oklab, var(--primary) 32%, transparent);
+	}
+
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent;
+	}
+}
+
+@utility text-balance-safe {
+	text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
 	}
 }

@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, null, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from erivo.domains.dashboard.models import Dashboard
@@ -133,22 +133,29 @@ class DashboardRepository:
             statement = statement.where(Project.id == project_id)
         return int(await self._session.scalar(statement) or 0)
 
-    async def outcome_totals(
+    async def outcome_counts(
         self,
         organization_id: int,
         project_id: int | None,
         since: datetime,
-    ) -> list[tuple[str, int]]:
+        until: datetime,
+        *,
+        by_bucket: bool,
+    ) -> list[tuple[datetime | None, str, int]]:
+        bucket = Outcome.bucket if by_bucket else null()
         statement = (
-            select(Outcome.outcome, func.sum(Outcome.count))
+            select(bucket, Outcome.outcome, func.sum(Outcome.count))
             .join(Project, Project.id == Outcome.project_id)
             .where(
                 Project.organization_id == organization_id,
                 Outcome.bucket >= since,
+                Outcome.bucket <= until,
             )
             .group_by(Outcome.outcome)
         )
+        if by_bucket:
+            statement = statement.group_by(Outcome.bucket)
         if project_id is not None:
             statement = statement.where(Project.id == project_id)
         rows = (await self._session.execute(statement)).all()
-        return [(str(outcome), int(count)) for outcome, count in rows]
+        return [(bucket, str(outcome), int(count)) for bucket, outcome, count in rows]

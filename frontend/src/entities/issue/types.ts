@@ -23,6 +23,7 @@ export type IssueListFilters = {
 	environments?: string[];
 	statsPeriod?: string;
 	sort?: IssueSort;
+	limit?: number;
 };
 
 export type LiveIssueChange = {

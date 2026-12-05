@@ -178,17 +178,26 @@ class AlertService:
         rule = await self.get_rule(user, organization_ref, project_ref, rule_id)
         for action in rule.actions:
             try:
-                await channel(
-                    self._settings,
-                    self._secrets.decrypt_action(action),
-                    self._http,
-                ).send({"kind": "test", "project_id": rule.project_id, "title": rule.name})
+                await self._send(
+                    action,
+                    {"kind": "test", "project_id": rule.project_id, "title": rule.name},
+                )
             except Exception as exc:
                 raise DomainError(
                     502,
                     "delivery_failed",
                     type(exc).__name__,
                 ) from exc
+
+    async def _send(self, stored_action: dict[str, Any], payload: dict[str, Any]) -> None:
+        action = self._secrets.decrypt_action(stored_action)
+        if action["type"] == "telegram":
+            async with self._database.session() as session:
+                context = await AlertRepository(session).notification_context(
+                    payload["project_id"], payload.get("issue_id")
+                )
+            payload = {**payload, **context}
+        await channel(self._settings, action, self._http).send(payload)
 
     async def dispatch_outbox(self, task: Any | None = None) -> None:
         async with self._database.transaction() as session:
@@ -305,8 +314,7 @@ class AlertService:
                 )
                 if stored_action is None:
                     raise ValueError("alert channel was removed")
-            action = self._secrets.decrypt_action(stored_action)
-            await channel(self._settings, action, self._http).send(record.payload)
+            await self._send(stored_action, record.payload)
         except Exception as exc:
             async with self._database.transaction() as session:
                 await AlertRepository(session).mark_failed(

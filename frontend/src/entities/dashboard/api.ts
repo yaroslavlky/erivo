@@ -5,8 +5,8 @@ import type { DashboardInput, StatsPeriod } from "@/entities/dashboard/types";
 
 export const dashboardKeys = {
 	list: (org: string) => ["dashboards", org] as const,
-	summary: (org: string, period: StatsPeriod, project?: string) =>
-		["dashboards", org, "summary", period, project ?? null] as const,
+	summary: (org: string, period: StatsPeriod, project?: string, includeIngestion = false) =>
+		["dashboards", org, "summary", period, project ?? null, includeIngestion] as const,
 	outcomes: (org: string, project?: string) =>
 		["outcomes", org, project ?? null] as const,
 };
@@ -22,13 +22,14 @@ export const dashboardsQuery = (org: string) =>
 			),
 	});
 
-export const dashboardSummaryQuery = (org: string, period: StatsPeriod, project?: string) =>
+export const dashboardSummaryQuery = (org: string, period: StatsPeriod, project?: string, includeIngestion = false) =>
 	queryOptions({
-		queryKey: dashboardKeys.summary(org, period, project),
-		queryFn: () =>
+		queryKey: dashboardKeys.summary(org, period, project, includeIngestion),
+		queryFn: ({ signal }) =>
 			unwrap(
 				apiClient.GET("/api/0/organizations/{org}/dashboard/", {
-					params: { path: { org }, query: { period, project } },
+					params: { path: { org }, query: { period, project, include_ingestion: includeIngestion || undefined } },
+					signal,
 				})
 			),
 		refetchInterval: 30_000,

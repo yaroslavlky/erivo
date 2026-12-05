@@ -1,109 +1,214 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useLocalStorage } from "@siberiacancode/reactuse";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { RefreshIcon } from "@solar-icons/react/linear/refresh";
+import { TextFieldIcon } from "@solar-icons/react/linear/text-field";
+import { Columns3Icon as ColumnsIcon } from "@solar-icons/react/linear/columns-3";
+import { CloseCircleIcon } from "@solar-icons/react/linear/close-circle";
+import { DocumentTextIcon } from "@solar-icons/react/linear/document-text";
 import { statsPeriods, type StatsPeriod } from "@/entities/dashboard";
-import { logsQuery, logLevels, type LogRecord } from "@/entities/log";
+import { logsInfiniteQuery, logLevels } from "@/entities/log";
 import { projectsQuery } from "@/entities/project";
-import { LogsViewer, type LogLevel as ViewerLevel } from "@/components/logs-viewer/logs-viewer";
 import { ProjectSelect } from "@/blocks/project-select";
-import { PageHeader } from "@/components/page-header";
+import { flattenAttributes } from "@/components/attribute-table";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorAlert } from "@/components/error-alert";
+import { LogTable, severityBg, severityOf, type LogTableRow } from "@/components/log-table";
 import { PeriodSelect } from "@/components/period-select";
 import { SearchField } from "@/components/search-field";
-import { CursorPagination } from "@/components/cursor-pagination";
-import { JsonView } from "@/components/json-view";
-import { StatusBadge } from "@/components/status-badge";
-import { CopyButton } from "@/components/copy-button";
-import { HighlightedCode } from "@/components/highlighted-code";
-import { useFormatters } from "@/shared/hooks/use-formatters";
+import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { useUrlFilters } from "@/shared/hooks/use-url-filters";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import {
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
+import { Sheet, SheetContent, SheetTitle } from "@/shared/ui/sheet";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { LogDetail } from "./log-detail";
+
+const MAX_FIELDS = 4;
 
 export function LogsPage() {
 	const { org = "" } = useParams();
 	const { t } = useTranslation();
-	const format = useFormatters();
-	const { params, apply, cursorHref } = useUrlFilters();
+	const isMobile = useIsMobile();
+	const { params, apply } = useUrlFilters();
 	const project = params.get("project") ?? undefined;
 	const query = params.get("query") ?? "";
 	const level = params.get("level") ?? "";
-	const cursor = params.get("cursor") ?? undefined;
 	const traceId = params.get("trace") ?? undefined;
 	const requested = params.get("period") as StatsPeriod | null;
 	const period = requested && statsPeriods.includes(requested) ? requested : "24h";
-	const auto = params.get("refresh") === "1";
+	const live = params.get("refresh") === "1";
+	const fields = (params.get("fields") ?? "").split(",").filter(Boolean).slice(0, MAX_FIELDS);
+	const wrapSetting = useLocalStorage<boolean>("erivo.logs.wrap", false);
+	const wrap = Boolean(wrapSetting.value);
 	const [selected, setSelected] = useState<string>();
 	const { data: projects = [] } = useQuery(projectsQuery(org));
-	const projectsById = new Map(projects.map((item) => [item.id, item]));
-	const logs = useQuery({
-		...logsQuery(org, project, { query: query || undefined, level: level || undefined, period, cursor, trace_id: traceId }),
-		refetchInterval: auto && !cursor ? 10_000 : false,
+	const projectsById = useMemo(() => new Map(projects.map((item) => [item.id, item])), [projects]);
+
+	const logs = useInfiniteQuery({
+		...logsInfiniteQuery(org, project, { query: query || undefined, level: level || undefined, period, trace_id: traceId }),
+		refetchInterval: live ? 5_000 : false,
 	});
-	const rows = logs.data?.items ?? [];
-	const active = rows.find((row) => row.id === selected);
+	const records = useMemo(() => logs.data?.pages.flatMap((page) => page.items) ?? [], [logs.data]);
+	const active = records.find((row) => row.id === selected);
 	const filtered = Boolean(level || query || traceId);
-	const lines = rows.map((log) => ({
+
+	const attributeKeys = useMemo(() => {
+		const counts = new Map<string, number>();
+		for (const record of records.slice(0, 400)) {
+			for (const row of flattenAttributes(record.attributes)) counts.set(row.key, (counts.get(row.key) ?? 0) + 1);
+		}
+		return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([key]) => key);
+	}, [records]);
+
+	const rows: LogTableRow[] = useMemo(() => records.map((log) => ({
 		id: log.id,
+		timestamp: log.timestamp,
+		level: log.level,
 		message: log.body,
-		level: (logLevels as readonly string[]).includes(log.level) ? log.level as ViewerLevel : undefined,
-		timestamp: format.dateTime(log.timestamp),
-		at: log.timestamp,
 		source: projectsById.get(log.project_id)?.name,
-	}));
+		fields: fields.length ? Object.fromEntries(flattenAttributes(log.attributes).map((row) => [row.key, row.value])) : undefined,
+	})), [records, projectsById, fields.length]);
+
+	const loadMore = useCallback(() => {
+		if (logs.hasNextPage && !logs.isFetchingNextPage) void logs.fetchNextPage();
+	}, [logs]);
+
+	function toggleField(key: string) {
+		const next = fields.includes(key) ? fields.filter((item) => item !== key) : [...fields, key].slice(-MAX_FIELDS);
+		apply({ fields: next.length ? next.join(",") : null }, true);
+	}
+
+	const detail = active && (
+		<LogDetail
+			record={active}
+			org={org}
+			project={projectsById.get(active.project_id)}
+			onClose={() => setSelected(undefined)}
+			onTrace={(trace) => { setSelected(undefined); apply({ trace, level: null, query: null }); }}
+		/>
+	);
+
+	const table = (
+		<LogTable
+			rows={rows}
+			columns={fields.map((key) => ({ key, label: key }))}
+			showSource={!project}
+			selectedId={selected}
+			onSelect={setSelected}
+			wrap={wrap}
+			hasMore={Boolean(logs.hasNextPage)}
+			loadingMore={logs.isFetchingNextPage}
+			onEndReached={loadMore}
+			empty={logs.isPending ? <LogsSkeleton /> : logs.isError ? null : (
+				<div className="p-6">
+					<EmptyState
+						icon={<DocumentTextIcon />}
+						title={t(filtered ? "logs.emptyFiltered" : "logs.empty")}
+						description={t(filtered ? "logs.emptyFilteredHint" : "logs.emptyHint")}
+						action={filtered
+							? <Button variant="outline" size="sm" onClick={() => apply({ level: null, query: null, trace: null })}>{t("logs.resetFilters")}</Button>
+							: period !== "30d" && <Button variant="outline" size="sm" onClick={() => apply({ period: "30d" })}>{t("logs.widenPeriod")}</Button>}
+					/>
+				</div>
+			)}
+		/>
+	);
 
 	return (
-		<div className="space-y-5">
-			<PageHeader title={t("logs.title")} description={t("logs.description")} actions={
-				<Button variant="outline" onClick={() => void logs.refetch()} disabled={logs.isFetching}><RefreshIcon />{t("common.refresh")}</Button>
-			} />
-			<section className="space-y-3 rounded-xl border bg-card p-3 sm:p-4">
+		<div className="flex min-h-0 flex-1 flex-col">
+			<h1 className="sr-only">{t("logs.title")}</h1>
+			<div className="flex shrink-0 flex-col gap-2 border-b px-(--gutter) py-2.5">
 				<div className="flex flex-wrap items-center gap-2">
-					<ProjectSelect org={org} value={project} onValueChange={(project) => apply({ project })} allowAll />
-					<PeriodSelect value={period} options={statsPeriods} onValueChange={(period) => apply({ period })} />
-					<Select value={level || "all"} onValueChange={(level) => apply({ level: level === "all" ? null : level })}>
-						<SelectTrigger aria-label={t("logs.level")}><SelectValue /></SelectTrigger>
-						<SelectContent>
-							<SelectItem value="all">{t("logs.allLevels")}</SelectItem>
-							{logLevels.map((value) => <SelectItem key={value} value={value}>{value.toUpperCase()}</SelectItem>)}
-						</SelectContent>
-					</Select>
-					<Button size="sm" variant={auto ? "secondary" : "ghost"} className="ml-auto" aria-pressed={auto} onClick={() => apply({ refresh: auto ? null : "1", cursor })}>
-						{t(auto && cursor ? "logs.autoRefreshPaused" : "logs.autoRefresh")}
-					</Button>
+					<LogSearch key={query} query={query} onApply={(next) => apply({ query: next || null })} />
+					<ProjectSelect org={org} value={project} onValueChange={(next) => apply({ project: next ?? null })} allowAll />
+					<PeriodSelect value={period} options={statsPeriods} onValueChange={(next) => apply({ period: next })} />
 				</div>
-				<div className="flex flex-wrap items-center gap-2">
-					<LogSearch key={query} query={query} onApply={(query) => apply({ query: query || null })} />
-					<TraceFilter key={traceId} value={traceId} onApply={(trace) => apply({ trace })} />
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+					<ToggleGroup
+						type="single"
+						size="sm"
+						variant="outline"
+						spacing={0}
+						value={level || "all"}
+						onValueChange={(next) => { if (next) apply({ level: next === "all" ? null : next }); }}
+						aria-label={t("logs.level")}
+						className="max-w-full overflow-x-auto"
+					>
+						<ToggleGroupItem value="all" className="px-2.5 text-xs">{t("logs.allLevels")}</ToggleGroupItem>
+						{logLevels.map((value) => (
+							<ToggleGroupItem key={value} value={value} className="gap-1.5 px-2.5 font-mono text-[11px] uppercase">
+								<span aria-hidden="true" className={cn("size-1.5 rounded-full", severityBg[severityOf(value)])} />
+								{value}
+							</ToggleGroupItem>
+						))}
+					</ToggleGroup>
+					{traceId && (
+						<Button variant="secondary" size="sm" className="h-7 gap-1.5 font-mono text-xs" onClick={() => apply({ trace: null })} aria-label={t("logs.clearTrace")}>
+							trace:{traceId.slice(0, 12)}…<CloseCircleIcon />
+						</Button>
+					)}
+					<div className="ml-auto flex items-center gap-1">
+						<span className="mr-1 text-xs text-muted-foreground tabular-nums" aria-live="polite">
+							{logs.isPending ? "" : t(logs.hasNextPage ? "logs.loadedMore" : "logs.loaded", { count: records.length })}
+						</span>
+						<FieldsMenu keys={attributeKeys} selected={fields} onToggle={toggleField} />
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button variant={wrap ? "secondary" : "ghost"} size="icon-sm" aria-pressed={wrap} aria-label={t("logs.wrap")} onClick={() => wrapSetting.set(!wrap)}><TextFieldIcon /></Button>
+							</TooltipTrigger>
+							<TooltipContent>{t("logs.wrap")}</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button variant="ghost" size="icon-sm" aria-label={t("common.refresh")} onClick={() => void logs.refetch()} disabled={logs.isFetching}>
+									<RefreshIcon className={cn(logs.isFetching && !logs.isFetchingNextPage && "animate-spin")} />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>{t("common.refresh")}</TooltipContent>
+						</Tooltip>
+						<Button size="sm" variant={live ? "secondary" : "outline"} className="h-7 gap-2" aria-pressed={live} onClick={() => apply({ refresh: live ? null : "1" }, true)}>
+							<span aria-hidden="true" className={cn("size-1.5 rounded-full", live ? "animate-pulse bg-success" : "bg-muted-foreground/50")} />
+							{t("logs.live")}
+						</Button>
+					</div>
 				</div>
-			</section>
-			<LogsViewer
-				key={params.toString()}
-				lines={lines}
-				title={t("logs.viewerTitle")}
-				isLoading={logs.isPending}
-				error={logs.error}
-				externalFilters
-				filtered={filtered}
-				onLineSelect={setSelected}
-				rowHeight={28}
-				visibleRows={17}
-			/>
-			<CursorPagination previous={logs.data?.previous} next={logs.data?.next} count={logs.data?.items.length} href={cursorHref} />
-			{logs.isError && <Button variant="outline" onClick={() => void logs.refetch()}>{t("common.retry")}</Button>}
-			<Sheet open={Boolean(active)} onOpenChange={(open) => { if (!open) setSelected(undefined); }}>
-				<SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-					{active && <LogDetail record={active} org={org} project={projectsById.get(active.project_id)} onTrace={(trace) => {
-						setSelected(undefined);
-						apply({ trace, level: null, query: null });
-					}} />}
-				</SheetContent>
-			</Sheet>
+			</div>
+			{logs.isError && <div className="px-(--gutter) pt-3"><ErrorAlert error={logs.error} /></div>}
+			{isMobile ? (
+				<>
+					{table}
+					<Sheet open={Boolean(active)} onOpenChange={(open) => { if (!open) setSelected(undefined); }}>
+						<SheetContent className="gap-0 p-0 data-[side=right]:w-full" showCloseButton={false} aria-describedby={undefined}>
+							<SheetTitle className="sr-only">{t("logs.detail")}</SheetTitle>
+							{detail}
+						</SheetContent>
+					</Sheet>
+				</>
+			) : (
+				<ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+					<ResizablePanel id="logs-table" minSize="35" className="flex min-w-0 flex-col">{table}</ResizablePanel>
+					{active && (
+						<>
+							<ResizableHandle />
+							<ResizablePanel id="logs-detail" defaultSize="38" minSize="24" maxSize="65" className="min-w-0">{detail}</ResizablePanel>
+						</>
+					)}
+				</ResizablePanelGroup>
+			)}
 		</div>
 	);
 }
@@ -112,75 +217,47 @@ function LogSearch({ query, onApply }: { query: string; onApply: (query: string)
 	const { t } = useTranslation();
 	const [draft, setDraft] = useState(query);
 	return (
-		<form className="flex min-w-0 flex-1 basis-52 items-center gap-2" onSubmit={(event) => { event.preventDefault(); onApply(draft.trim()); }}>
-			<SearchField className="h-9 flex-1" label={t("logs.searchMessage")} value={draft} onChange={setDraft} onClear={() => { setDraft(""); onApply(""); }} maxLength={200} />
-			<Button type="submit">{t("common.search")}</Button>
+		<form className="min-w-0 flex-1 basis-64" data-page-search onSubmit={(event) => { event.preventDefault(); onApply(draft.trim()); }}>
+			<SearchField className="h-8" label={t("logs.searchMessage")} value={draft} onChange={setDraft} onClear={() => { setDraft(""); onApply(""); }} maxLength={200} enterKeyHint="search" />
 		</form>
 	);
 }
 
-function TraceFilter({ value, onApply }: { value?: string; onApply: (value: string | null) => void }) {
+function FieldsMenu({ keys, selected, onToggle }: { keys: string[]; selected: string[]; onToggle: (key: string) => void }) {
 	const { t } = useTranslation();
-	const [open, setOpen] = useState(false);
-	const [draft, setDraft] = useState(value ?? "");
-	const normalized = draft.trim().replaceAll("-", "");
-	const valid = /^[0-9a-f]{32}$/i.test(normalized);
 	return (
-		<Popover open={open} onOpenChange={(open) => {
-			setOpen(open);
-			if (open) setDraft(value ?? "");
-		}}>
-			<PopoverTrigger asChild>
-				<Button variant={value ? "secondary" : "outline"}>{t("logs.traceId")}{value && <code>{value.slice(0, 8)}</code>}</Button>
-			</PopoverTrigger>
-			<PopoverContent align="end">
-				<form className="space-y-3" onSubmit={(event) => { event.preventDefault(); if (valid) { onApply(normalized); setOpen(false); } }}>
-					<div className="space-y-1.5">
-						<Label htmlFor="log-trace-id">{t("logs.traceId")}</Label>
-						<Input id="log-trace-id" className="font-mono" autoComplete="off" spellCheck={false} value={draft} onChange={(event) => setDraft(event.target.value)} />
-						<p className="text-xs text-muted-foreground">{t("logs.traceIdHint")}</p>
-					</div>
-					<div className="flex justify-end gap-2">
-						{value && <Button type="button" size="sm" variant="outline" onClick={() => { onApply(null); setOpen(false); }}>{t("common.clear")}</Button>}
-						<Button size="sm" type="submit" disabled={!valid}>{t("common.search")}</Button>
-					</div>
-				</form>
-			</PopoverContent>
-		</Popover>
+		<DropdownMenu>
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<DropdownMenuTrigger asChild>
+						<Button variant={selected.length ? "secondary" : "ghost"} size="icon-sm" aria-label={t("logs.fields")} disabled={keys.length === 0}><ColumnsIcon /></Button>
+					</DropdownMenuTrigger>
+				</TooltipTrigger>
+				<TooltipContent>{t("logs.fields")}</TooltipContent>
+			</Tooltip>
+			<DropdownMenuContent align="end" className="max-h-80 w-64 overflow-y-auto">
+				<DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("logs.fieldsHint", { count: MAX_FIELDS })}</DropdownMenuLabel>
+				<DropdownMenuSeparator />
+				{keys.map((key) => (
+					<DropdownMenuCheckboxItem key={key} checked={selected.includes(key)} onCheckedChange={() => onToggle(key)} onSelect={(event) => event.preventDefault()} className="font-mono text-xs">
+						{key}
+					</DropdownMenuCheckboxItem>
+				))}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 
-function LogDetail({ record, org, project, onTrace }: {
-	record: LogRecord;
-	org: string;
-	project?: { name: string; slug: string };
-	onTrace: (trace: string) => void;
-}) {
-	const { t } = useTranslation();
-	const format = useFormatters();
-	let json: string | undefined;
-	if (/^\s*[{\[]/.test(record.body) && record.body.length <= 50_000) {
-		try {
-			JSON.parse(record.body);
-			json = record.body;
-		} catch { /* Plain text stays as received. */ }
-	}
+function LogsSkeleton() {
 	return (
-		<>
-			<SheetHeader className="border-b pr-12">
-				<SheetTitle>{t("logs.detail")}</SheetTitle>
-				<SheetDescription>{[project?.name, format.dateTime(record.timestamp)].filter(Boolean).join(" · ")}</SheetDescription>
-			</SheetHeader>
-			<div className="space-y-4 px-4 pb-4">
-				<div className="flex flex-wrap items-center gap-2">
-					<StatusBadge tone={["error", "fatal"].includes(record.level) ? "danger" : "neutral"}>{record.level.toUpperCase()}</StatusBadge>
-					{!json && <CopyButton value={record.body} />}
-					{project && record.traceId && <Button variant="outline" size="sm" asChild><Link to={`/o/${org}/p/${project.slug}/traces/${record.traceId}`}>{t("transactions.viewTrace")}</Link></Button>}
-					{record.traceId && <Button variant="outline" size="sm" onClick={() => onTrace(record.traceId!)}>{t("logs.onlyTrace")}</Button>}
+		<div className="space-y-px" aria-hidden="true">
+			{Array.from({ length: 14 }, (_, index) => (
+				<div key={index} className="flex h-7 items-center gap-4 border-b border-border/50 px-3">
+					<Skeleton className="h-3 w-20" />
+					<Skeleton className="h-3 w-9" />
+					<Skeleton className="h-3" style={{ width: `${30 + ((index * 37) % 50)}%` }} />
 				</div>
-				{json ? <HighlightedCode code={json} language="json" /> : <pre className="rounded-lg border bg-card p-3 text-xs break-words whitespace-pre-wrap">{record.body}</pre>}
-				<JsonView value={record.attributes} title={t("logs.attributes")} />
-			</div>
-		</>
+			))}
+		</div>
 	);
 }

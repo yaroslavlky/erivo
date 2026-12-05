@@ -1,8 +1,9 @@
 """Схемы сводного дашборда."""
 
+from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DashboardIssueCounts(BaseModel):
@@ -24,6 +25,17 @@ class DashboardOutcomeOut(BaseModel):
     count: int
 
 
+class DashboardIngestionPoint(BaseModel):
+    bucket: datetime
+    count: int
+    accepted: int
+
+
+class DashboardIngestionSeries(BaseModel):
+    interval_seconds: int
+    points: list[DashboardIngestionPoint]
+
+
 class DashboardOut(BaseModel):
     period: str
     issues: DashboardIssueCounts
@@ -31,6 +43,7 @@ class DashboardOut(BaseModel):
     transactions: DashboardTransactionStats
     logs: int
     outcomes: list[DashboardOutcomeOut]
+    ingestion: DashboardIngestionSeries | None = None
 
 
 class WidgetIn(BaseModel):
@@ -44,10 +57,20 @@ class WidgetIn(BaseModel):
         "logs",
         "outcomes",
         "metric",
+        "issue_status",
+        "latency",
+        "error_rate",
+        "formula",
     ]
     title: str
     project_slug: str | None = None
     metric_name: str | None = None
+    metric_type: str | None = None
+    metric_unit: str | None = None
+    display: Literal["auto", "number", "line", "bars", "distribution", "donut"] = "auto"
+    width: Literal["auto", "half", "full"] = "auto"
+    formula: str | None = Field(default=None, max_length=256)
+    number_format: Literal["decimal", "percent", "duration"] = "decimal"
 
 
 class DashboardIn(BaseModel):

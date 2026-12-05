@@ -10,7 +10,8 @@
     "resetRange": "Full range"
   },
   "app": {
-    "title": "ERIVO"
+    "title": "ERIVO",
+    "darkTheme": "Dark theme"
   },
   "common": {
     "cancel": "Cancel",
@@ -83,7 +84,10 @@
       "projects": "Projects",
       "team": "Team",
       "projectExplore": "Project data",
-      "projectSettings": "Manage project"
+      "projectSettings": "Manage project",
+      "explore": "Explore",
+      "monitoring": "Releases & monitoring",
+      "organization": "Organization"
     },
     "overview": "Overview",
     "dashboards": "Dashboards",
@@ -99,7 +103,37 @@
     "toggleSidebar": "Toggle sidebar",
     "workspace": "Workspace",
     "organizations": "Organizations",
-    "account": "Account"
+    "account": "Account",
+    "performance": "Performance",
+    "metrics": "Metrics",
+    "profiles": "Profiles",
+    "replays": "Replays",
+    "crons": "Cron monitors",
+    "uptime": "Uptime",
+    "alerts": "Alerts",
+    "projectSettings": "Project settings",
+    "search": "Search and commands",
+    "searchShort": "Search…",
+    "switchProject": "Switch project",
+    "theme": "Theme",
+    "themeLight": "Light theme",
+    "themeDark": "Dark theme",
+    "shortcuts": "Keyboard shortcuts",
+    "searchHint": "Jump to sections, projects and quick actions",
+    "searchPlaceholder": "Section, project, issue or trace ID…",
+    "searchFor": "Search “{{term}}”",
+    "openIssue": "Open issue #{{id}}",
+    "traceLogs": "Logs for this trace",
+    "searchIssues": "Search issues",
+    "searchLogs": "Search logs",
+    "navigation": "Navigation",
+    "preferences": "Preferences",
+    "shortcutSearch": "Focus page search",
+    "shortcutNext": "Next row",
+    "shortcutPrevious": "Previous row",
+    "shortcutOpen": "Open selected",
+    "shortcutClose": "Close panel",
+    "shortcutsHint": "Active when focus is not in a text field"
   },
   "orgs": {
     "title": "Organizations",
@@ -157,8 +191,24 @@
     "errorRate": "Error rate: {{value}}",
     "logs": "Logs",
     "performance": "Performance",
-    "outcomes": "Outcomes",
-    "issueStatusScope": "Current status of all issues",
+    "outcomes": "Ingestion outcomes",
+    "issueStatusScope": "All time",
+    "ingestion": "Ingestion over time",
+    "hourBuckets": "Hourly · UTC",
+    "dayBuckets": "Daily · UTC",
+    "ingestionViews": {
+      "total": "Total",
+      "accepted": "Accepted",
+      "notAccepted": "Not accepted"
+    },
+    "acceptedShare": "Accepted among recorded outcomes",
+    "historyUnavailable": "Ingestion history is unavailable",
+    "noIngestion": "No ingestion data for this period",
+    "latency": "Transaction latency",
+    "noLatency": "No latency measurements for this period",
+    "percentiles": { "p50": "p50", "p95": "p95", "p99": "p99" },
+    "recentIssues": "Recent unresolved issues",
+    "noRecentIssues": "No unresolved issues in this period",
     "showIssues": "View Issues",
     "showLogs": "View Logs",
     "showStats": "Ingestion stats"
@@ -448,6 +498,7 @@
     "resume": "Resume",
     "clear": "Clear",
     "emptyTitle": "Waiting for events",
+    "pausedEmpty": "Feed paused",
     "emptyDescription": "Changes appear when the SDK sends new events.",
     "project": "project #{{id}}",
     "events_one": "{{count}} event",
@@ -468,7 +519,7 @@
     "title": "Dashboards",
     "description": "Custom boards with widgets",
     "create": "Create dashboard",
-    "createDescription": "Widgets show metrics for the last 24 hours",
+    "createDescription": "Choose the data, project and display for each widget. The date range applies to the whole dashboard.",
     "empty": "No dashboards yet",
     "emptyDescription": "Create a board to see the key numbers in one place.",
     "shared": "Shared",
@@ -480,6 +531,19 @@
       "shared": "Shared with the team"
     },
     "widget": {
+      "display": "Display",
+      "displays": {
+        "auto": "Auto",
+        "number": "Number",
+        "line": "Line chart",
+        "bars": "Bar chart",
+        "distribution": "Breakdown",
+        "donut": "Donut chart"
+      },
+      "details": "View details for {{title}}",
+      "average": "Average · {{context}}",
+      "metricAmbiguous": "Several metrics share this name. Select a type and unit in the widget settings.",
+      "noWidgets": "This dashboard has no widgets",
       "type": "Type",
       "title": "Title",
       "project": "Project",
@@ -495,14 +559,67 @@
         "p99": "p99",
         "logs": "Logs",
         "outcomes": "Outcomes",
-        "metric": "Metric"
+        "metric": "Metric",
+        "issue_status": "Issue status breakdown",
+        "latency": "Latency p50 / p95 / p99",
+        "error_rate": "Transaction error rate",
+        "formula": "Formula"
       },
       "metricProjectRequired": "Select a project and metric for this widget",
       "noData": "No widget data"
     },
     "edit": "Edit dashboard",
     "preview": "Preview",
-    "back": "Back to dashboards"
+    "back": "Back to dashboards",
+    "editor": {
+      "settings": "Widget settings",
+      "widgetPreview": "Selected widget",
+      "boardPreview": "Full dashboard",
+      "selectWidget": "Configure “{{title}}”",
+      "up": "Move up",
+      "down": "Move down",
+      "width": "Width",
+      "widths": {
+        "auto": "Auto",
+        "half": "Half",
+        "full": "Full row"
+      },
+      "duplicate": "Duplicate",
+      "readOnly": "Only the owner can edit this dashboard",
+      "unsaved": "Unsaved changes",
+      "unsavedDetail": "Leaving the editor will discard your changes.",
+      "keepEditing": "Keep editing",
+      "discard": "Leave without saving"
+    },
+    "formula": {
+      "expression": "Expression",
+      "syntax": "Use +, −, *, / and parentheses. Use a decimal point. Charts support ingestion variables.",
+      "variables": "Formula variables",
+      "format": "Value format",
+      "formats": {
+        "decimal": "Number",
+        "percent": "Percent (0.25 → 25%)",
+        "duration": "Duration (ms)"
+      },
+      "invalid": "Check the expression and variable names.",
+      "noResult": "No result. Check the source values and divisor.",
+      "inputs": {
+        "events": "Events",
+        "logs": "Logs",
+        "transactions": "Transactions",
+        "error_rate": "Transaction error rate (0–1)",
+        "p50": "p50 latency, ms",
+        "p95": "p95 latency, ms",
+        "p99": "p99 latency, ms",
+        "unresolved": "Unresolved issues, all time",
+        "resolved": "Resolved issues, all time",
+        "ignored": "Ignored issues, all time",
+        "ingested": "All recorded ingestion outcomes",
+        "accepted": "Accepted",
+        "not_accepted": "Not accepted",
+        "metric": "Average of the selected SDK metric"
+      }
+    }
   },
   "logs": {
     "traceId": "Trace ID",
@@ -510,13 +627,14 @@
     "onlyTrace": "All logs for this trace",
     "title": "Logs",
     "description": "Find log messages and open related traces.",
-    "allLevels": "All levels",
+    "allLevels": "All",
     "searchPlaceholder": "Message text",
     "empty": "No logs for the period",
     "columns": {
       "time": "Time",
       "level": "Level",
-      "message": "Message"
+      "message": "Message",
+      "source": "Project"
     },
     "viewerTitle": "Project logs",
     "viewer": {
@@ -555,7 +673,25 @@
     "autoRefreshPaused": "Auto-refresh on first page",
     "searchMessage": "Search log messages",
     "detail": "Log entry",
-    "attributes": "Attributes"
+    "attributes": "Attributes",
+    "end": "No more records in this period",
+    "emptyFiltered": "Nothing found",
+    "emptyFilteredHint": "No record matches the filters. Loosen or reset them.",
+    "emptyHint": "The SDK sent no records in the selected period.",
+    "resetFilters": "Reset filters",
+    "widenPeriod": "Show last 30 days",
+    "clearTrace": "Remove trace filter",
+    "loaded_one": "{{count}} record",
+    "loaded_other": "{{count}} records",
+    "loadedMore_one": "{{count}}+ record",
+    "loadedMore_other": "{{count}}+ records",
+    "fields": "Attribute columns",
+    "fieldsHint": "Show up to {{count}} attributes as columns",
+    "wrap": "Wrap long lines",
+    "live": "Live",
+    "message": "Message",
+    "noAttributes": "No attributes",
+    "identifiers": "Identifiers"
   },
   "releases": {
     "title": "Releases",

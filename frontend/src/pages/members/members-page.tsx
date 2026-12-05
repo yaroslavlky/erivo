@@ -21,6 +21,7 @@ import { SearchField } from "@/components/search-field";
 import { DataTable } from "@/components/data-table";
 import { ErrorAlert } from "@/components/error-alert";
 import { PageHeader } from "@/components/page-header";
+import { UserAvatar } from "@/components/user-avatar";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
@@ -73,7 +74,16 @@ export function MembersPage() {
 
 	const rows: Row[] = members.filter((member) => member.email.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).map((member) => ({ ...member, id: member.id }));
 	const columns: ColumnDef<Row, unknown>[] = [
-		{ accessorKey: "email", header: t("members.columns.email") },
+		{
+			accessorKey: "email",
+			header: t("members.columns.email"),
+			cell: ({ row }) => (
+				<span className="inline-flex items-center gap-2">
+					<UserAvatar email={row.original.email} size="sm" />
+					{row.original.email}
+				</span>
+			),
+		},
 		{
 			accessorKey: "role",
 			header: t("members.columns.role"),

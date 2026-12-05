@@ -86,14 +86,14 @@ export function StatCard({
       data-trend={trend}
       data-tone={tone}
       className={cn(
-        "min-w-0 gap-0 rounded-2xl border border-border/70 bg-card py-0 text-card-foreground ring-0 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.10)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_1px_2px_rgb(0_0_0/0.5)]",
+        "min-w-0 gap-0 rounded-lg border bg-card py-0 text-card-foreground shadow-none",
         className,
       )}
     >
-      <CardContent className="p-5">
+      <CardContent className="px-4 py-3.5">
         <p
           data-slot="stat-card-title"
-          className="flex min-h-7 items-center justify-between gap-3 text-sm leading-5 font-medium text-muted-foreground"
+          className="flex min-h-5 items-center justify-between gap-3 text-xs leading-5 font-medium text-muted-foreground"
         >
           {title}
           {icon && (
@@ -107,7 +107,7 @@ export function StatCard({
         </p>
         <p
           data-slot="stat-card-value"
-          className="mt-2 text-3xl leading-9 font-semibold tracking-[-0.035em] wrap-anywhere text-card-foreground tabular-nums"
+          className="mt-1 text-2xl leading-8 font-semibold tracking-[-0.03em] wrap-anywhere text-card-foreground tabular-nums"
         >
           {typeset(
             typeof value === "number" ? value.toLocaleString("en-US") : value,
@@ -117,11 +117,11 @@ export function StatCard({
           <Sparkline
             data={sparkline}
             label={`${title} trend`}
-            className={cn("mt-4", toneLine[tone])}
+            className={cn("mt-2", toneLine[tone])}
           />
         )}
         {(change || description) && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             {change && (
               <span
                 data-slot="stat-card-change"

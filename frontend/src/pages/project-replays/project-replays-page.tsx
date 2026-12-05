@@ -38,7 +38,7 @@ export function ProjectReplaysPage() {
 	return (
 		<div className="space-y-6">
 			<PageHeader title={t("replays.title")} description={t("replays.description")} />
-			<div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField className="min-w-40 flex-1" maxLength={200} label={t("replays.search")} value={search} onChange={(query) => apply({ query: query || null }, true)} />
 				<PeriodSelect value={period} options={[...statsPeriods, "all"] as const} onValueChange={(period) => apply({ period })} />
 			</div>

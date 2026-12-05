@@ -25,7 +25,7 @@ export function CheckInsPage() {
 	return (
 		<div className="space-y-5">
 			<PageHeader title={t("monitors.title")} description={t("monitors.description")} />
-			<div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+			<div className="flex flex-wrap items-center gap-2">
 				<ProjectSelect org={org} allowAll value={project} onValueChange={(project) => apply({ project, monitor: null })} />
 				<OptionPicker label={t("monitors.search")} placeholder={t("monitors.all")} items={items} values={slug ? [slug] : []} onChange={([monitor]) => apply({ monitor })} />
 			</div>

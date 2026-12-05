@@ -564,6 +564,20 @@ async def test_merge_issues(services, tmp_path):
             assert dashboard.status_code == 200, dashboard.text
             assert dashboard.json()["transactions"]["count"] == 1
 
+            dashboard = await client.get(
+                f"/api/0/organizations/{org_slug}/dashboard/",
+                params={"project": "app", "include_ingestion": "true"},
+                headers=headers,
+            )
+            assert dashboard.status_code == 200, dashboard.text
+            data = dashboard.json()
+            points = data["ingestion"]["points"]
+            assert data["ingestion"]["interval_seconds"] == 3600
+            assert sum(point["count"] for point in points) == sum(
+                item["count"] for item in data["outcomes"]
+            )
+            assert sum(point["accepted"] for point in points) >= 3
+
             view = await client.post(
                 f"/api/0/organizations/{org_slug}/views/",
                 json={"name": "My unresolved", "query": "is:unresolved"},
@@ -612,12 +626,42 @@ async def test_merge_issues(services, tmp_path):
                 headers=headers,
             )
             assert dashboard.status_code == 201, dashboard.text
+            widgets = [
+                {"type": "events", "title": "Events"},
+                {
+                    "type": "metric",
+                    "title": "Latency",
+                    "project_slug": "app",
+                    "metric_name": "latency",
+                    "metric_type": "distribution",
+                    "metric_unit": "millisecond",
+                    "display": "bars",
+                },
+                {
+                    "type": "formula",
+                    "title": "Acceptance rate",
+                    "formula": "accepted / ingested",
+                    "display": "line",
+                    "width": "full",
+                    "number_format": "percent",
+                },
+            ]
+            updated = await client.put(
+                f"/api/0/organizations/{org_slug}/dashboards/{dashboard.json()['id']}/",
+                json={"name": "My board", "widgets": widgets},
+                headers=headers,
+            )
+            assert updated.status_code == 200, updated.text
             boards = await client.get(
                 f"/api/0/organizations/{org_slug}/dashboards/",
                 headers=headers,
             )
             assert boards.status_code == 200, boards.text
             assert boards.json()[0]["name"] == "My board"
+            saved_widgets = boards.json()[0]["widgets"]
+            assert saved_widgets[0]["display"] == "auto"
+            for index in (1, 2):
+                assert {key: saved_widgets[index][key] for key in widgets[index]} == widgets[index]
             removed = await client.delete(
                 f"/api/0/organizations/{org_slug}/dashboards/{dashboard.json()['id']}/",
                 headers=headers,

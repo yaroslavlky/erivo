@@ -123,7 +123,7 @@ export function ReleasesPage() {
 					</Dialog>
 				}
 			/>
-			<div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField className="max-w-sm" label={t("releases.search")} value={search} onChange={setSearch} />
 				<ProjectSelect org={org} value={project} onValueChange={setProject} allowAll />
 				<OptionPicker label={t("releases.filterStatus")} placeholder={t("releases.allStatuses")} items={["released", "unreleased"].map((value) => ({ value, label: t(`releases.${value}`) }))} values={status} onChange={setStatus} />

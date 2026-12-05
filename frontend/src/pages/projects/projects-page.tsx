@@ -13,6 +13,7 @@ import { OptionPicker } from "@/components/option-picker";
 import { DataTable } from "@/components/data-table";
 import { ErrorAlert } from "@/components/error-alert";
 import { PageHeader } from "@/components/page-header";
+import { ProjectAvatar } from "@/components/project-avatar";
 import { RelativeTime } from "@/components/relative-time";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/shared/ui/button";
@@ -60,7 +61,8 @@ export function ProjectsPage() {
 			accessorKey: "name",
 			header: t("projects.columns.name"),
 			cell: ({ row }) => (
-				<Link className="font-medium hover:underline" to={`/o/${org}/p/${row.original.slug}`} onClick={(e) => e.stopPropagation()}>
+				<Link className="inline-flex items-center gap-2 font-medium hover:underline" to={`/o/${org}/p/${row.original.slug}`} onClick={(e) => e.stopPropagation()}>
+					<ProjectAvatar name={row.original.name} slug={row.original.slug} platform={row.original.platform} size="sm" />
 					{row.original.name}
 				</Link>
 			),
@@ -126,7 +128,7 @@ export function ProjectsPage() {
 					<DialogFooter><Button asChild><Link to={`/o/${org}/p/${created?.slug}`}>{t("projects.tabs.overview")}</Link></Button></DialogFooter>
 				</DialogContent>
 			</Dialog>
-			<div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField className="max-w-sm" label={t("projects.search")} value={search} onChange={setSearch} />
 				<OptionPicker label={t("projects.columns.status")} placeholder={t("issues.allStatuses")} items={["active", "inactive"].map((value) => ({ value, label: t(`projects.${value}`) }))} values={state} onChange={setState} />
 			</div>

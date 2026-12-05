@@ -16,6 +16,10 @@ export const widgetTypes = [
 	"logs",
 	"outcomes",
 	"metric",
+	"issue_status",
+	"latency",
+	"error_rate",
+	"formula",
 ] as const;
 export type WidgetType = (typeof widgetTypes)[number];
 

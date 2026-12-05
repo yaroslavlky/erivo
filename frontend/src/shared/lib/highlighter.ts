@@ -26,6 +26,7 @@ const languages = {
 };
 
 type Language = keyof typeof languages;
+export type CodeColorTheme = "github-dark" | "github-light";
 const aliases: Record<string, Language> = {
 	cc: "cpp", cs: "csharp", cxx: "cpp", hpp: "cpp", js: "javascript",
 	cjs: "javascript", mjs: "javascript", node: "javascript", kt: "kotlin",
@@ -47,11 +48,11 @@ export function codeLanguage(file?: string, platform?: string) {
 let highlighter: ReturnType<typeof createHighlighterCore> | undefined;
 const loaded = new Map<Language, Promise<void>>();
 
-export async function highlightCode(code: string, language: string) {
+export async function highlightCode(code: string, language: string, theme: CodeColorTheme) {
 	const lang = languageId(language);
 	if (!lang) return null;
 	highlighter ??= createHighlighterCore({
-		themes: [import("shiki/themes/github-dark.mjs")],
+		themes: [import("shiki/themes/github-dark.mjs"), import("shiki/themes/github-light.mjs")],
 		langs: [],
 		engine: createJavaScriptRegexEngine({ forgiving: true }),
 	});
@@ -63,5 +64,5 @@ export async function highlightCode(code: string, language: string) {
 		}));
 	}
 	await loaded.get(lang);
-	return renderer.codeToTokens(code, { lang, theme: "github-dark" }).tokens;
+	return renderer.codeToTokens(code, { lang, theme }).tokens;
 }

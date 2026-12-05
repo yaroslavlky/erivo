@@ -28,9 +28,10 @@ export const issueKeys = {
 export const issuesQuery = (org: string, filters: IssueListFilters, cursor?: string) =>
 	queryOptions({
 		queryKey: issueKeys.list(org, filters, cursor),
-		queryFn: () =>
+		queryFn: ({ signal }) =>
 			unwrapPage(
 				apiClient.GET("/api/0/organizations/{org}/issues/", {
+					signal,
 					params: {
 						path: { org },
 						query: {
@@ -40,7 +41,7 @@ export const issuesQuery = (org: string, filters: IssueListFilters, cursor?: str
 							statsPeriod: filters.statsPeriod,
 							sort: filters.sort,
 							cursor,
-							limit: 25,
+							limit: filters.limit ?? 25,
 						},
 					},
 				})

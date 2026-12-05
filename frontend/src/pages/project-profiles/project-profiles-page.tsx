@@ -14,6 +14,8 @@ import { RelativeTime } from "@/components/relative-time";
 
 type Row = ProfileSummary & { id: string };
 
+const metadataColumn = { className: "w-px text-muted-foreground" };
+
 export function ProjectProfilesPage() {
 	const { org = "", project = "" } = useParams();
 	const { t } = useTranslation();
@@ -26,16 +28,16 @@ export function ProjectProfilesPage() {
 
 	const columns: ColumnDef<Row, unknown>[] = [
 		{ accessorKey: "id", header: t("profiles.columns.id"), cell: ({ row }) => <Link className="font-mono text-xs hover:underline" to={`/o/${org}/p/${project}/profiles/${row.original.id}`}>{row.original.id}</Link> },
-		{ accessorKey: "platform", header: t("projects.columns.platform"), cell: ({ row }) => row.original.platform ?? "—" },
-		{ accessorKey: "release", header: t("issues.events.release"), cell: ({ row }) => row.original.release ?? "—" },
-		{ accessorKey: "environment", header: t("issues.events.environment"), cell: ({ row }) => row.original.environment ?? "—" },
-		{ accessorKey: "timestamp", header: t("profiles.columns.time"), cell: ({ row }) => <RelativeTime value={row.original.timestamp} /> },
+		{ accessorKey: "platform", meta: metadataColumn, header: t("projects.columns.platform"), cell: ({ row }) => row.original.platform ?? "—" },
+		{ accessorKey: "release", meta: metadataColumn, header: t("issues.events.release"), cell: ({ row }) => row.original.release ?? "—" },
+		{ accessorKey: "environment", meta: metadataColumn, header: t("issues.events.environment"), cell: ({ row }) => row.original.environment ?? "—" },
+		{ accessorKey: "timestamp", meta: { className: "w-px text-right text-muted-foreground" }, header: t("profiles.columns.time"), cell: ({ row }) => <RelativeTime value={row.original.timestamp} /> },
 	];
 
 	return (
-		<div className="space-y-6">
+		<div className="space-y-4">
 			<PageHeader title={t("profiles.title")} description={t("profiles.description")} />
-			<div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField className="min-w-40 flex-1" maxLength={200} label={t("profiles.search")} value={search} onChange={(query) => apply({ query: query || null }, true)} />
 				<PeriodSelect value={period} options={[...statsPeriods, "all"] as const} onValueChange={(period) => apply({ period })} />
 			</div>

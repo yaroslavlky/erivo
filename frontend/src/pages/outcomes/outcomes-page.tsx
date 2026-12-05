@@ -73,7 +73,7 @@ export function OutcomesPage() {
 	return (
 		<div className="space-y-5">
 			<PageHeader title={t("outcomes.title")} description={t("outcomes.description")} />
-			<div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+			<div className="flex flex-wrap items-center gap-2">
 				<ProjectSelect org={org} value={project} onValueChange={(project) => apply({ project, outcome: null })} allowAll />
 				<PeriodSelect value={period} options={[...statsPeriods, "all"] as const} onValueChange={(period) => apply({ period })} />
 				<OptionPicker label={t("outcomes.outcome")} placeholder={t("outcomes.everyOutcome")} items={[...totals.keys()].map((value) => ({ value, label: t(`outcomes.${value}`, { defaultValue: value }) }))} values={outcome ? [outcome] : []} onChange={([outcome]) => apply({ outcome })} />

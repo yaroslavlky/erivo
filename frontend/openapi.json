@@ -4455,6 +4455,16 @@
               "default": "24h",
               "title": "Period"
             }
+          },
+          {
+            "name": "include_ingestion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Ingestion"
+            }
           }
         ],
         "responses": {
@@ -7034,6 +7044,51 @@
         ],
         "title": "DashboardIn"
       },
+      "DashboardIngestionPoint": {
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Bucket"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bucket",
+          "count",
+          "accepted"
+        ],
+        "title": "DashboardIngestionPoint"
+      },
+      "DashboardIngestionSeries": {
+        "properties": {
+          "interval_seconds": {
+            "type": "integer",
+            "title": "Interval Seconds"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardIngestionPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval_seconds",
+          "points"
+        ],
+        "title": "DashboardIngestionSeries"
+      },
       "DashboardIssueCounts": {
         "properties": {
           "unresolved": {
@@ -7083,6 +7138,16 @@
             },
             "type": "array",
             "title": "Outcomes"
+          },
+          "ingestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DashboardIngestionSeries"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -10115,7 +10180,11 @@
               "p99",
               "logs",
               "outcomes",
-              "metric"
+              "metric",
+              "issue_status",
+              "latency",
+              "error_rate",
+              "formula"
             ],
             "title": "Type"
           },
@@ -10144,6 +10213,73 @@
               }
             ],
             "title": "Metric Name"
+          },
+          "metric_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Type"
+          },
+          "metric_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Unit"
+          },
+          "display": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "number",
+              "line",
+              "bars",
+              "distribution",
+              "donut"
+            ],
+            "title": "Display",
+            "default": "auto"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "half",
+              "full"
+            ],
+            "title": "Width",
+            "default": "auto"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "number_format": {
+            "type": "string",
+            "enum": [
+              "decimal",
+              "percent",
+              "duration"
+            ],
+            "title": "Number Format",
+            "default": "decimal"
           }
         },
         "type": "object",

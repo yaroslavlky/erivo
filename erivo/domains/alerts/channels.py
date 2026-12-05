@@ -3,8 +3,9 @@
 import hashlib
 import hmac
 from email.message import EmailMessage
+from html import escape
 from typing import Any, Protocol
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 import aiosmtplib
 import httpx
@@ -23,6 +24,71 @@ def format_alert(payload: dict[str, Any]) -> str:
         f"{payload.get('kind')}: {payload.get('title', '')} "
         f"(project {payload.get('project_id')}, issue {payload.get('issue_id')})"
     )
+
+
+def format_telegram_alert(payload: dict[str, Any], public_url: str) -> dict[str, Any]:
+    kind = str(payload.get("kind") or "")
+    heading = {
+        "new_issue": "New issue",
+        "regression": "Issue regressed",
+        "event_frequency": "High error frequency",
+        "metric": "Metric alert",
+        "test": "Test notification",
+    }.get(kind, "Erivo alert")
+    project = payload.get("project_slug") or f"#{payload['project_id']}"
+    issue_id = payload.get("issue_id")
+    issue_number = payload.get("issue_number") or issue_id
+    if issue_number is not None:
+        heading = f"{heading} #{issue_number}"
+    summary = [escape(project[:160])]
+    if level := payload.get("level"):
+        summary.append(escape(str(level)[:160].capitalize()))
+    if (occurrences := payload.get("occurrences")) is not None:
+        unit = "occurrence" if occurrences == 1 else "occurrences"
+        summary.append(f"{occurrences} {unit}")
+    lines = [f"<b>{heading}</b>", f"<i>{' · '.join(summary)}</i>"]
+
+    title = str(payload.get("title") or "").strip()
+    if title:
+        excerpt = escape(title[:700] + ("…" if len(title) > 700 else ""))
+        lines.extend(["", f"<blockquote>{excerpt}</blockquote>"])
+    details = []
+    if culprit := payload.get("culprit"):
+        details.append(f"<code>{escape(str(culprit)[:160])}</code>")
+    if release := payload.get("release"):
+        details.append(f"Release <code>{escape(str(release)[:160])}</code>")
+    if details:
+        lines.extend(["", *details])
+
+    message: dict[str, Any] = {
+        "text": "\n".join(lines),
+        "parse_mode": "HTML",
+        "link_preview_options": {"is_disabled": True},
+    }
+    if button := telegram_button(payload, public_url):
+        message["reply_markup"] = {"inline_keyboard": [[button]]}
+    return message
+
+
+def telegram_button(payload: dict[str, Any], public_url: str) -> dict[str, str] | None:
+    org = payload.get("organization_slug")
+    project = payload.get("project_slug")
+    if not org or not project:
+        return None
+
+    base = urlsplit(public_url)
+    if base.scheme == "http" and base.hostname == "localhost":
+        # Telegram requires a dotted hostname or IP for button URLs.
+        port = f":{base.port}" if base.port is not None else ""
+        public_url = base._replace(netloc=f"127.0.0.1{port}").geturl()
+
+    org_url = f"{public_url.rstrip('/')}/o/{quote(org, safe='')}"
+    if (issue_id := payload.get("issue_id")) is not None:
+        return {"text": "Open issue", "url": f"{org_url}/issues/{issue_id}"}
+    project_url = f"{org_url}/p/{quote(project, safe='')}"
+    if payload.get("kind") == "metric":
+        return {"text": "Open project metrics", "url": f"{project_url}/metrics"}
+    return {"text": "Open alert rules", "url": f"{project_url}/alerts"}
 
 
 class Webhook:
@@ -68,6 +134,7 @@ class Telegram(Webhook):
         client: httpx.AsyncClient,
         token: str,
         chat_id: str,
+        public_url: str,
         allow_private: bool = False,
     ) -> None:
         super().__init__(
@@ -76,9 +143,15 @@ class Telegram(Webhook):
             allow_private=allow_private,
         )
         self._chat_id = chat_id
+        self._public_url = public_url
 
     async def send(self, payload: dict[str, Any]) -> None:
-        await super().send({"chat_id": self._chat_id, "text": format_alert(payload)})
+        await super().send(
+            {
+                "chat_id": self._chat_id,
+                **format_telegram_alert(payload, self._public_url),
+            }
+        )
 
 
 class Email:
@@ -129,6 +202,7 @@ def channel(
             client,
             action["token"],
             action["chat_id"],
+            settings.PUBLIC_URL,
             settings.ALLOW_PRIVATE_WEBHOOKS,
         )
     if kind == "email":

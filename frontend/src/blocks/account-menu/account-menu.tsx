@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { meQuery, sessionApi } from "@/entities/session";
 import { clearToken } from "@/shared/api/token";
-import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
+import { UserAvatar } from "@/components/user-avatar";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -30,14 +30,10 @@ export function AccountMenu() {
 		},
 	});
 
-	const initial = me?.email.charAt(0).toUpperCase() ?? "?";
-
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-				<Avatar className="size-8">
-					<AvatarFallback>{initial}</AvatarFallback>
-				</Avatar>
+			<DropdownMenuTrigger aria-label={t("account.title")} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+				<UserAvatar email={me?.email} />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-60">
 				<DropdownMenuGroup>

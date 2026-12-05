@@ -223,7 +223,7 @@ function IssueList({ org }: { org: string }) {
 					</Button>
 				}
 			/>
-			<section className="space-y-3 rounded-xl border bg-card p-3 sm:p-4">
+			<section className="space-y-3">
 				<div className="flex flex-wrap items-center gap-2">
 					<OptionPicker
 						label={t("projects.select")}

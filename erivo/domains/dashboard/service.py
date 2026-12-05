@@ -1,7 +1,9 @@
 """Сервис сводного дашборда."""
 
 import asyncio
+from collections import Counter
 from datetime import UTC, datetime, timedelta
+from math import ceil
 
 from erivo.api.errors import DomainError, not_found
 from erivo.core.db import Database
@@ -9,6 +11,8 @@ from erivo.domains.dashboard.repository import DashboardRepository
 from erivo.domains.dashboard.schemas import (
     DashboardConfigOut,
     DashboardIn,
+    DashboardIngestionPoint,
+    DashboardIngestionSeries,
     DashboardIssueCounts,
     DashboardOut,
     DashboardOutcomeOut,
@@ -94,8 +98,12 @@ class DashboardService:
         organization_ref: str,
         project_ref: str | None = None,
         period: str = "24h",
+        *,
+        include_ingestion: bool = False,
     ) -> DashboardOut:
-        since = datetime.now(UTC) - timedelta(seconds=_period_seconds(period))
+        now = datetime.now(UTC)
+        seconds = _period_seconds(period)
+        since = now - timedelta(seconds=seconds)
         async with self._database.session() as session:
             organization = await OrganizationAccess(session).require(user, organization_ref)
             project_id = None
@@ -112,10 +120,19 @@ class DashboardService:
                 repository.event_count(organization.organization.id, project_id, since),
                 repository.transactions(organization.organization.id, project_id, since),
                 repository.log_count(organization.organization.id, project_id, since),
-                repository.outcome_totals(organization.organization.id, project_id, since),
+                repository.outcome_counts(
+                    organization.organization.id,
+                    project_id,
+                    since,
+                    now,
+                    by_bucket=include_ingestion,
+                ),
             )
         durations = [duration for duration, _ in transactions if duration is not None]
         errors = sum(1 for _, status in transactions if status and status != "ok")
+        totals: Counter[str] = Counter()
+        for _, outcome, count in outcomes:
+            totals[outcome] += count
         return DashboardOut(
             period=period,
             issues=DashboardIssueCounts(
@@ -134,9 +151,48 @@ class DashboardService:
             logs=logs,
             outcomes=[
                 DashboardOutcomeOut(outcome=outcome, count=count)
-                for outcome, count in sorted(outcomes, key=lambda item: item[1], reverse=True)
+                for outcome, count in totals.most_common()
             ],
+            ingestion=_ingestion_series(outcomes, since, now, seconds)
+            if include_ingestion
+            else None,
         )
+
+
+def _ingestion_series(
+    outcomes: list[tuple[datetime | None, str, int]],
+    since: datetime,
+    now: datetime,
+    seconds: int,
+) -> DashboardIngestionSeries:
+    hour = 3600
+    day = 86400
+    interval = hour if seconds <= 2 * day else day
+    counts: Counter[int] = Counter()
+    accepted: Counter[int] = Counter()
+    for bucket, outcome, count in outcomes:
+        if bucket is None:
+            continue
+        if bucket.tzinfo is None:
+            bucket = bucket.replace(tzinfo=UTC)
+        at = int(bucket.timestamp()) // interval * interval
+        counts[at] += count
+        if outcome == "accepted":
+            accepted[at] += count
+
+    # Outcomes are recorded in whole hours. Start with the first included hour.
+    first_hour = ceil(since.timestamp() / hour) * hour
+    start = first_hour // interval * interval
+    end = int(now.timestamp()) // interval * interval
+    return DashboardIngestionSeries(
+        interval_seconds=interval,
+        points=[
+            DashboardIngestionPoint(
+                bucket=datetime.fromtimestamp(at, UTC), count=counts[at], accepted=accepted[at]
+            )
+            for at in range(start, end + 1, interval)
+        ],
+    )
 
 
 def _percentile(values: list[int], ratio: float) -> int | None:

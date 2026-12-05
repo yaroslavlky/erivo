@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { projectsQuery } from "@/entities/project";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { type LiveBatch, type LiveIssueChange } from "@/entities/issue";
-import { ActivityFeed, type ActivityItem } from "@/components/overtrue/activity-feed";
 import { ErrorAlert } from "@/components/error-alert";
 import { PageHeader } from "@/components/page-header";
+import { ProjectAvatar } from "@/components/project-avatar";
+import { RelativeTime } from "@/components/relative-time";
 import { StatusBadge } from "@/components/status-badge";
 import { openEventStream } from "@/shared/api/event-stream";
-import { useFormatters } from "@/shared/hooks/use-formatters";
 import { Button } from "@/shared/ui/button";
 
 type Connection = "connecting" | "open" | "reconnecting" | "error";
@@ -24,7 +24,6 @@ export function LivePage() {
 
 function LiveFeed({ org }: { org: string }) {
 	const { t } = useTranslation();
-	const format = useFormatters();
 	const [connection, setConnection] = useState<Connection>("connecting");
 	const [entries, setEntries] = useState<Entry[]>([]);
 	const [snapshot, setSnapshot] = useState<{ entries: Entry[]; count: number } | null>(null);
@@ -78,39 +77,17 @@ function LiveFeed({ org }: { org: string }) {
 		return () => { controller.abort(); clearTimeout(timer); };
 	}, [org, retry]);
 
-	const items: ActivityItem[] = useMemo(
-		() =>
-			(snapshot?.entries ?? entries).map((entry) => ({
-				id: entry.key,
-				initials: "#",
-				time: format.relative(entry.at),
-				content: (
-					<div className="flex flex-wrap items-center gap-2">
-						<StatusBadge tone={entry.type === "issue.created" ? "info" : "neutral"}>
-							{t(`live.types.${entry.type}`)}
-						</StatusBadge>
-						<Link className="font-mono text-sm hover:underline" to={`/o/${org}/issues/${entry.id}`}>
-							#{entry.id}
-						</Link>
-						<span className="text-xs text-muted-foreground">
-							{projects?.find((project) => String(project.id) === String(entry.projectId))?.name ?? t("live.project", { id: entry.projectId })}
-						</span>
-						<span className="text-xs text-muted-foreground">
-							{t("live.events", { count: entry.count })}
-						</span>
-					</div>
-				),
-			})),
-		[entries, snapshot, org, t, format, projects]
-	);
+	const visible = snapshot?.entries ?? entries;
+	const projectById = new Map(projects?.map((project) => [String(project.id), project]));
 
 	return (
 		<div className="space-y-6">
 			<PageHeader
+				className="max-sm:flex-col"
 				title={t("live.title")}
 				description={t("live.description")}
 				actions={
-					<div className="flex items-center gap-2">
+					<div className="flex flex-wrap items-center gap-2">
 						<StatusBadge
 							tone={connection === "open" ? "success" : connection === "error" ? "danger" : "warning"}
 							live={connection === "open"}
@@ -120,7 +97,7 @@ function LiveFeed({ org }: { org: string }) {
 						<Button variant="outline" size="sm" aria-pressed={Boolean(snapshot)} onClick={() => setSnapshot((value) => value ? null : { entries, count })}>
 							{snapshot ? `${t("live.resume")} · ${t("live.pending", { count: count - snapshot.count })}` : t("live.pause")}
 						</Button>
-						<Button variant="outline" size="sm" onClick={() => { setEntries([]); if (snapshot) setSnapshot({ entries: [], count }); }}>
+						<Button variant="outline" size="sm" disabled={!entries.length && !visible.length} onClick={() => { setEntries([]); if (snapshot) setSnapshot({ entries: [], count }); }}>
 							{t("live.clear")}
 						</Button>
 					</div>
@@ -128,10 +105,35 @@ function LiveFeed({ org }: { org: string }) {
 			/>
 			<ErrorAlert error={error} />
 			{connection === "error" && <Button variant="outline" onClick={() => setRetry((value) => value + 1)}>{t("common.retry")}</Button>}
-			<ActivityFeed
-				items={items}
-				title={items.length === 0 ? t("live.emptyTitle") : t("live.feedTitle")}
-			/>
+			{visible.length > 0 ? (
+				<ol aria-label={t("live.feedTitle")} className="divide-y border-y">
+					{visible.map((entry) => {
+						const project = projectById.get(String(entry.projectId));
+						const name = project?.name ?? t("live.project", { id: entry.projectId });
+						return (
+							<li key={entry.key} className="flex min-w-0 items-center gap-3 px-2 py-2.5 hover:bg-muted/40">
+								<ProjectAvatar name={name} slug={project?.slug ?? entry.projectId} platform={project?.platform} />
+								<div className="min-w-0 flex-1">
+									<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+										<Link className="rounded-sm font-mono text-sm font-medium hover:underline focus-visible:outline-2" to={`/o/${org}/issues/${entry.id}`}>#{entry.id}</Link>
+										<StatusBadge tone={entry.type === "issue.created" ? "info" : "neutral"}>{t(`live.types.${entry.type}`)}</StatusBadge>
+									</div>
+									<p className="truncate text-xs text-muted-foreground" title={name}>{name}</p>
+								</div>
+								<div className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+									<p>{t("live.events", { count: entry.count })}</p>
+									<RelativeTime value={entry.at} />
+								</div>
+							</li>
+						);
+					})}
+				</ol>
+			) : connection !== "error" && (
+				<div role="status" className="grid gap-1 border-t px-3 py-12 text-center">
+					<p className="text-sm font-medium">{t(snapshot ? "live.pausedEmpty" : "live.emptyTitle")}</p>
+					{!snapshot && <p className="text-sm text-muted-foreground">{t("live.emptyDescription")}</p>}
+				</div>
+			)}
 		</div>
 	);
 }

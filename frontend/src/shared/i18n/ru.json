@@ -10,7 +10,8 @@
     "resetRange": "Весь диапазон"
   },
   "app": {
-    "title": "ERIVO"
+    "title": "ERIVO",
+    "darkTheme": "Тёмная тема"
   },
   "common": {
     "cancel": "Отмена",
@@ -83,7 +84,10 @@
       "projects": "Проекты",
       "team": "Команда",
       "projectExplore": "Данные проекта",
-      "projectSettings": "Управление проектом"
+      "projectSettings": "Управление проектом",
+      "explore": "Исследование",
+      "monitoring": "Релизы и мониторинг",
+      "organization": "Организация"
     },
     "overview": "Обзор",
     "dashboards": "Дашборды",
@@ -99,7 +103,37 @@
     "toggleSidebar": "Переключить боковую панель",
     "workspace": "Рабочее пространство",
     "organizations": "Организации",
-    "account": "Аккаунт"
+    "account": "Аккаунт",
+    "performance": "Performance",
+    "metrics": "Метрики",
+    "profiles": "Профили",
+    "replays": "Replays",
+    "crons": "Cron-мониторы",
+    "uptime": "Uptime",
+    "alerts": "Алерты",
+    "projectSettings": "Настройки проекта",
+    "search": "Поиск и команды",
+    "searchShort": "Поиск…",
+    "switchProject": "Сменить проект",
+    "theme": "Тема",
+    "themeLight": "Светлая тема",
+    "themeDark": "Тёмная тема",
+    "shortcuts": "Горячие клавиши",
+    "searchHint": "Переходы по разделам, проектам и быстрые действия",
+    "searchPlaceholder": "Раздел, проект, ID issue или trace…",
+    "searchFor": "Найти «{{term}}»",
+    "openIssue": "Открыть issue #{{id}}",
+    "traceLogs": "Логи этой трассировки",
+    "searchIssues": "Искать в issues",
+    "searchLogs": "Искать в логах",
+    "navigation": "Навигация",
+    "preferences": "Настройки интерфейса",
+    "shortcutSearch": "Фокус на поиске страницы",
+    "shortcutNext": "Следующая строка",
+    "shortcutPrevious": "Предыдущая строка",
+    "shortcutOpen": "Открыть выбранное",
+    "shortcutClose": "Закрыть панель",
+    "shortcutsHint": "Работают, когда фокус не в поле ввода"
   },
   "orgs": {
     "title": "Организации",
@@ -150,15 +184,31 @@
   "overview": {
     "title": "Обзор",
     "description": "Сводка по организации",
-    "unresolved": "Нерешённые issues",
+    "unresolved": "Нерешённые ошибки",
     "issuesHint": "Решено: {{resolved}} · Игнорируется: {{ignored}}",
     "events": "События",
     "transactions": "Транзакции",
-    "errorRate": "Error rate: {{value}}",
+    "errorRate": "С ошибками: {{value}}",
     "logs": "Логи",
     "performance": "Производительность",
-    "outcomes": "Outcomes",
-    "issueStatusScope": "Текущее состояние всех ошибок",
+    "outcomes": "Результаты приёма",
+    "issueStatusScope": "За всё время",
+    "ingestion": "Динамика приёма",
+    "hourBuckets": "По часам · UTC",
+    "dayBuckets": "По дням · UTC",
+    "ingestionViews": {
+      "total": "Всего",
+      "accepted": "Принято",
+      "notAccepted": "Не принято"
+    },
+    "acceptedShare": "Принято среди учтённых результатов",
+    "historyUnavailable": "История приёма недоступна",
+    "noIngestion": "За этот период данных о приёме нет",
+    "latency": "Задержка транзакций",
+    "noLatency": "За этот период нет замеров задержки",
+    "percentiles": { "p50": "p50", "p95": "p95", "p99": "p99" },
+    "recentIssues": "Недавние нерешённые ошибки",
+    "noRecentIssues": "За этот период нерешённых ошибок нет",
     "showIssues": "Открыть ошибки",
     "showLogs": "Открыть логи",
     "showStats": "Статистика приёма"
@@ -443,7 +493,7 @@
   },
   "live": {
     "title": "Live",
-    "description": "Новые и изменённые issues в реальном времени",
+    "description": "Новые и обновлённые ошибки в реальном времени",
     "connection": {
       "connecting": "Подключение",
       "open": "Онлайн",
@@ -454,6 +504,7 @@
     "resume": "Продолжить",
     "clear": "Очистить",
     "emptyTitle": "Ожидаем события",
+    "pausedEmpty": "Лента на паузе",
     "emptyDescription": "Изменения появятся, когда SDK отправит новые события.",
     "project": "проект #{{id}}",
     "events_one": "{{count}} событие",
@@ -476,7 +527,7 @@
     "title": "Дашборды",
     "description": "Свои доски с виджетами",
     "create": "Создать дашборд",
-    "createDescription": "Виджеты показывают показатели за последние 24 часа",
+    "createDescription": "Выберите данные, проект и вид для каждого виджета. Период общий для всей доски.",
     "empty": "Дашбордов пока нет",
     "emptyDescription": "Создайте доску, чтобы видеть ключевые показатели в одном месте.",
     "shared": "Общий",
@@ -488,6 +539,19 @@
       "shared": "Общий для команды"
     },
     "widget": {
+      "display": "Отображение",
+      "displays": {
+        "auto": "Авто",
+        "number": "Число",
+        "line": "График",
+        "bars": "Столбцы",
+        "distribution": "Распределение",
+        "donut": "Кольцевая диаграмма"
+      },
+      "details": "Подробнее — {{title}}",
+      "average": "Среднее · {{context}}",
+      "metricAmbiguous": "Есть несколько метрик с таким именем. Уточните тип и единицу измерения в настройках виджета.",
+      "noWidgets": "На доске нет виджетов",
       "type": "Тип",
       "title": "Заголовок",
       "project": "Проект",
@@ -495,22 +559,75 @@
       "add": "Добавить виджет",
       "remove": "Удалить виджет",
       "types": {
-        "issues": "Нерешённые issues",
+        "issues": "Нерешённые ошибки",
         "events": "События",
         "transactions": "Транзакции",
         "p50": "p50",
         "p95": "p95",
         "p99": "p99",
         "logs": "Логи",
-        "outcomes": "Outcomes",
-        "metric": "Метрика"
+        "outcomes": "Результаты приёма",
+        "metric": "Метрика",
+        "issue_status": "Статусы ошибок",
+        "latency": "Сравнение p50 / p95 / p99",
+        "error_rate": "Доля транзакций с ошибками",
+        "formula": "Формула"
       },
       "metricProjectRequired": "Выберите проект и метрику для этого виджета",
       "noData": "Нет данных для виджета"
     },
     "edit": "Редактировать дашборд",
     "preview": "Предпросмотр",
-    "back": "К дашбордам"
+    "back": "К дашбордам",
+    "editor": {
+      "settings": "Настройки виджета",
+      "widgetPreview": "Выбранный виджет",
+      "boardPreview": "Вся доска",
+      "selectWidget": "Настроить «{{title}}»",
+      "up": "Переместить выше",
+      "down": "Переместить ниже",
+      "width": "Ширина",
+      "widths": {
+        "auto": "Авто",
+        "half": "Половина",
+        "full": "Вся строка"
+      },
+      "duplicate": "Дублировать",
+      "readOnly": "Редактировать эту доску может владелец",
+      "unsaved": "Несохранённые изменения",
+      "unsavedDetail": "Если выйти из редактора, изменения будут потеряны.",
+      "keepEditing": "Продолжить редактирование",
+      "discard": "Выйти без сохранения"
+    },
+    "formula": {
+      "expression": "Выражение",
+      "syntax": "Операции +, −, *, / и скобки. Вводите дроби через точку. Для графика используйте только показатели приёма.",
+      "variables": "Переменные формулы",
+      "format": "Формат значения",
+      "formats": {
+        "decimal": "Число",
+        "percent": "Процент (0,25 → 25%)",
+        "duration": "Длительность (мс)"
+      },
+      "invalid": "Проверьте выражение и имена переменных.",
+      "noResult": "Нет значения. Проверьте исходные данные и делитель.",
+      "inputs": {
+        "events": "События",
+        "logs": "Логи",
+        "transactions": "Транзакции",
+        "error_rate": "Доля транзакций с ошибками (0–1)",
+        "p50": "Задержка p50, мс",
+        "p95": "Задержка p95, мс",
+        "p99": "Задержка p99, мс",
+        "unresolved": "Нерешённые ошибки за всё время",
+        "resolved": "Решённые ошибки за всё время",
+        "ignored": "Игнорируемые ошибки за всё время",
+        "ingested": "Все учтённые результаты приёма",
+        "accepted": "Принятые",
+        "not_accepted": "Непринятые",
+        "metric": "Среднее выбранной метрики SDK"
+      }
+    }
   },
   "logs": {
     "traceId": "ID трассировки",
@@ -518,13 +635,14 @@
     "onlyTrace": "Все логи этой трассировки",
     "title": "Логи",
     "description": "Ищите сообщения и переходите к связанным трассировкам.",
-    "allLevels": "Все уровни",
+    "allLevels": "Все",
     "searchPlaceholder": "Текст сообщения",
     "empty": "Логов за период нет",
     "columns": {
       "time": "Время",
       "level": "Уровень",
-      "message": "Сообщение"
+      "message": "Сообщение",
+      "source": "Проект"
     },
     "viewerTitle": "Логи проекта",
     "viewer": {
@@ -563,7 +681,29 @@
     "autoRefreshPaused": "Автообновление на первой странице",
     "searchMessage": "Поиск по тексту сообщения",
     "detail": "Запись журнала",
-    "attributes": "Атрибуты"
+    "attributes": "Атрибуты",
+    "end": "Больше записей за период нет",
+    "emptyFiltered": "Ничего не найдено",
+    "emptyFilteredHint": "Под фильтры не попала ни одна запись. Ослабьте условия или сбросьте их.",
+    "emptyHint": "За выбранный период SDK не прислал ни одной записи.",
+    "resetFilters": "Сбросить фильтры",
+    "widenPeriod": "Показать за 30 дней",
+    "clearTrace": "Убрать фильтр по трассировке",
+    "loaded_one": "{{count}} запись",
+    "loaded_few": "{{count}} записи",
+    "loaded_many": "{{count}} записей",
+    "loaded_other": "{{count}} записи",
+    "loadedMore_one": "{{count}}+ запись",
+    "loadedMore_few": "{{count}}+ записи",
+    "loadedMore_many": "{{count}}+ записей",
+    "loadedMore_other": "{{count}}+ записи",
+    "fields": "Колонки из атрибутов",
+    "fieldsHint": "Покажите до {{count}} атрибутов колонками",
+    "wrap": "Переносить длинные строки",
+    "live": "Live",
+    "message": "Сообщение",
+    "noAttributes": "Атрибутов нет",
+    "identifiers": "Идентификаторы"
   },
   "releases": {
     "title": "Релизы",

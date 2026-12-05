@@ -4,6 +4,7 @@ import {
 	useReactTable,
 	type ColumnDef,
 	type RowSelectionState,
+	type RowData,
 } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
@@ -15,6 +16,14 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { cn } from "@/shared/lib/utils";
+
+declare module "@tanstack/react-table" {
+	interface ColumnMeta<TData extends RowData, TValue> {
+		className?: string;
+	}
+}
+
+const edgePadding = "[[data-layout=wide]_&]:first:ps-(--gutter) [[data-layout=wide]_&]:last:pe-(--gutter)";
 
 export function DataTable<TData extends { id: string | number }>({
 	columns,
@@ -49,6 +58,7 @@ export function DataTable<TData extends { id: string | number }>({
 
 	const selectColumn: ColumnDef<TData, unknown> = {
 		id: "select",
+		meta: { className: "w-px" },
 		header: ({ table }) => (
 			<Checkbox
 				aria-label={t("common.selectPage")}
@@ -84,64 +94,73 @@ export function DataTable<TData extends { id: string | number }>({
 	});
 
 	return (
-		<div className="min-w-0 overflow-hidden rounded-xl border bg-card">
-			<Table aria-busy={isLoading} className={cn(mobileHiddenColumns.length > 0 && "max-sm:table-fixed")}>
-				<TableHeader className="bg-muted/60">
-					{table.getHeaderGroups().map((group) => (
-						<TableRow key={group.id}>
-							{group.headers.map((header) => (
-								<TableHead key={header.id} scope="col" className={cn(
-									header.id === "select" ? "w-10 pl-3" : "px-3 text-xs text-muted-foreground",
-									mobileHiddenColumns.includes(header.column.id) && "hidden sm:table-cell",
-								)}>
-									{header.isPlaceholder
-										? null
-										: flexRender(header.column.columnDef.header, header.getContext())}
-								</TableHead>
-							))}
-						</TableRow>
-					))}
-				</TableHeader>
-				<TableBody>
-					{isLoading &&
-						Array.from({ length: 5 }).map((_, index) => (
-							<TableRow key={`skeleton-${index}`}>
-								<TableCell colSpan={table.getAllColumns().length}>
-									<Skeleton className="h-5 w-full" />
-								</TableCell>
-							</TableRow>
+		<Table
+			aria-busy={isLoading}
+			containerClassName="[[data-layout=wide]_&]:-mx-(--gutter) [[data-layout=wide]_&]:w-auto"
+			className={cn("border-y text-[13px]", mobileHiddenColumns.length > 0 && "max-sm:table-fixed")}
+		>
+			<TableHeader>
+				{table.getHeaderGroups().map((group) => (
+					<TableRow key={group.id} className="hover:bg-transparent">
+						{group.headers.map((header) => (
+							<TableHead key={header.id} scope="col" className={cn(
+								"h-8 px-3 text-xs text-muted-foreground",
+								edgePadding,
+								mobileHiddenColumns.includes(header.column.id) && "hidden sm:table-cell",
+								header.column.columnDef.meta?.className,
+							)}>
+								{header.isPlaceholder
+									? null
+									: flexRender(header.column.columnDef.header, header.getContext())}
+							</TableHead>
 						))}
-					{!isLoading && table.getRowModel().rows.length === 0 && (
-						<TableRow>
-							<TableCell
-								colSpan={table.getAllColumns().length}
-								className="p-4 text-center"
-							>
-								{error ? (
-									<div className="space-y-2"><ErrorAlert error={error} />{onRetry && <Button variant="outline" size="sm" onClick={onRetry}>{t("common.retry")}</Button>}</div>
-								) : <EmptyState icon={<DatabaseIcon />} title={emptyMessage ?? t("common.empty")} action={emptyAction} />}
+					</TableRow>
+				))}
+			</TableHeader>
+			<TableBody>
+				{isLoading &&
+					Array.from({ length: 5 }).map((_, index) => (
+						<TableRow key={`skeleton-${index}`}>
+							<TableCell colSpan={table.getAllColumns().length} className="h-9 px-3 py-1">
+								<Skeleton className="h-4 w-full" />
 							</TableCell>
 						</TableRow>
-					)}
-					{!isLoading &&
-						table.getRowModel().rows.map((row) => (
-							<TableRow
-								key={row.id}
-								data-state={row.getIsSelected() ? "selected" : undefined}
-								className={cn(onRowClick && "cursor-pointer")}
+					))}
+				{!isLoading && table.getRowModel().rows.length === 0 && (
+					<TableRow>
+						<TableCell
+							colSpan={table.getAllColumns().length}
+							className="p-4 text-center"
+						>
+							{error ? (
+								<div className="space-y-2"><ErrorAlert error={error} />{onRetry && <Button variant="outline" size="sm" onClick={onRetry}>{t("common.retry")}</Button>}</div>
+							) : <EmptyState icon={<DatabaseIcon />} title={emptyMessage ?? t("common.empty")} action={emptyAction} />}
+						</TableCell>
+					</TableRow>
+				)}
+				{!isLoading &&
+					table.getRowModel().rows.map((row) => (
+						<TableRow
+							key={row.id}
+							data-state={row.getIsSelected() ? "selected" : undefined}
+							className={cn("hover:bg-muted/40 focus-within:bg-muted/40", onRowClick && "cursor-pointer")}
 							onClick={(event) => {
 								if (!(event.target as HTMLElement).closest("a,button,input,[role=checkbox]")) onRowClick?.(row.original);
 							}}
-							>
-								{row.getVisibleCells().map((cell) => (
-								<TableCell key={cell.id} className={cn("px-3 py-2.5", mobileHiddenColumns.includes(cell.column.id) && "hidden sm:table-cell")}>
-										{flexRender(cell.column.columnDef.cell, cell.getContext())}
-									</TableCell>
-								))}
-							</TableRow>
-						))}
-				</TableBody>
-			</Table>
-		</div>
+						>
+							{row.getVisibleCells().map((cell) => (
+								<TableCell key={cell.id} className={cn(
+									"h-9 px-3 py-1",
+								edgePadding,
+									mobileHiddenColumns.includes(cell.column.id) && "hidden sm:table-cell",
+									cell.column.columnDef.meta?.className,
+								)}>
+									{flexRender(cell.column.columnDef.cell, cell.getContext())}
+								</TableCell>
+							))}
+						</TableRow>
+					))}
+			</TableBody>
+		</Table>
 	);
 }

@@ -1519,6 +1519,25 @@ export interface components {
              */
             shared: boolean;
         };
+        /** DashboardIngestionPoint */
+        DashboardIngestionPoint: {
+            /**
+             * Bucket
+             * Format: date-time
+             */
+            bucket: string;
+            /** Count */
+            count: number;
+            /** Accepted */
+            accepted: number;
+        };
+        /** DashboardIngestionSeries */
+        DashboardIngestionSeries: {
+            /** Interval Seconds */
+            interval_seconds: number;
+            /** Points */
+            points: components["schemas"]["DashboardIngestionPoint"][];
+        };
         /** DashboardIssueCounts */
         DashboardIssueCounts: {
             /** Unresolved */
@@ -1540,6 +1559,7 @@ export interface components {
             logs: number;
             /** Outcomes */
             outcomes: components["schemas"]["DashboardOutcomeOut"][];
+            ingestion?: components["schemas"]["DashboardIngestionSeries"] | null;
         };
         /** DashboardOutcomeOut */
         DashboardOutcomeOut: {
@@ -2622,13 +2642,37 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "issues" | "events" | "transactions" | "p50" | "p95" | "p99" | "logs" | "outcomes" | "metric";
+            type: "issues" | "events" | "transactions" | "p50" | "p95" | "p99" | "logs" | "outcomes" | "metric" | "issue_status" | "latency" | "error_rate" | "formula";
             /** Title */
             title: string;
             /** Project Slug */
             project_slug?: string | null;
             /** Metric Name */
             metric_name?: string | null;
+            /** Metric Type */
+            metric_type?: string | null;
+            /** Metric Unit */
+            metric_unit?: string | null;
+            /**
+             * Display
+             * @default auto
+             * @enum {string}
+             */
+            display: "auto" | "number" | "line" | "bars" | "distribution" | "donut";
+            /**
+             * Width
+             * @default auto
+             * @enum {string}
+             */
+            width: "auto" | "half" | "full";
+            /** Formula */
+            formula?: string | null;
+            /**
+             * Number Format
+             * @default decimal
+             * @enum {string}
+             */
+            number_format: "decimal" | "percent" | "duration";
         };
         /** ProjectRefOut */
         erivo__domains__issues__schemas__ProjectRefOut: {
@@ -5310,6 +5354,7 @@ export interface operations {
             query?: {
                 project?: string | null;
                 period?: string;
+                include_ingestion?: boolean;
             };
             header?: never;
             path: {

@@ -70,6 +70,7 @@ async def dashboard(
     service: FromDishka[DashboardService],
     project: Annotated[str | None, Query()] = None,
     period: str = "24h",
+    include_ingestion: bool = False,
 ) -> DashboardOut:
     user.require_scope("event:read", "event:write", "event:admin")
-    return await service.summary(user, org, project, period)
+    return await service.summary(user, org, project, period, include_ingestion=include_ingestion)

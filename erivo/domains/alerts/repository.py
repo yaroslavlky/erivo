@@ -14,6 +14,8 @@ from erivo.domains.alerts.models import (
     NotificationOutbox,
 )
 from erivo.domains.issues.models import Issue, IssueTagValue
+from erivo.domains.organizations.models import Organization
+from erivo.domains.projects.models import Project
 from erivo.domains.telemetry.models import Transaction
 
 DELIVERY_CHANNEL = "_channel_id"
@@ -162,6 +164,24 @@ class AlertRepository:
             IssueTagValue.value == value,
         )
         return await self._session.scalar(statement) is not None
+
+    async def notification_context(self, project_id: int, issue_id: int | None) -> dict[str, Any]:
+        statement = (
+            select(
+                Organization.slug.label("organization_slug"),
+                Project.slug.label("project_slug"),
+                Issue.short_id.label("issue_number"),
+                Issue.times_seen.label("occurrences"),
+                Issue.culprit,
+                Issue.last_release.label("release"),
+            )
+            .select_from(Project)
+            .join(Organization, Organization.id == Project.organization_id)
+            .outerjoin(Issue, (Issue.id == issue_id) & (Issue.project_id == Project.id))
+            .where(Project.id == project_id)
+        )
+        row = (await self._session.execute(statement)).mappings().one_or_none()
+        return dict(row) if row is not None else {}
 
     async def insert_delivery(
         self,

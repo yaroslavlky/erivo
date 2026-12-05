@@ -6,7 +6,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { useFormatters } from "@/shared/hooks/use-formatters";
 import { cn } from "@/shared/lib/utils";
 
-export type SeriesPoint = { at: number; value: number };
+export type SeriesPoint = { at: number; value: number | null };
 
 export function TimeSeriesChart({
 	data,
@@ -14,17 +14,24 @@ export function TimeSeriesChart({
 	className,
 	variant = "area",
 	explore = false,
+	timeZone,
+	color = "var(--chart-1)",
+	formatValue,
 }: {
 	data: SeriesPoint[];
 	label: string;
 	className?: string;
 	variant?: "area" | "bars";
 	explore?: boolean;
+	timeZone?: string;
+	color?: string;
+	formatValue?: (value: number) => string;
 }) {
 	const { t, i18n } = useTranslation();
 	const format = useFormatters();
+	const valueText = formatValue ?? format.number;
 	const gradient = useId();
-	const config = { value: { label, color: "var(--chart-1)" } } satisfies ChartConfig;
+	const config = { value: { label, color } } satisfies ChartConfig;
 	const [window, setWindow] = useState<{ start: number; end: number }>();
 	const last = data.length - 1;
 	const start = Math.min(window?.start ?? 0, last);
@@ -35,11 +42,20 @@ export function TimeSeriesChart({
 	const spansDays = data[end]?.at - data[start]?.at >= day;
 	const dailyPoints = data[1]?.at - data[0]?.at >= day;
 	const tickFormat = new Intl.DateTimeFormat(i18n.language, {
+		timeZone,
 		...(spansDays || dailyPoints ? { month: "short", day: "numeric" } : {}),
 		...(dailyPoints ? {} : { hour: "2-digit", minute: "2-digit" }),
 	});
+	const bucketFormat = timeZone && new Intl.DateTimeFormat(i18n.language, {
+		timeZone,
+		dateStyle: "medium",
+		...(dailyPoints ? {} : { timeStyle: "short" }),
+	});
 	const tick = (at: number) => Number.isFinite(at) ? tickFormat.format(at) : "";
-	const fullDate = (at: number) => Number.isFinite(at) ? format.dateTime(new Date(at).toISOString()) : "";
+	const fullDate = (at: number) => {
+		if (!Number.isFinite(at)) return "";
+		return bucketFormat ? bucketFormat.format(at) : format.dateTime(new Date(at).toISOString());
+	};
 
 	if (!data.length) return null;
 
@@ -54,8 +70,8 @@ export function TimeSeriesChart({
 						</linearGradient>
 					</defs>
 					<CartesianGrid vertical={false} strokeDasharray="3 4" />
-					<XAxis dataKey="at" type={variant === "area" && end > start ? "number" : "category"} domain={["dataMin", "dataMax"]} tickFormatter={tick} tickLine={false} axisLine={false} minTickGap={32} />
-					<YAxis tickLine={false} axisLine={false} width={46} allowDecimals={variant !== "bars"} tickFormatter={format.number} />
+					<XAxis dataKey="at" type={variant === "area" && end > start ? "number" : "category"} domain={["dataMin", "dataMax"]} tickFormatter={tick} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={32} />
+					<YAxis tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} width={46} allowDecimals={variant !== "bars" || Boolean(formatValue)} tickFormatter={valueText} />
 					<ChartTooltip content={<ChartTooltipContent
 						labelClassName="text-muted-foreground"
 						labelFormatter={(_, payload) => fullDate(Number(payload[0]?.payload?.at))}
@@ -63,7 +79,7 @@ export function TimeSeriesChart({
 							<div className="flex w-full items-center gap-2">
 								<span aria-hidden="true" className="size-2 shrink-0 rounded-sm bg-(--color-value)" />
 								<span>{label}</span>
-								<strong className="ml-auto tabular-nums">{format.number(Number(value))}</strong>
+								<strong className="ml-auto tabular-nums">{valueText(Number(value))}</strong>
 							</div>
 						)}
 					/>} />
