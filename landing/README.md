@@ -1,6 +1,6 @@
 # Erivo Landing
 
-Лендинг на React, Rsbuild, Tailwind CSS и DaisyUI. За основу взята версия `erivo-landing (1)/site` из «Загрузок». Русская страница доступна по `/`, английская по `/en/`.
+Лендинг на React, Rsbuild, Tailwind CSS и DaisyUI. За основу взята версия `erivo-landing (1)/site` из «Загрузок». Английская страница доступна по `/`, русская по `/ru/`.
 
 ```sh
 cd landing
@@ -22,3 +22,5 @@ npm run preview
 ```sh
 LANDING_URL=https://yaroslavlky.github.io/erivo/ npm run build
 ```
+
+Пуш в `main` с изменениями в `landing/` запускает `.github/workflows/landing.yaml`: workflow собирает лендинг и публикует `landing/dist` в GitHub Pages. Адрес сайта можно переопределить переменной репозитория `LANDING_URL`.

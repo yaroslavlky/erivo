@@ -10,7 +10,7 @@ const site = getSiteUrl(process.env.LANDING_URL);
 export default defineConfig({
 	plugins: [pluginReact(), pluginSitemap(site)],
 	source: {
-		entry: { index: "./src/main.tsx", "en/index": "./src/main.tsx" },
+		entry: { index: "./src/main.tsx", "ru/index": "./src/main.tsx" },
 	},
 	html: {
 		template: "./index.html",

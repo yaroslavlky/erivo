@@ -2,11 +2,11 @@ import { defaultLanguage, type Language } from "@/shared/i18n";
 
 export const repositoryUrl = "https://github.com/yaroslavlky/erivo";
 
-export const localePaths = { ru: "", en: "en/" } satisfies Record<Language, string>;
-export const localeEntries = { index: defaultLanguage, "en/index": "en" } as const;
+export const localePaths = { en: "", ru: "ru/" } satisfies Record<Language, string>;
+export const localeEntries = { index: defaultLanguage, "ru/index": "ru" } as const;
 
 export function localeUrls(base: URL) {
-	return { ru: new URL(localePaths.ru, base).href, en: new URL(localePaths.en, base).href };
+	return { en: new URL(localePaths.en, base).href, ru: new URL(localePaths.ru, base).href };
 }
 
 export function localeAssetPrefix(language: Language) {

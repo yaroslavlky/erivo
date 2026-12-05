@@ -3,9 +3,9 @@ import { initReactI18next } from "react-i18next";
 import en from "./en.json";
 import ru from "./ru.json";
 
-export const supportedLanguages = ["ru", "en"] as const;
+export const supportedLanguages = ["en", "ru"] as const;
 export type Language = (typeof supportedLanguages)[number];
-export const defaultLanguage: Language = "ru";
+export const defaultLanguage: Language = "en";
 const dictionaries = { ru, en } satisfies Record<Language, typeof ru>;
 
 declare module "i18next" {
