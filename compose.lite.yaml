@@ -18,7 +18,7 @@ x-app-env: &app-env
 
 services:
   app:
-    image: erivo:lite
+    image: ${ERIVO_IMAGE:-erivo:lite}
     build: .
     environment: *app-env
     volumes:
@@ -33,7 +33,7 @@ services:
     stop_grace_period: 30s
     restart: unless-stopped
   seed:
-    image: erivo:lite
+    image: ${ERIVO_IMAGE:-erivo:lite}
     build: .
     command:
       - sh
@@ -44,7 +44,7 @@ services:
         condition: service_healthy
     restart: 'no'
   mcp:
-    image: erivo:lite
+    image: ${ERIVO_IMAGE:-erivo:lite}
     build: .
     profiles: [ai]
     environment:

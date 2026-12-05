@@ -41,6 +41,17 @@ For heavy analytics on PostgreSQL, you can add `pg_duckdb`.
 docker compose -f compose.yaml -f compose.analytics.yaml --profile single up -d --build
 ```
 
+### Versioned images
+
+Every `vX.Y.Z` tag builds and publishes `ghcr.io/yaroslavlky/erivo` to GitHub Container Registry. The same image runs both Lite and Pro. Tags `X.Y.Z`, `X.Y`, `X` and `latest` are kept, so older versions stay available; prereleases skip `latest`.
+
+```sh
+docker pull ghcr.io/yaroslavlky/erivo:0.1.0
+ERIVO_IMAGE=ghcr.io/yaroslavlky/erivo:0.1.0 docker compose -f compose.lite.yaml up -d
+```
+
+`ERIVO_IMAGE` pins the image for Pro (`compose.yaml`) and Lite (`compose.lite.yaml`). Omit `--build` when running a pulled image. GHCR packages start private; make the package public in its GitHub settings if anonymous pulls are needed.
+
 ### Send a test event
 
 Create a project and copy its DSN from the project settings or from `keys[0].dsn.public` in the API response. Replace the sample DSN below with yours.

@@ -1,5 +1,5 @@
 x-app: &app
-  image: erivo:local
+  image: ${ERIVO_IMAGE:-erivo:local}
   build: .
   environment: &env
     DATABASE_URL: postgresql+asyncpg://erivo:${POSTGRES_PASSWORD:-erivo}@postgres:5432/erivo
@@ -81,7 +81,7 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
   mcp:
-    image: erivo:local
+    image: ${ERIVO_IMAGE:-erivo:local}
     build: .
     profiles: [ai]
     environment:
