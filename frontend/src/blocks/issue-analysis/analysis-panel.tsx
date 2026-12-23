@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { ErrorAlert } from "@/components/error-alert";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -33,11 +33,12 @@ export function AnalysisPanel({ title, icon, query, action, children }: {
 	);
 }
 
-export function EventLink({ id }: { id: string }) {
+export function EventLink({ id, issueId }: { id: string; issueId: number }) {
+	const { org } = useParams();
 	const { t } = useTranslation();
 	const { state } = useLocation();
 	return (
-		<Link className="underline underline-offset-2" to={`?event=${id.replaceAll("-", "")}`} state={state}>
+		<Link className="underline underline-offset-2" to={`/o/${org}/issues/${issueId}?event=${id.replaceAll("-", "")}`} state={state}>
 			{t("analysis.event", { id: id.slice(0, 8) })}
 		</Link>
 	);

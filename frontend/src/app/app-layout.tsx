@@ -38,7 +38,7 @@ export function AppLayout() {
 		crumbs.push({ node: <ProjectSwitcher org={org} project={project.slug} pathname={pathname} />, title: project.name, path: section ? `/o/${org}/p/${project.slug}` : undefined });
 		if (section) {
 			const sectionPath = `/o/${org}/p/${project.slug}/${section === "traces" ? "transactions" : section}`;
-			crumbs.push({ title: t(`projects.tabs.${projectSections[section] ?? section}`), path: pathname === sectionPath ? undefined : sectionPath });
+			crumbs.push({ title: t(section === "agent" ? "agent.title" : `projects.tabs.${projectSections[section] ?? section}`), path: pathname === sectionPath ? undefined : sectionPath });
 		}
 	} else if (active) {
 		const path = active.path;

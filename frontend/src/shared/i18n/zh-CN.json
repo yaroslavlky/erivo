@@ -1,4 +1,33 @@
 {
+  "agent": {
+    "title": "AI 智能体",
+    "ask": "询问 AI 智能体",
+    "settings": "智能体设置",
+    "chat": "聊天",
+    "investigate": "调查",
+    "pick": "选择问题",
+    "project": "整个项目",
+    "open": "查看问题",
+    "missing": "此项目中没有可用的对应问题。",
+    "choose": "在上方选择最近的问题，或从问题的“分析”选项卡打开智能体。",
+    "disabled": "聊天已停用",
+    "enable": "项目管理员可在设置中连接模型并启用聊天。",
+    "question": "过去 24 小时发生了什么变化？",
+    "issueQuestion": "你想了解此问题的哪些信息？",
+    "projectPrompt": "对比今天和昨天的错误数量。",
+    "issuePrompt": "这个问题占全部错误的多少？",
+    "transactions": "交易失败的频率如何？",
+    "logs": "有多少日志的级别为 error 或 fatal？",
+    "you": "你",
+    "wait": "正在等待回复…",
+    "latest": "最新消息",
+    "busy": "智能体正忙，请稍后重试。",
+    "failed": "未收到回复。请检查连接并重试。",
+    "prompt": "询问有关错误、事务或日志的问题…",
+    "send": "发送",
+    "privacy": "模型会接收最近的消息和汇总指标。请勿发送机密信息。",
+    "clear": "清空聊天"
+  },
   "code": {
     "previewLimit": "使用 JSON 树查看大型事件",
     "source": "源代码",
@@ -2187,5 +2216,18 @@
     "scimRead": "只读",
     "scimWrite": "读写（可移除成员）",
     "scimCreate": "创建 SCIM 令牌"
+  },
+  "agentSetup": {
+    "description": "聊天和 AutoFix 共用一个模型。本地调查无需密钥。API 与 ChatGPT 和 Claude 订阅分开计费。",
+    "chat": "允许拥有事件写入权限的项目成员向模型发送问题和汇总指标。服务商可能会收取费用。",
+    "issueKey": "获取 API 密钥",
+    "models": "加载模型",
+    "modelError": "请检查密钥或手动输入模型 ID。",
+    "connect": "连接 GitHub",
+    "disconnect": "断开 GitHub",
+    "install": "安装 GitHub App",
+    "repo": "请输入 owner/repository。需要仓库管理员权限。",
+    "githubError": "请检查应用安装和 GitHub 管理员权限，然后重试。",
+    "saveFirst": "请先保存更改，再连接或断开 GitHub。"
   }
 }

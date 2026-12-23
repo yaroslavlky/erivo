@@ -61,6 +61,8 @@ Both profiles use the same image. For Lite, stop the container and back up the e
 
 ## Investigate and respond
 
+Open **[AI Agent](docs/ai.md)** in a project. Chat answers questions about the last 24 hours of errors, transactions and logs. Select an issue to investigate it locally or ask AutoFix for a patch. Chat requires a project API key. Local investigations work without one.
+
 - **[Suggest a fix](docs/autofix/README.md).** Opt into a read-only GitHub snapshot and a model to get a downloadable patch in Analysis. Kubernetes is optional for isolated tests or Hermes. Draft PRs require separate write access.
 - **Triage.** Compare affected users, assign owners and resolve issues in a release. Inspect [the stack trace](landing/public/assets/screens/stack.webp) and compare individual events. Counts can exceed the number of stored payloads because of sampling.
 - **Trace a request.** Follow [spans across projects](landing/public/assets/screens/trace.webp), filter logs by trace ID and inspect related replays or profiles when available.

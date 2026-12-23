@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { matchPath } from "react-router";
 import { useTranslation } from "react-i18next";
+import { StarsIcon } from "@solar-icons/react/linear/stars";
 import { BugIcon } from "@solar-icons/react/linear/bug";
 import { ChartIcon } from "@solar-icons/react/linear/chart";
 import { ClipboardListIcon } from "@solar-icons/react/linear/clipboard-list";
@@ -81,6 +82,7 @@ export function useNavGroups(org?: string, project?: { slug: string; name: strin
 			label: t("nav.groups.projectExplore"),
 			project: project.name,
 			items: [
+				{ title: t("agent.title"), path: `${root}/agent`, icon: <StarsIcon /> },
 				{ title: t("projects.tabs.discover"), path: `${root}/discover`, icon: <CompassIcon /> },
 				{
 					title: t("nav.performance"), path: `${root}/transactions`, icon: <StopwatchIcon />, jump: "p",

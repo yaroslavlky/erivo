@@ -20,6 +20,7 @@ from erivo.domains.audit.service import AuditService
 from erivo.domains.autofix.clusters import AutoFixClusters
 from erivo.domains.autofix.gateway import Gateway
 from erivo.domains.autofix.github import GitHubApp
+from erivo.domains.autofix.github_connection import GitHubConnection
 from erivo.domains.autofix.queue import AutoFixQueue
 from erivo.domains.autofix.service import AutoFixService
 from erivo.domains.autofix.settings import AutoFixSettingsService
@@ -38,6 +39,7 @@ from erivo.domains.ingest.buffer import EventBuffer, ValkeyStreamBuffer
 from erivo.domains.ingest.controller import IngestController
 from erivo.domains.ingest.limits import RateLimiter
 from erivo.domains.ingest.service import IngestService
+from erivo.domains.investigation.chat import ChatService
 from erivo.domains.investigation.service import InvestigationService
 from erivo.domains.issues.service import IssueService
 from erivo.domains.organizations.service import OrganizationService
@@ -123,14 +125,19 @@ class AppProvider(Provider):
     suspects = provide(SuspectsService)
 
     @provide
-    def github_app(self, settings: Settings, client: httpx.AsyncClient) -> GitHubApp:
+    def github_app(
+        self, settings: Settings, client: httpx.AsyncClient, database: Database
+    ) -> GitHubApp:
         return GitHubApp(
             client,
             settings.AUTOFIX_GITHUB_APP_ID,
             settings.AUTOFIX_GITHUB_PRIVATE_KEY,
             settings.AUTOFIX_GITHUB_BINDINGS,
+            database=database,
         )
 
+    agent_chat = provide(ChatService)
+    github_connection = provide(GitHubConnection)
     autofix_clusters = provide(AutoFixClusters)
     autofix_queue = provide(AutoFixQueue)
     autofix_gateway = provide(Gateway)

@@ -9,7 +9,10 @@ from io import StringIO
 
 import httpx
 
+from erivo.core.db import Database
 from erivo.domains.autofix.github_api import GitHubAPI, GitHubError, Object, obj, rows, sha
+from erivo.domains.autofix.models import AutoFixConfig
+from erivo.domains.autofix.repository import AutoFixRepository
 from erivo.domains.projects.models import Project
 from erivo.domains.suspects.provider import configured_repository
 
@@ -120,7 +123,7 @@ def patch_diff(snapshot: Snapshot, changes: dict[str, str]) -> str:
     return "".join(lines)
 
 
-def _ref(ref: str) -> str:
+def validate_ref(ref: str) -> str:
     if (
         not 1 <= len(ref) <= 200
         or not re.fullmatch(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*", ref)
@@ -132,7 +135,7 @@ def _ref(ref: str) -> str:
 
 
 async def _head(api: GitHubAPI, branch: str, *, missing_ok: bool = False) -> str | None:
-    data = await api.get(f"/git/ref/heads/{_ref(branch)}", missing_ok=missing_ok)
+    data = await api.get(f"/git/ref/heads/{validate_ref(branch)}", missing_ok=missing_ok)
     if data is None:
         return None
     return sha(obj(obj(data).get("object")).get("sha"))
@@ -141,7 +144,7 @@ async def _head(api: GitHubAPI, branch: str, *, missing_ok: bool = False) -> str
 async def _release(api: GitHubAPI, ref: str) -> str:
     if re.fullmatch("[a-fA-F0-9]{40}", ref):
         return ref.lower()
-    tag = _ref(ref.removeprefix("refs/tags/"))
+    tag = validate_ref(ref.removeprefix("refs/tags/"))
     data = obj(await api.get(f"/git/ref/tags/{tag}"))
     target = obj(data.get("object"))
     if target.get("type") == "tag":
@@ -204,6 +207,16 @@ async def _source_file(api: GitHubAPI, node: Object, cache: dict[str, str]) -> s
     return cache[source_sha]
 
 
+def binding_for(
+    bindings: dict[int, tuple[int, int]], project_id: int, config: AutoFixConfig | None
+) -> tuple[int, int] | None:
+    if project_id in bindings:
+        return bindings[project_id]
+    if config and (ids := config.options.get("github")):
+        return ids[0], ids[1]
+    return None
+
+
 class GitHubApp:
     def __init__(
         self,
@@ -211,18 +224,24 @@ class GitHubApp:
         app_id: int,
         private_key: str,
         bindings: dict[int, tuple[int, int]],
+        database: Database | None = None,
     ) -> None:
         self._client = client
         self._app_id = app_id
         self._private_key = private_key
         self._bindings = bindings
+        self._database = database
 
     async def _connect(self, project: Project, *, write: bool) -> GitHubAPI:
         repo = configured_repository(project)
-        binding = self._bindings.get(project.id)
+        config = None
+        if self._database and project.id not in self._bindings:
+            async with self._database.session() as session:
+                config = await AutoFixRepository(session).config(project.id)
+        binding = binding_for(self._bindings, project.id, config)
         if not repo or repo.provider != "github" or not binding:
             raise GitHubError("github_unbound")
-        _ref(repo.branch)
+        validate_ref(repo.branch)
         return await GitHubAPI.connect(
             self._client, repo, binding, self._app_id, self._private_key, write=write
         )

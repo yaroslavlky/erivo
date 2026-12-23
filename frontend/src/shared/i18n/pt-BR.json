@@ -1,4 +1,33 @@
 {
+  "agent": {
+    "title": "Agente de IA",
+    "ask": "Perguntar ao agente de IA",
+    "settings": "Configurações do agente",
+    "chat": "Chat",
+    "investigate": "Investigar",
+    "pick": "Selecione um erro",
+    "project": "Projeto inteiro",
+    "open": "Abrir erro",
+    "missing": "Este erro não está disponível neste projeto.",
+    "choose": "Selecione um erro recente acima ou abra o agente na aba Análise de um erro.",
+    "disabled": "Chat desativado",
+    "enable": "Um administrador do projeto pode conectar um modelo e ativar o chat nas configurações.",
+    "question": "O que mudou nas últimas 24 horas?",
+    "issueQuestion": "O que você quer saber sobre este erro?",
+    "projectPrompt": "Compare os erros de hoje com os de ontem.",
+    "issuePrompt": "Qual é a participação deste erro no total de falhas?",
+    "transactions": "Com que frequência as transações falharam?",
+    "logs": "Quantos logs eram do nível error ou fatal?",
+    "you": "Você",
+    "wait": "Aguardando resposta…",
+    "latest": "Última mensagem",
+    "busy": "O agente está ocupado. Tente novamente em instantes.",
+    "failed": "Não houve resposta. Verifique a conexão e tente novamente.",
+    "prompt": "Pergunte sobre erros, transações ou logs…",
+    "send": "Enviar",
+    "privacy": "O modelo recebe as mensagens recentes e as métricas agregadas. Não envie segredos.",
+    "clear": "Limpar chat"
+  },
   "code": {
     "previewLimit": "Use a árvore JSON para examinar eventos grandes",
     "source": "Código-fonte",
@@ -2187,5 +2216,18 @@
     "scimRead": "Somente leitura",
     "scimWrite": "Leitura e gravação, incluindo remoção de membros",
     "scimCreate": "Criar token SCIM"
+  },
+  "agentSetup": {
+    "description": "Chat e AutoFix usam o mesmo modelo. A investigação local funciona sem chave. A API é cobrada separadamente do ChatGPT e do Claude.",
+    "chat": "Permitir que membros com acesso de escrita a eventos enviem perguntas e dados agregados ao modelo. O provedor pode cobrar pelas consultas.",
+    "issueKey": "Obter chave de API",
+    "models": "Carregar modelos",
+    "modelError": "Confira a chave ou digite o ID do modelo manualmente.",
+    "connect": "Conectar GitHub",
+    "disconnect": "Desconectar GitHub",
+    "install": "Instalar GitHub App",
+    "repo": "Digite owner/repository. É preciso administrar o repositório.",
+    "githubError": "Confira a instalação e suas permissões de administrador no GitHub e tente novamente.",
+    "saveFirst": "Salve as alterações antes de conectar ou desconectar o GitHub."
   }
 }

@@ -1,4 +1,33 @@
 {
+  "agent": {
+    "title": "Agent IA",
+    "ask": "Interroger l’agent IA",
+    "settings": "Paramètres de l’agent",
+    "chat": "Chat",
+    "investigate": "Enquête",
+    "pick": "Choisir une erreur",
+    "project": "Tout le projet",
+    "open": "Ouvrir l’erreur",
+    "missing": "Cette erreur n’est pas disponible dans ce projet.",
+    "choose": "Choisissez une erreur récente ci-dessus ou ouvrez l’agent depuis l’onglet Analyse d’une erreur.",
+    "disabled": "Chat désactivé",
+    "enable": "Un administrateur du projet peut connecter un modèle et activer le chat dans les paramètres.",
+    "question": "Qu’est-ce qui a changé en 24 heures ?",
+    "issueQuestion": "Que souhaitez-vous savoir sur cette erreur ?",
+    "projectPrompt": "Compare les erreurs d’aujourd’hui à celles d’hier.",
+    "issuePrompt": "Quelle part des échecs correspond à cette erreur ?",
+    "transactions": "À quelle fréquence les transactions ont-elles échoué ?",
+    "logs": "Combien de journaux ont le niveau error ou fatal ?",
+    "you": "Vous",
+    "wait": "En attente de réponse…",
+    "latest": "Dernier message",
+    "busy": "L’agent est occupé. Réessayez dans un instant.",
+    "failed": "Aucune réponse. Vérifiez la connexion et réessayez.",
+    "prompt": "Posez une question sur les erreurs, transactions ou journaux…",
+    "send": "Envoyer",
+    "privacy": "Le modèle reçoit les messages récents et les métriques agrégées. N’envoyez aucun secret.",
+    "clear": "Effacer le chat"
+  },
   "code": {
     "previewLimit": "Utilisez l’arborescence JSON pour explorer les événements volumineux",
     "source": "Code source",
@@ -2187,5 +2216,18 @@
     "scimRead": "Lecture seule",
     "scimWrite": "Lecture et écriture, y compris le retrait de membres",
     "scimCreate": "Créer un jeton SCIM"
+  },
+  "agentSetup": {
+    "description": "Le chat et AutoFix partagent un modèle. Les analyses locales fonctionnent sans clé. L’API est facturée séparément de ChatGPT et Claude.",
+    "chat": "Autoriser les membres qui peuvent écrire des événements à envoyer des questions et des données agrégées au modèle. Des frais peuvent s’appliquer.",
+    "issueKey": "Obtenir une clé API",
+    "models": "Charger les modèles",
+    "modelError": "Vérifiez la clé ou saisissez l’identifiant du modèle.",
+    "connect": "Connecter GitHub",
+    "disconnect": "Déconnecter GitHub",
+    "install": "Installer GitHub App",
+    "repo": "Saisissez owner/repository. Vous devez administrer ce dépôt.",
+    "githubError": "Vérifiez l’installation et vos droits d’administration GitHub, puis réessayez.",
+    "saveFirst": "Enregistrez les modifications avant de connecter ou déconnecter GitHub."
   }
 }

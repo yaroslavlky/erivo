@@ -6,7 +6,7 @@ import { unwrap } from "@/shared/api/unwrap";
 import { useFormatters } from "@/shared/hooks/use-formatters";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { AnalysisPanel, EventLink } from "./analysis-panel";
+import { AnalysisPanel, EventLink } from "@/blocks/issue-analysis";
 
 export function AnalysisSuspects({ issueId }: { issueId: number }) {
 	const { t } = useTranslation();
@@ -24,7 +24,7 @@ export function AnalysisSuspects({ issueId }: { issueId: number }) {
 				{(data.basis || data.event_id) && (
 					<div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
 						{data.basis && <span>{t(`analysis.basis.${data.basis}`, { release: data.release })}</span>}
-						{data.event_id && <EventLink id={data.event_id} />}
+						{data.event_id && <EventLink issueId={issueId} id={data.event_id} />}
 					</div>
 				)}
 				{!data.candidates?.length && <p className="text-muted-foreground">{t(`analysis.commit.${data.status}`)}</p>}

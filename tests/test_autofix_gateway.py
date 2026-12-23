@@ -190,7 +190,7 @@ async def test_provider_proxy(live, endpoint):
     assert orjson.loads(calls[0].content) == {
         "messages": MESSAGES,
         "model": "model",
-        "max_tokens": 4096,
+        ("max_completion_tokens" if calls[0].url.host == "api.openai.com" else "max_tokens"): 4096,
     }
     for bad in [
         httpx.Response(302, headers={"location": "https://other.invalid"}),

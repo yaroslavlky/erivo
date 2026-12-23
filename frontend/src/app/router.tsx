@@ -6,6 +6,7 @@ import { FullPageLoading } from "@/components/loading";
 
 export const router = createBrowserRouter([
 	{ path: "/reset-password", lazy: async () => ({ Component: (await import("@/pages/login/recovery-page")).RecoveryPage }) },
+	{ path: "/github/callback", lazy: async () => ({ Component: (await import("@/pages/project-settings/github-connection")).GitHubCallback }) },
 	{ path: "/login", lazy: async () => ({ Component: (await import("@/pages/login/login-page")).LoginPage }) },
 	{ path: "/register", lazy: async () => ({ Component: (await import("@/pages/register/register-page")).RegisterPage }) },
 	{
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
 								lazy: async () => ({ Component: (await import("@/pages/project-layout/project-layout")).ProjectLayout }),
 								children: [
 									{ index: true, lazy: async () => ({ Component: (await import("@/pages/project-overview/project-overview-page")).ProjectOverviewPage }) },
+									{ path: "agent", lazy: async () => ({ Component: (await import("@/pages/project-agent/project-agent-page")).ProjectAgentPage }) },
 									{ path: "keys", handle: { layout: "wide" }, lazy: async () => ({ Component: (await import("@/pages/project-keys/project-keys-page")).ProjectKeysPage }) },
 									{ path: "ownership", handle: { layout: "wide" }, lazy: async () => ({ Component: (await import("@/pages/project-ownership/project-ownership-page")).ProjectOwnershipPage }) },
 									{ path: "alerts", handle: { layout: "wide" }, lazy: async () => ({ Component: (await import("@/pages/project-alerts/project-alerts-page")).ProjectAlertsPage }) },

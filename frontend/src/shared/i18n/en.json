@@ -1,4 +1,33 @@
 {
+  "agent": {
+    "title": "AI Agent",
+    "ask": "Ask AI Agent",
+    "settings": "Agent settings",
+    "chat": "Chat",
+    "investigate": "Investigate",
+    "pick": "Select an issue",
+    "project": "Entire project",
+    "open": "Open issue",
+    "missing": "This issue is unavailable in this project.",
+    "choose": "Choose a recent issue above or open the agent from an issue’s Analysis tab.",
+    "disabled": "Chat is disabled",
+    "enable": "A project administrator can connect a model and enable chat in settings.",
+    "question": "What changed in the last 24 hours?",
+    "issueQuestion": "What would you like to know about this issue?",
+    "projectPrompt": "Compare today’s errors with yesterday’s.",
+    "issuePrompt": "How much of the error volume comes from this issue?",
+    "transactions": "How often did transactions fail?",
+    "logs": "How many logs were errors or fatal?",
+    "you": "You",
+    "wait": "Waiting for a response…",
+    "latest": "Latest message",
+    "busy": "The agent is busy. Try again shortly.",
+    "failed": "Could not get a reply. Check the connection and try again.",
+    "prompt": "Ask about errors, transactions or logs…",
+    "send": "Send",
+    "privacy": "The model receives recent messages and aggregate metrics. Don’t include secrets.",
+    "clear": "Clear chat"
+  },
   "code": {
     "previewLimit": "Use the JSON tree to inspect large events",
     "source": "Source code",
@@ -2187,5 +2216,18 @@
     "scimRead": "Read only",
     "scimWrite": "Read and write, including member removal",
     "scimCreate": "Create SCIM token"
+  },
+  "agentSetup": {
+    "description": "Chat and AutoFix share a model. Local investigations work without a key. ChatGPT and Claude subscriptions do not include API access.",
+    "chat": "Allow project members with event write access to send their questions and aggregate telemetry to the model. API charges may apply.",
+    "issueKey": "Get API key",
+    "models": "Load models",
+    "modelError": "Could not list models. Check the key or enter a model ID manually.",
+    "connect": "Connect GitHub",
+    "disconnect": "Disconnect GitHub",
+    "install": "Install the GitHub App",
+    "repo": "Enter owner/repository. You must be a repository admin.",
+    "githubError": "Check the app installation and your GitHub admin permissions, then try again.",
+    "saveFirst": "Save changes before connecting or disconnecting GitHub."
   }
 }

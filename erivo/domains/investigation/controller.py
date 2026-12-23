@@ -5,7 +5,8 @@ from fastapi import APIRouter, Query, Request, Response
 
 from erivo.api.pagination import set_links
 from erivo.domains.identity.entities import AuthenticatedUser
-from erivo.domains.investigation.schemas import InvestigationOut
+from erivo.domains.investigation.chat import ChatService
+from erivo.domains.investigation.schemas import ChatIn, ChatOut, ChatStatus, InvestigationOut
 from erivo.domains.investigation.service import InvestigationService
 
 router = APIRouter(route_class=DishkaRoute, tags=["investigations"])
@@ -39,3 +40,25 @@ async def start_investigation(
 ) -> InvestigationOut:
     user.require_scope("event:write", "event:admin")
     return await service.start(user, issue_id, org)
+
+
+@router.get("/projects/{org}/{project}/agent/chat/")
+async def chat_status(
+    org: str, project: str, user: FromDishka[AuthenticatedUser], service: FromDishka[ChatService]
+) -> ChatStatus:
+    user.require_scope("event:read", "event:write", "event:admin")
+    return await service.status(user, org, project)
+
+
+@router.post("/projects/{org}/{project}/agent/chat/")
+async def project_chat(
+    org: str,
+    project: str,
+    body: ChatIn,
+    response: Response,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[ChatService],
+) -> ChatOut:
+    user.require_scope("event:write", "event:admin")
+    response.headers["Cache-Control"] = "no-store"
+    return await service.ask(user, org, project, body)

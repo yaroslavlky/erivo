@@ -122,7 +122,7 @@ function Report({ run }: { run: Run }) {
 			{report.events.map(event => (
 				<div className="space-y-2 border-t pt-3 text-xs" key={event.event_id}>
 					<div className="flex flex-wrap justify-between gap-1">
-						<EventLink id={event.event_id} />
+						<EventLink issueId={run.issue_id} id={event.event_id} />
 						<time className="text-muted-foreground" dateTime={event.timestamp}>{format.dateTime(event.timestamp)}</time>
 					</div>
 					{!event.frames.length && <div className="text-muted-foreground">{t("analysis.noFrames")}</div>}

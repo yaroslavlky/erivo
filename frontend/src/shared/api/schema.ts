@@ -2085,6 +2085,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/0/projects/{org}/{project}/agent/models/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent Models */
+        post: operations["autofix_agent_models_1668544893"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/0/projects/{org}/{project}/autofix/": {
         parameters: {
             query?: never;
@@ -2139,6 +2156,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/0/projects/{org}/{project}/autofix/github/authorize/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorize Github */
+        post: operations["autofix_authorize_github_2669233906"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/0/projects/{org}/{project}/autofix/github/connect/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Github */
+        post: operations["autofix_connect_github_1095867467"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/0/projects/{org}/{project}/autofix/github/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect Github */
+        delete: operations["autofix_disconnect_github_3433460065"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/0/organizations/{org}/issues/{issue_id}/investigations/": {
         parameters: {
             query?: never;
@@ -2169,6 +2237,24 @@ export interface paths {
         put?: never;
         /** Start Investigation */
         post: operations["investigations_start_investigation_38471329"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/0/projects/{org}/{project}/agent/chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Status */
+        get: operations["investigations_chat_status_46447575"];
+        put?: never;
+        /** Project Chat */
+        post: operations["investigations_project_chat_46447575"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2714,6 +2800,11 @@ export interface components {
              */
             mode: "disabled" | "analyze" | "suggest" | "draft_pr";
             /**
+             * Chat Enabled
+             * @default false
+             */
+            chat_enabled: boolean;
+            /**
              * Provider
              * @enum {string}
              */
@@ -2754,6 +2845,11 @@ export interface components {
              */
             mode: "disabled" | "analyze" | "suggest" | "draft_pr";
             /**
+             * Chat Enabled
+             * @default false
+             */
+            chat_enabled: boolean;
+            /**
              * Provider
              * @enum {string}
              */
@@ -2785,6 +2881,12 @@ export interface components {
             profiles: string[];
             /** Github Bound */
             github_bound: boolean;
+            /** Github Connectable */
+            github_connectable: boolean;
+            /** Github Connected */
+            github_connected: boolean;
+            /** Github Install Url */
+            github_install_url: string | null;
             /** Gateway Ready */
             gateway_ready: boolean;
             /** Compatible Url */
@@ -2846,6 +2948,37 @@ export interface components {
             title?: string | null;
             /** Url */
             url: string;
+        };
+        /** ChatIn */
+        ChatIn: {
+            /** Issue Id */
+            issue_id?: number | null;
+            /** Messages */
+            messages: components["schemas"]["ChatMessage"][];
+        };
+        /** ChatMessage */
+        ChatMessage: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
+        };
+        /** ChatOut */
+        ChatOut: {
+            /** Answer */
+            answer: string;
+        };
+        /** ChatStatus */
+        ChatStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /** Provider */
+            provider?: string | null;
+            /** Model */
+            model?: string | null;
         };
         /** CheckInOut */
         CheckInOut: {
@@ -3473,6 +3606,29 @@ export interface components {
             /** In App */
             in_app: boolean;
         };
+        /** GitHubAuthorizeIn */
+        GitHubAuthorizeIn: {
+            /** Repository */
+            repository: string;
+        };
+        /** GitHubAuthorizeOut */
+        GitHubAuthorizeOut: {
+            /** Url */
+            url: string;
+        };
+        /** GitHubConnectIn */
+        GitHubConnectIn: {
+            /**
+             * State
+             * Format: password
+             */
+            state: string;
+            /**
+             * Code
+             * Format: password
+             */
+            code: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4079,6 +4235,21 @@ export interface components {
             p50: number;
             /** P95 */
             p95: number;
+        };
+        /** ModelDiscoveryIn */
+        ModelDiscoveryIn: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "openrouter" | "compatible";
+            /** Compatible Url */
+            compatible_url?: string | null;
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key: string;
         };
         /** Options */
         Options: {
@@ -10739,6 +10910,42 @@ export interface operations {
             };
         };
     };
+    autofix_agent_models_1668544893: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelDiscoveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     autofix_autofix_settings_2172109104: {
         parameters: {
             query?: never;
@@ -10937,6 +11144,106 @@ export interface operations {
             };
         };
     };
+    autofix_authorize_github_2669233906: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GitHubAuthorizeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubAuthorizeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    autofix_connect_github_1095867467: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GitHubConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    autofix_disconnect_github_3433460065: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     investigations_investigation_history_70440223: {
         parameters: {
             query?: {
@@ -11059,6 +11366,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvestigationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    investigations_chat_status_46447575: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    investigations_project_chat_46447575: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
                 };
             };
             /** @description Validation Error */

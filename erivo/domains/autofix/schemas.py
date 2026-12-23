@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from erivo.core.crypto import ENCRYPTED_PREFIX
 
@@ -11,11 +11,31 @@ Harness = Literal["native", "hermes"]
 Verification = Literal["static", "runner", "ci"]
 
 
+def _check_api_key(value: SecretStr) -> SecretStr:
+    key = value.get_secret_value()
+    if key.startswith(ENCRYPTED_PREFIX) or any(not 33 <= ord(ch) <= 126 for ch in key):
+        raise ValueError("Invalid API key")
+    return value
+
+
+ApiKey = Annotated[SecretStr, Field(max_length=4096), AfterValidator(_check_api_key)]
+MODEL_PATTERN = r"^[a-zA-Z0-9_./:+-]*$"
+
+
+class ModelDiscoveryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    provider: AutoFixProvider
+    compatible_url: str | None = None
+    api_key: ApiKey = Field(min_length=1, repr=False)
+
+
 class _Settings(BaseModel):
     version: int = Field(ge=0, strict=True)
     mode: AutoFixMode
+    chat_enabled: bool = Field(default=False, strict=True)
     provider: AutoFixProvider
-    model: str = Field(max_length=200, pattern=r"^[a-zA-Z0-9_./:+-]*$")
+    model: str = Field(max_length=200, pattern=MODEL_PATTERN)
     harness: Harness = "native"
     verification: Verification = "static"
     profile: str = Field(default="", max_length=100, pattern=r"^[a-zA-Z0-9_.-]*$")
@@ -26,22 +46,16 @@ class AutoFixSettingsIn(_Settings):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     compatible_url: str | None = None
-    api_key: SecretStr | None = Field(default=None, max_length=4096, repr=False)
-
-    @field_validator("api_key")
-    @classmethod
-    def check_api_key(cls, value: SecretStr | None) -> SecretStr | None:
-        if value is not None:
-            key = value.get_secret_value()
-            if key.startswith(ENCRYPTED_PREFIX) or any(not 33 <= ord(ch) <= 126 for ch in key):
-                raise ValueError("Invalid API key")
-        return value
+    api_key: ApiKey | None = Field(default=None, repr=False)
 
 
 class AutoFixSettingsOut(_Settings):
     has_api_key: bool
     profiles: list[str]
     github_bound: bool
+    github_connectable: bool
+    github_connected: bool
+    github_install_url: str | None
     gateway_ready: bool
     compatible_url: str | None
 

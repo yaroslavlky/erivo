@@ -9,7 +9,7 @@ import {
 	initialSettings,
 	settingsPayload,
 } from "../src/pages/project-settings/autofix-form.ts";
-import { isActiveRun, pullRequestLink } from "../src/pages/issue-detail/autofix-run.ts";
+import { isActiveRun, pullRequestLink } from "../src/blocks/issue-analysis/autofix-run.ts";
 import {
 	connectionReason,
 	readConfig,
@@ -20,6 +20,7 @@ import {
 
 const settings = {
 	version: 4,
+	chat_enabled: false,
 	provider: "openai",
 	model: "model-name",
 	mode: "analyze",
@@ -37,6 +38,7 @@ const values = initialSettings(settings);
 test("settings preserve version and distinguish keeping, rotating and removing a key", () => {
 	assert.deepEqual(settingsPayload(values, "", false, null), {
 		version: 4,
+		chat_enabled: false,
 		provider: "openai",
 		model: "model-name",
 		mode: "analyze",

@@ -93,7 +93,10 @@ async def _start_autofix(
     lite = settings.lite
     if role in ("api", "all"):
         supervisor.start((await container.get(AutoFixClusters)).watch(stop), "autofix-smoke")
-    if settings.AUTOFIX_GITHUB_BINDINGS and (role in ("beat", "all") or (lite and role == "api")):
+    github = settings.AUTOFIX_GITHUB_BINDINGS or (
+        settings.AUTOFIX_GITHUB_APP_ID and settings.AUTOFIX_GITHUB_PRIVATE_KEY
+    )
+    if github and (role in ("beat", "all") or (lite and role == "api")):
         supervisor.start(
             schedule_autofix(
                 await container.get(AutoFixService),

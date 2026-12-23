@@ -12,6 +12,8 @@ from erivo.core.db import Database
 from erivo.core.settings import Settings
 from erivo.domains.audit.models import AuditEvent, AuditField
 from erivo.domains.audit.repository import AuditRepository
+from erivo.domains.autofix.github import binding_for
+from erivo.domains.autofix.github_connection import configured, install_url
 from erivo.domains.autofix.models import PATCH_TTL, AutoFixConfig, AutoFixRun
 from erivo.domains.autofix.repository import AutoFixRepository
 from erivo.domains.autofix.schemas import (
@@ -33,21 +35,25 @@ from erivo.domains.suspects.provider import configured_repository
 
 
 @dataclass(frozen=True, slots=True)
-class RuntimeConfig:
+class ModelConfig:
+    provider: AutoFixProvider
+    model: str
+    api_key: str = field(repr=False)
+    base_url: str | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True, slots=True)
+class RuntimeConfig(ModelConfig):
     project_id: int
     version: int
     mode: Literal["analyze", "suggest", "draft_pr"]
-    provider: AutoFixProvider
-    model: str
     profile: str
     installation_id: int
     repository_id: int
     repository: str
     branch: str
-    api_key: str = field(repr=False)
     harness: Harness = "native"
     verification: Verification = "static"
-    base_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,8 +89,8 @@ class AutoFixSettingsService:
         self._secrets = secrets
         self._settings = settings
 
-    def _binding(self, project: Project) -> _Binding | None:
-        ids = self._settings.AUTOFIX_GITHUB_BINDINGS.get(project.id)
+    def _binding(self, project: Project, config: AutoFixConfig | None) -> _Binding | None:
+        ids = binding_for(self._settings.AUTOFIX_GITHUB_BINDINGS, project.id, config)
         repo = configured_repository(project)
         # In split Pro installations only beat holds the GitHub App private key.
         if (self._settings.lite or self._settings.SERVER_ROLE != "api") and (
@@ -98,7 +104,7 @@ class AutoFixSettingsService:
 
     def _view(self, project: Project, config: AutoFixConfig | None) -> AutoFixSettingsOut:
         profiles = self._settings.AUTOFIX_PROFILES
-        binding = self._binding(project)
+        binding = self._binding(project, config)
         options = config.options if config else {}
         compatible_url = self._settings.AUTOFIX_COMPATIBLE_URL or None
         gateway_ready = False
@@ -112,8 +118,10 @@ class AutoFixSettingsService:
         result = AutoFixSettingsOut(
             gateway_ready=gateway_ready,
             compatible_url=compatible_url,
-            harness=options.get("harness", "hermes" if config else "native"),
-            verification=options.get("verification", "runner" if config else "static"),
+            harness=options.get("harness", "hermes" if "profile" in options else "native"),
+            verification=options.get(
+                "verification", "runner" if "profile" in options else "static"
+            ),
             version=config.version if config else 0,
             mode="disabled",
             provider=options.get("provider", "openai"),
@@ -123,12 +131,24 @@ class AutoFixSettingsService:
             has_api_key=bool(config and config.encrypted_key),
             profiles=sorted(profiles),
             github_bound=binding is not None,
+            github_connectable=configured(self._settings)
+            and project.id not in self._settings.AUTOFIX_GITHUB_BINDINGS,
+            github_connected=bool(options.get("github"))
+            and project.id not in self._settings.AUTOFIX_GITHUB_BINDINGS,
+            github_install_url=install_url(self._settings),
         )
         needs_runner = result.harness == "hermes" or result.verification == "runner"
         if result.provider == "compatible" and (
             not compatible_url or options.get("base_url") != compatible_url
         ):
             result.has_api_key = result.consent = False
+        result.chat_enabled = bool(
+            options.get("chat_enabled")
+            and result.has_api_key
+            and result.model
+            and project.is_active
+            and len(self._settings.SECRET_KEY.strip()) >= 32
+        )
         if not binding or binding.fingerprint(
             project, profiles.get(result.profile) if needs_runner else None
         ) != options.get("binding"):
@@ -147,6 +167,22 @@ class AutoFixSettingsService:
             result.mode = config.mode
         return result
 
+    def chat_model(self, project: Project, config: AutoFixConfig | None) -> ModelConfig | None:
+        if (
+            not config
+            or not config.encrypted_key
+            or not config.encrypted_key.startswith(ENCRYPTED_PREFIX)
+        ):
+            return None
+        view = self._view(project, config)
+        if not view.chat_enabled:
+            return None
+        try:
+            key = self._secrets.decrypt(config.encrypted_key)
+        except ValueError:
+            return None
+        return ModelConfig(view.provider, view.model, key, base_url=config.options.get("base_url"))
+
     async def runtime(self, project_id: int) -> RuntimeConfig | None:
         async with self._database.session() as session:
             repository = AutoFixRepository(session)
@@ -154,7 +190,7 @@ class AutoFixSettingsService:
             config = await repository.config(project_id)
             if project is None or not config or not config.encrypted_key:
                 return None
-            binding = self._binding(project)
+            binding = self._binding(project, config)
             view = self._view(project, config)
             if not binding or view.mode == "disabled":
                 return None
@@ -192,7 +228,7 @@ class AutoFixSettingsService:
     ) -> AutoFixSettingsOut:
         if config.version != body.version:
             raise DomainError(409, "autofix_conflict", "AutoFix settings changed, reload first")
-        if (body.api_key or body.mode != "disabled") and len(
+        if (body.api_key or body.chat_enabled or body.mode != "disabled") and len(
             self._settings.SECRET_KEY.strip()
         ) < 32:
             raise DomainError(503, "autofix_unavailable", "AutoFix requires a secure secret")
@@ -200,7 +236,7 @@ class AutoFixSettingsService:
         if (
             base_url
             and body.compatible_url != base_url
-            and (body.api_key or body.mode != "disabled")
+            and (body.api_key or body.chat_enabled or body.mode != "disabled")
         ):
             raise DomainError(409, "autofix_conflict", "Model endpoint changed, reload first")
         if body.api_key is not None:
@@ -211,12 +247,14 @@ class AutoFixSettingsService:
             or config.options.get("base_url") != base_url
         ):
             config.encrypted_key = None
-        binding = self._binding(project)
+        binding = self._binding(project, config)
         needs_runner = body.harness == "hermes" or body.verification == "runner"
         profile = self._settings.AUTOFIX_PROFILES.get(body.profile) if needs_runner else None
         config.version += 1
         config.mode = body.mode
         config.options = {
+            **({"github": config.options["github"]} if "github" in config.options else {}),
+            "chat_enabled": body.chat_enabled,
             "provider": body.provider,
             "base_url": base_url,
             "harness": body.harness,
@@ -227,7 +265,7 @@ class AutoFixSettingsService:
             "binding": binding.fingerprint(project, profile) if binding else None,
         }
         view = self._view(project, config)
-        if view.mode != body.mode:
+        if view.mode != body.mode or view.chat_enabled != body.chat_enabled:
             raise DomainError(
                 422,
                 "autofix_unavailable",

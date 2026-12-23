@@ -136,7 +136,7 @@ class GitHubAPI:
 
 async def _request(
     client: httpx.AsyncClient,
-    token: str,
+    token: str | None,
     url: str,
     body: Object | None,
     params: dict[str, str] | None = None,
@@ -147,14 +147,15 @@ async def _request(
         "POST" if body is not None else "GET",
         url,
         headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
+            "Accept": "application/vnd.github+json" if token else "application/json",
             "Accept-Encoding": "identity",
             "User-Agent": "Erivo-AutoFix",
         },
         json=body,
         params=params,
     )
+    if token:
+        request.headers["Authorization"] = f"Bearer {token}"
     try:
         async with asyncio.timeout(15):
             response = await client.send(request, stream=True, auth=None, follow_redirects=False)
@@ -164,3 +165,33 @@ async def _request(
                 await response.aclose()
     except (httpx.HTTPError, TimeoutError):
         raise GitHubError("github_unavailable", retryable=True) from None
+
+
+async def verify_installation(
+    client: httpx.AsyncClient, path: str, oauth: Object, app_id: int, private_key: str
+) -> tuple[Repository, tuple[int, int]]:
+    auth = obj(await _request(client, None, "https://github.com/login/oauth/access_token", oauth))
+    token = auth.get("access_token")
+    if not isinstance(token, str) or not token or not token.isascii() or not token.isprintable():
+        raise GitHubError("github_authorization_failed")
+    url = f"{API_URL}/repos/{path}"
+    repository = obj(await _request(client, token, url, None))
+    if obj(repository.get("permissions")).get("admin") is not True:
+        raise GitHubError("github_admin_required")
+    repo_id = repository.get("id")
+    branch = repository.get("default_branch")
+    if type(repo_id) is not int or repo_id <= 0 or not isinstance(branch, str):
+        raise GitHubError("github_invalid_response")
+    app_token = await asyncio.to_thread(_app_jwt, app_id, private_key)
+    installation = obj(await _request(client, app_token, url + "/installation", None))
+    installation_id = installation.get("id")
+    if (
+        type(installation_id) is not int
+        or installation_id <= 0
+        or installation.get("app_id") != app_id
+    ):
+        raise GitHubError("github_installation_mismatch")
+    repo = Repository("github", path, branch)
+    binding = (installation_id, repo_id)
+    await GitHubAPI.connect(client, repo, binding, app_id, private_key, write=False)
+    return repo, binding

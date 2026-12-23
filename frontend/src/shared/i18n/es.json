@@ -1,4 +1,33 @@
 {
+  "agent": {
+    "title": "Agente de IA",
+    "ask": "Preguntar al agente de IA",
+    "settings": "Ajustes del agente",
+    "chat": "Chat",
+    "investigate": "Investigar",
+    "pick": "Selecciona un error",
+    "project": "Todo el proyecto",
+    "open": "Abrir error",
+    "missing": "Este error no está disponible en este proyecto.",
+    "choose": "Selecciona un error reciente arriba o abre el agente desde la pestaña Análisis de un error.",
+    "disabled": "Chat desactivado",
+    "enable": "Un administrador del proyecto puede conectar un modelo y activar el chat en los ajustes.",
+    "question": "¿Qué cambió en las últimas 24 horas?",
+    "issueQuestion": "¿Qué quieres saber sobre este error?",
+    "projectPrompt": "Compara los errores de hoy con los de ayer.",
+    "issuePrompt": "¿Qué porcentaje de los fallos corresponde a este error?",
+    "transactions": "¿Con qué frecuencia fallaron las transacciones?",
+    "logs": "¿Cuántos registros eran de nivel error o fatal?",
+    "you": "Tú",
+    "wait": "Esperando respuesta…",
+    "latest": "Último mensaje",
+    "busy": "El agente está ocupado. Vuelve a intentarlo en breve.",
+    "failed": "No se obtuvo respuesta. Comprueba la conexión e inténtalo de nuevo.",
+    "prompt": "Pregunta sobre errores, transacciones o registros…",
+    "send": "Enviar",
+    "privacy": "El modelo recibe los mensajes recientes y las métricas agregadas. No envíes secretos.",
+    "clear": "Borrar chat"
+  },
   "code": {
     "previewLimit": "Usa el árbol JSON para inspeccionar eventos grandes",
     "source": "Código fuente",
@@ -2187,5 +2216,18 @@
     "scimRead": "Solo lectura",
     "scimWrite": "Lectura y escritura, incluida la eliminación de miembros",
     "scimCreate": "Crear token SCIM"
+  },
+  "agentSetup": {
+    "description": "Chat y AutoFix comparten modelo. La investigación local funciona sin clave. La API se factura aparte de ChatGPT y Claude.",
+    "chat": "Permitir que quienes pueden escribir eventos envíen preguntas y datos agregados al modelo. El proveedor puede cobrar por las consultas.",
+    "issueKey": "Obtener clave de API",
+    "models": "Cargar modelos",
+    "modelError": "Comprueba la clave o introduce el ID del modelo manualmente.",
+    "connect": "Conectar GitHub",
+    "disconnect": "Desconectar GitHub",
+    "install": "Instalar GitHub App",
+    "repo": "Introduce owner/repository. Debes administrar el repositorio.",
+    "githubError": "Comprueba la instalación y tus permisos de administración en GitHub y vuelve a intentarlo.",
+    "saveFirst": "Guarda los cambios antes de conectar o desconectar GitHub."
   }
 }

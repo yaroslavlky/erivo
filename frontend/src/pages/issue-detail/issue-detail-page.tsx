@@ -222,7 +222,7 @@ export function IssueDetailPage() {
 						{!selected.data && summary}
 					</TabsContent>
 					<TabsContent value="analysis" className="min-w-0">
-						{tab === "analysis" && <IssueAnalysis key={issueId} issueId={Number(data.id)} />}
+						{tab === "analysis" && <IssueAnalysis key={issueId} issueId={Number(data.id)} project={data.project.slug} />}
 					</TabsContent>
 					<TabsContent value="grouping" className="min-w-0">
 						{tab === "grouping" && <IssueFingerprints key={issueId} issueId={Number(data.id)} />}

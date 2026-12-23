@@ -9,7 +9,7 @@ nav:
   - Operations and recovery: operations.md
   - Scale checks: scale.md
   - Single sign-on: sso.md
-  - Issue investigations: ai.md
+  - AI Agent: ai.md
 plugins:
   - search:
       lang: [en, ru]

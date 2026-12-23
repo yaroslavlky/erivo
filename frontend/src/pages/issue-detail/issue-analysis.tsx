@@ -16,14 +16,15 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
 import { Progress } from "@/shared/ui/progress";
-import { AnalysisAutoFix } from "./analysis-autofix";
-import { AnalysisInvestigations } from "./analysis-investigations";
-import { AnalysisPanel } from "./analysis-panel";
+import { AnalysisAutoFix, AnalysisInvestigations, AnalysisPanel } from "@/blocks/issue-analysis";
+import { StarsIcon } from "@solar-icons/react/linear/stars";
 import { AnalysisSuspects } from "./analysis-suspects";
 
 const periods = ["24h", "7d", "14d", "30d"] as const;
 
-export function IssueAnalysis({ issueId }: { issueId: number }) {
+export function IssueAnalysis({ issueId, project }: { issueId: number; project: string }) {
+	const { org } = useParams();
+	const { t } = useTranslation();
 	return (
 		<div key={issueId} className="@container">
 			<div className="grid items-start gap-3 @4xl:grid-cols-2">
@@ -31,6 +32,11 @@ export function IssueAnalysis({ issueId }: { issueId: number }) {
 					<Impact issueId={issueId} />
 				</div>
 				<div className="min-w-0 space-y-3">
+					<Button asChild variant="outline" size="sm">
+						<Link to={`/o/${org}/p/${project}/agent?issue=${issueId}`}>
+							<StarsIcon aria-hidden />{t("agent.ask")}
+						</Link>
+					</Button>
 					<AnalysisInvestigations issueId={issueId} />
 					<AnalysisAutoFix issueId={issueId} />
 					<AnalysisSuspects issueId={issueId} />

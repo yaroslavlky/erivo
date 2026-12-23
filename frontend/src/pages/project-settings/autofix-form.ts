@@ -5,6 +5,7 @@ type Update = components["schemas"]["AutoFixSettingsIn"];
 
 export function initialSettings({
 	version,
+	chat_enabled,
 	mode,
 	harness,
 	verification,
@@ -16,6 +17,7 @@ export function initialSettings({
 }: Settings): Update {
 	return {
 		version,
+		chat_enabled,
 		mode,
 		harness,
 		verification,

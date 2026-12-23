@@ -67,3 +67,27 @@ class InvestigationOut(BaseModel):
     created_at: datetime
     finished_at: datetime | None
     report: InvestigationReport | None
+
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=8000)
+
+
+class ChatIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    issue_id: int | None = Field(default=None, gt=0, strict=True)
+    messages: list[ChatMessage] = Field(min_length=1, max_length=9)
+
+
+class ChatOut(BaseModel):
+    answer: str = Field(min_length=1, max_length=8000)
+
+
+class ChatStatus(BaseModel):
+    enabled: bool
+    provider: str | None = None
+    model: str | None = None

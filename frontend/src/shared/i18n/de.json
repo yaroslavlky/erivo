@@ -1,4 +1,33 @@
 {
+  "agent": {
+    "title": "KI-Agent",
+    "ask": "KI-Agent fragen",
+    "settings": "Agenteneinstellungen",
+    "chat": "Chat",
+    "investigate": "Untersuchen",
+    "pick": "Fehler auswählen",
+    "project": "Gesamtes Projekt",
+    "open": "Fehler öffnen",
+    "missing": "Dieser Fehler ist in diesem Projekt nicht verfügbar.",
+    "choose": "Wähle oben einen aktuellen Fehler oder öffne den Agenten im Tab „Analyse“ des Fehlers.",
+    "disabled": "Chat ist deaktiviert",
+    "enable": "Ein Projektadministrator kann in den Einstellungen ein Modell verbinden und den Chat aktivieren.",
+    "question": "Was hat sich in den letzten 24 Stunden geändert?",
+    "issueQuestion": "Was möchtest du über diesen Fehler wissen?",
+    "projectPrompt": "Vergleiche die Fehlerzahlen von heute und gestern.",
+    "issuePrompt": "Welchen Anteil hat dieser Fehler an allen Fehlern?",
+    "transactions": "Wie oft sind Transaktionen fehlgeschlagen?",
+    "logs": "Wie viele Logs haben die Stufe error oder fatal?",
+    "you": "Du",
+    "wait": "Warte auf Antwort…",
+    "latest": "Letzte Nachricht",
+    "busy": "Der Agent ist beschäftigt. Versuche es gleich noch einmal.",
+    "failed": "Keine Antwort erhalten. Prüfe die Verbindung und versuche es erneut.",
+    "prompt": "Frage nach Fehlern, Transaktionen oder Logs…",
+    "send": "Senden",
+    "privacy": "Das Modell erhält die letzten Nachrichten und aggregierte Messwerte. Sende keine Geheimnisse.",
+    "clear": "Chat leeren"
+  },
   "code": {
     "previewLimit": "Große Ereignisse in der JSON-Baumansicht untersuchen",
     "source": "Quellcode",
@@ -2187,5 +2216,18 @@
     "scimRead": "Nur lesen",
     "scimWrite": "Lesen und schreiben, auch Mitglieder entfernen",
     "scimCreate": "SCIM-Token erstellen"
+  },
+  "agentSetup": {
+    "description": "Chat und AutoFix verwenden dasselbe Modell. Lokale Untersuchungen benötigen keinen Schlüssel. Die API wird getrennt von ChatGPT und Claude abgerechnet.",
+    "chat": "Projektmitglieder mit Schreibzugriff auf Ereignisse dürfen Fragen und aggregierte Daten an das Modell senden. API-Kosten können anfallen.",
+    "issueKey": "API-Schlüssel erstellen",
+    "models": "Modelle laden",
+    "modelError": "Schlüssel prüfen oder Modell-ID manuell eingeben.",
+    "connect": "GitHub verbinden",
+    "disconnect": "GitHub trennen",
+    "install": "GitHub App installieren",
+    "repo": "Geben Sie owner/repository ein. Sie benötigen Adminrechte für das Repository.",
+    "githubError": "Prüfen Sie die Installation und Ihre GitHub-Adminrechte und versuchen Sie es erneut.",
+    "saveFirst": "Speichern Sie die Änderungen vor dem Verbinden oder Trennen."
   }
 }

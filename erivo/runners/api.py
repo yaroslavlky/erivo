@@ -30,6 +30,7 @@ from erivo.domains.audit.controller import router as audit
 from erivo.domains.autofix.cluster_controller import router as autofix_cluster
 from erivo.domains.autofix.controller import router as autofix
 from erivo.domains.autofix.gateway_controller import router as autofix_gateway
+from erivo.domains.autofix.github_controller import router as autofix_github
 from erivo.domains.cron.controller import router as cron
 from erivo.domains.dashboard.controller import router as dashboard
 from erivo.domains.discover.controller import router as discover
@@ -162,6 +163,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         suspects,
         autofix,
         autofix_cluster,
+        autofix_github,
         investigation,
         discover,
         audit,

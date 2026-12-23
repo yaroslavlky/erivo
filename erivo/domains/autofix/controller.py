@@ -1,16 +1,33 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Response
 
+from erivo.domains.autofix import model_client
 from erivo.domains.autofix.schemas import (
     AutoFixHistoryOut,
     AutoFixRunOut,
     AutoFixSettingsIn,
     AutoFixSettingsOut,
+    ModelDiscoveryIn,
 )
 from erivo.domains.autofix.settings import AutoFixSettingsService
 from erivo.domains.identity.entities import AuthenticatedUser
 
 router = APIRouter(route_class=DishkaRoute, tags=["autofix"])
+
+
+@router.post("/projects/{org}/{project}/agent/models/")
+async def agent_models(
+    org: str,
+    project: str,
+    body: ModelDiscoveryIn,
+    response: Response,
+    user: FromDishka[AuthenticatedUser],
+    service: FromDishka[AutoFixSettingsService],
+) -> list[str]:
+    user.require_scope("project:write", "project:admin")
+    settings = await service.get(user, org, project)
+    response.headers["Cache-Control"] = "no-store"
+    return await model_client.discover(body, settings.compatible_url)
 
 
 @router.get("/projects/{org}/{project}/autofix/")

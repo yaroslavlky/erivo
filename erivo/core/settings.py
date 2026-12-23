@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     )
     AUTOFIX_PROFILES: dict[str, dict[str, str]] = Field(default_factory=dict)
     AUTOFIX_GITHUB_APP_ID: int = 0
+    AUTOFIX_GITHUB_CLIENT_ID: str = ""
+    AUTOFIX_GITHUB_CLIENT_SECRET: str = Field(default="", repr=False)
+    AUTOFIX_GITHUB_SLUG: str = Field(default="", pattern=r"^[a-zA-Z0-9-]*$")
     AUTOFIX_GITHUB_PRIVATE_KEY: str = Field(default="", repr=False)
     AUTOFIX_COMPATIBLE_URL: str = ""
     AUTOFIX_GATEWAY_URL: str = ""

@@ -17,7 +17,7 @@ import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Switch } from "@/shared/ui/switch";
 import { asRecord } from "@/shared/lib/records";
-import { AutoFixSettings } from "./autofix-settings";
+import { AgentSettings } from "./autofix-settings";
 import { rulesSchema } from "./grouping-rules";
 import { repositoryFields, repositoryPayload } from "./repository-form";
 import { RuleList } from "./rule-list";
@@ -232,7 +232,7 @@ function ProjectSettingsForm({ org, data }: { org: string; data: Project }) {
 					</div>
 				</div>
 			</form>
-			<AutoFixSettings org={org} data={data} />
+			<AgentSettings org={org} data={data} dirty={isDirty} />
 			<Card className="border-destructive/40">
 				<CardHeader>
 					<CardTitle>{t("projects.settings.danger")}</CardTitle>
