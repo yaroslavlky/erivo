@@ -1,6 +1,6 @@
 # Проект раннера Hermes и проверки исправления
 
-[Сборка образов и локальная проверка](../../autofix-runner/README.md)
+[Сборка образов и локальная проверка](https://github.com/yaroslavlky/erivo/blob/main/autofix-runner/README.md)
 
 ## Границы модулей
 
