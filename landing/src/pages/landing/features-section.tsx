@@ -3,16 +3,17 @@ import { useLanding } from "./use-landing";
 const chapters = [
   ["search", "alerts", "uptime"],
   ["stack", "releases", "replay", "data"],
-  ["trace", "logs", "dashboards", "mcp"],
+  ["trace", "logs", "dashboards"],
+  ["agent", "mcp"],
 ] as const;
 
 export function FeaturesSection() {
-  const { t } = useLanding();
+  const { guides, t } = useLanding();
   return (
     <section id="features" className="content-section">
       <h2 className="h-sec">{t("featuresTitle")} <span>{t("featuresSubtitle")}</span></h2>
       {chapters.map(([topic, ...related]) => (
-        <article className="chapter" key={topic}>
+        <article className="chapter" key={topic} id={topic === "agent" ? "ai-agent" : undefined}>
           <div className="chapter-copy">
             <h3>{t(`${topic}Title`)}</h3>
             <p>{topic === "search"
@@ -24,6 +25,9 @@ export function FeaturesSection() {
                 <p>{t(`${feature}Body`)}</p>
               </details>
             ))}
+            {topic === "agent" && (
+              <a className="more-link" href={guides + "docs/features/#ai-agent"}>{t("agentSetup")}</a>
+            )}
           </div>
           <div className="scene" aria-hidden="true">
             {topic === "search" && <div className="instrument">
@@ -44,6 +48,12 @@ export function FeaturesSection() {
                 <mark><span>84</span>   <em>return</em> pay(order.total)</mark>
                 <span>85</span> {"}"}</code></pre>
               <div className="instrument-head"><span>order</span><b>undefined</b></div>
+            </div>}
+            {topic === "agent" && <div className="instrument agent-example">
+              <div className="instrument-head"><span>AI Agent / Chat</span><span>SHOP-42</span></div>
+              <p>{t("agentQuestion")}</p>
+              <strong>TypeError · 18%</strong>
+              <p>{t("agentAnswer")}</p>
             </div>}
             {topic === "trace" && <div className="instrument">
               <div className="instrument-head"><span>POST /checkout</span><span>744 ms</span></div>

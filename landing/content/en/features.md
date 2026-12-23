@@ -36,3 +36,11 @@ Resolve the issue. To catch a recurrence, create a regression rule in the projec
 ## Account protection
 
 Enable an authenticator under **Account**. Store the setup key privately. Signing out everywhere ends browser sessions. Review and revoke unused [API tokens](api.md) separately.
+
+## AI Agent
+
+Open **AI Agent** in your project and select an issue. **Investigate** builds a local report without an API key.
+
+1. For **Chat**, open agent settings, choose OpenAI or Anthropic, paste an API key and load the available models. Choose a chat model, enable Chat and save. API usage is billed separately from ChatGPT and Claude subscriptions.
+2. Ask “What share of errors came from this issue?” The provider receives recent messages and aggregate data about errors, transactions and logs. Keep secrets out of the conversation.
+3. For **AutoFix**, ask your instance administrator to configure the GitHub App. Install it on the repository, enter `owner/repository` and authorize access as a repository admin. Review the code sharing settings before enabling a patch or draft PR. You decide whether to merge.
