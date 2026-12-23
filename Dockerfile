@@ -1,3 +1,11 @@
+FROM node:24-alpine AS codex
+ARG TARGETARCH
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca \
+    if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi && \
+    arch=${TARGETARCH:-$(node -p process.arch)} && if [ "$arch" = amd64 ]; then arch=x64; fi && \
+    npm install --ignore-scripts --no-audit --no-fund --prefix /tmp/cli "@openai/codex@0.180.0-linux-$arch" && \
+    cp /tmp/cli/node_modules/@openai/codex/vendor/*/bin/codex /usr/local/bin/codex
+
 FROM node:24-alpine AS frontend
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json frontend/
@@ -18,6 +26,7 @@ RUN --mount=type=secret,id=ca,target=/run/secrets/ca \
 FROM python:3.13-slim AS runtime
 RUN groupadd -g 10001 app && useradd -u 10001 -g app -m app && mkdir -p /data /app && chown app:app /data /app
 WORKDIR /app
+COPY --from=codex /usr/local/bin/codex /usr/local/bin/codex
 COPY --from=build /app/.venv /app/.venv
 COPY --chown=app:app erivo erivo
 COPY --chown=app:app deploy/autofix/*.yaml deploy/autofix/

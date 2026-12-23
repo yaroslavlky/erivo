@@ -1817,6 +1817,7 @@
     "profileRequired": "L’administrateur d’Erivo n’a configuré aucun profil Kubernetes.",
     "provider": "Fournisseur d’IA",
     "providers": {
+      "chatgpt": "ChatGPT",
       "openai": "OpenAI",
       "openrouter": "OpenRouter",
       "anthropic": "Anthropic",
@@ -2218,7 +2219,14 @@
     "scimCreate": "Créer un jeton SCIM"
   },
   "agentSetup": {
-    "description": "Le chat et AutoFix partagent un modèle. Les analyses locales fonctionnent sans clé. L’API est facturée séparément de ChatGPT et Claude.",
+    "signIn": "Se connecter avec ChatGPT",
+    "verify": "Saisir le code sur OpenAI",
+    "personal": "Vous seul utilisez votre abonnement pour le chat et AutoFix manuel. La session Codex est chiffrée. Ne partagez jamais le code.",
+    "replace": "La connexion remplace la clé API, active le chat personnel et désactive AutoFix.",
+    "loginFailed": "Activez la connexion par code dans ChatGPT et vérifiez que Codex est installé sur le serveur.",
+    "unlink": "Déconnecter ChatGPT",
+    "confirmUnlink": "Enregistrez pour supprimer la session et désactiver le chat et AutoFix.",
+    "description": "Utilisez ChatGPT via Codex ou une clé API partagée.",
     "chat": "Autoriser les membres qui peuvent écrire des événements à envoyer des questions et des données agrégées au modèle. Des frais peuvent s’appliquer.",
     "issueKey": "Obtenir une clé API",
     "models": "Charger les modèles",
@@ -2227,6 +2235,10 @@
     "disconnect": "Déconnecter GitHub",
     "install": "Installer GitHub App",
     "repo": "Saisissez owner/repository. Vous devez administrer ce dépôt.",
+    "organization": "Ce dépôt appartient à une organisation",
+    "registerApp": "Saisissez propriétaire/dépôt. GitHub vous demandera de créer une application et de l’installer sur ce dépôt. Autorisez l’écriture dans Contents et Pull requests pour qu’AutoFix puisse ouvrir des PR en brouillon.",
+    "githubOrigin": "Ouvrez Erivo en HTTPS ou sur localhost pour configurer GitHub.",
+    "forgetApp": "Erivo supprimera les identifiants de l’application et annulera les tâches AutoFix. Désinstallez l’application dans GitHub pour révoquer son accès.",
     "githubError": "Vérifiez l’installation et vos droits d’administration GitHub, puis réessayez.",
     "saveFirst": "Enregistrez les modifications avant de connecter ou déconnecter GitHub."
   }

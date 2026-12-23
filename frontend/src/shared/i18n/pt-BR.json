@@ -1817,6 +1817,7 @@
     "profileRequired": "O administrador do Erivo ainda não configurou nenhum perfil do Kubernetes.",
     "provider": "Provedor de IA",
     "providers": {
+      "chatgpt": "ChatGPT",
       "openai": "OpenAI",
       "openrouter": "OpenRouter",
       "anthropic": "Anthropic",
@@ -2218,7 +2219,14 @@
     "scimCreate": "Criar token SCIM"
   },
   "agentSetup": {
-    "description": "Chat e AutoFix usam o mesmo modelo. A investigação local funciona sem chave. A API é cobrada separadamente do ChatGPT e do Claude.",
+    "signIn": "Entrar com ChatGPT",
+    "verify": "Inserir código na OpenAI",
+    "personal": "Só você usa seu plano no chat e no AutoFix manual. A sessão do Codex é criptografada. Não compartilhe o código.",
+    "replace": "O login substitui a chave de API, ativa o chat pessoal e desativa o AutoFix.",
+    "loginFailed": "Ative o código de dispositivo no ChatGPT e verifique a instalação do Codex no servidor.",
+    "unlink": "Desconectar ChatGPT",
+    "confirmUnlink": "Salve para remover a sessão e desativar o chat e o AutoFix.",
+    "description": "Use o ChatGPT via Codex ou uma chave de API compartilhada.",
     "chat": "Permitir que membros com acesso de escrita a eventos enviem perguntas e dados agregados ao modelo. O provedor pode cobrar pelas consultas.",
     "issueKey": "Obter chave de API",
     "models": "Carregar modelos",
@@ -2227,6 +2235,10 @@
     "disconnect": "Desconectar GitHub",
     "install": "Instalar GitHub App",
     "repo": "Digite owner/repository. É preciso administrar o repositório.",
+    "organization": "Este repositório pertence a uma organização",
+    "registerApp": "Informe proprietário/repositório. O GitHub pedirá que você crie um aplicativo e o instale neste repositório. Permita a gravação em Contents e Pull requests para que o AutoFix possa abrir rascunhos de PR.",
+    "githubOrigin": "Abra o Erivo via HTTPS ou em localhost para configurar o GitHub.",
+    "forgetApp": "O Erivo removerá as credenciais do aplicativo e cancelará as tarefas do AutoFix. Desinstale o aplicativo no GitHub para revogar o acesso.",
     "githubError": "Confira a instalação e suas permissões de administrador no GitHub e tente novamente.",
     "saveFirst": "Salve as alterações antes de conectar ou desconectar o GitHub."
   }

@@ -41,7 +41,7 @@ class ChatService:
         async with self._database.session() as session:
             target = await ProjectAccess(session).require(user, org, project)
             config = await AutoFixRepository(session).config(target.id)
-            return target.id, self._configs.chat_model(target, config)
+            return target.id, self._configs.chat_model(target, config, user.id)
 
     async def status(self, user: AuthenticatedUser, org: str, project: str) -> ChatStatus:
         _, config = await self._model(user, org, project)

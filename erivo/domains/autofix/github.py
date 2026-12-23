@@ -9,8 +9,17 @@ from io import StringIO
 
 import httpx
 
+from erivo.core.crypto import ENCRYPTED_PREFIX, SecretBox
 from erivo.core.db import Database
-from erivo.domains.autofix.github_api import GitHubAPI, GitHubError, Object, obj, rows, sha
+from erivo.domains.autofix.github_api import (
+    AppCredentials,
+    GitHubAPI,
+    GitHubError,
+    Object,
+    obj,
+    rows,
+    sha,
+)
 from erivo.domains.autofix.models import AutoFixConfig
 from erivo.domains.autofix.repository import AutoFixRepository
 from erivo.domains.projects.models import Project
@@ -217,6 +226,21 @@ def binding_for(
     return None
 
 
+def project_app(config: AutoFixConfig | None, box: SecretBox | None) -> AppCredentials | None:
+    if not config or "github_app" not in config.options:
+        return None
+    blob = config.options["github_app"]
+    if box and isinstance(blob, str) and blob.startswith(ENCRYPTED_PREFIX):
+        try:
+            app = AppCredentials.model_validate_json(box.decrypt(blob))
+        except ValueError:
+            pass
+        else:
+            if app.project_id == config.project_id:
+                return app
+    raise GitHubError("github_app_unconfigured")
+
+
 class GitHubApp:
     def __init__(
         self,
@@ -225,12 +249,14 @@ class GitHubApp:
         private_key: str,
         bindings: dict[int, tuple[int, int]],
         database: Database | None = None,
+        box: SecretBox | None = None,
     ) -> None:
         self._client = client
         self._app_id = app_id
         self._private_key = private_key
         self._bindings = bindings
         self._database = database
+        self._box = box
 
     async def _connect(self, project: Project, *, write: bool) -> GitHubAPI:
         repo = configured_repository(project)
@@ -242,8 +268,14 @@ class GitHubApp:
         if not repo or repo.provider != "github" or not binding:
             raise GitHubError("github_unbound")
         validate_ref(repo.branch)
+        app = project_app(config, self._box)
         return await GitHubAPI.connect(
-            self._client, repo, binding, self._app_id, self._private_key, write=write
+            self._client,
+            repo,
+            binding,
+            app.id if app else self._app_id,
+            app.pem if app else self._private_key,
+            write=write,
         )
 
     async def snapshot(

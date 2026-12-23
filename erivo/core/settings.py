@@ -101,9 +101,18 @@ class Settings(BaseSettings):
     @model_validator(mode="before")
     @classmethod
     def docker_defaults(cls, values: dict[str, object]) -> dict[str, object]:
-        if "DATABASE_URL" in values:
-            return {**values, "LITE_DATA_DIR": None}
         directory = values.get("LITE_DATA_DIR")
+        if "DATABASE_URL" in values:
+            # Compose Lite shares /data with the standalone image. Preserve the legacy
+            # key for existing volumes without a key file instead of rotating it.
+            if directory and "SECRET_KEY" not in values:
+                root = Path(str(directory))
+                db = root / "erivo.db"
+                if values["DATABASE_URL"] == f"sqlite+aiosqlite:///{db}" and (
+                    not db.exists() or (root / ".secret-key").exists()
+                ):
+                    values = {**values, "SECRET_KEY": persistent_secret(root)}
+            return {**values, "LITE_DATA_DIR": None}
         if not directory:
             return values
         path = Path(str(directory))

@@ -9795,6 +9795,59 @@
         }
       }
     },
+    "/api/0/projects/{org}/{project}/agent/chatgpt/": {
+      "post": {
+        "tags": [
+          "autofix"
+        ],
+        "summary": "Sign In Chatgpt",
+        "operationId": "autofix_sign_in_chatgpt_107745878",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/0/projects/{org}/{project}/agent/models/": {
       "post": {
         "tags": [
@@ -10145,6 +10198,128 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/KubernetesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/0/projects/{org}/{project}/autofix/github/manifest/": {
+      "post": {
+        "tags": [
+          "autofix"
+        ],
+        "summary": "Github Manifest",
+        "operationId": "autofix_github_manifest_1713001822",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubManifestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubManifestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/0/projects/{org}/{project}/autofix/github/register/": {
+      "post": {
+        "tags": [
+          "autofix"
+        ],
+        "summary": "Register Github",
+        "operationId": "autofix_register_github_182829979",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubConnectIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubAuthorizeOut"
                 }
               }
             }
@@ -12963,12 +13138,20 @@
             "default": false
           },
           "provider": {
-            "type": "string",
-            "enum": [
-              "openai",
-              "anthropic",
-              "openrouter",
-              "compatible"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "anthropic",
+                  "openrouter",
+                  "compatible"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "chatgpt"
+              }
             ],
             "title": "Provider"
           },
@@ -13068,12 +13251,20 @@
             "default": false
           },
           "provider": {
-            "type": "string",
-            "enum": [
-              "openai",
-              "anthropic",
-              "openrouter",
-              "compatible"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "anthropic",
+                  "openrouter",
+                  "compatible"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "chatgpt"
+              }
             ],
             "title": "Provider"
           },
@@ -13132,6 +13323,14 @@
             "type": "boolean",
             "title": "Github Connectable"
           },
+          "github_setup_available": {
+            "type": "boolean",
+            "title": "Github Setup Available"
+          },
+          "github_app_registered": {
+            "type": "boolean",
+            "title": "Github App Registered"
+          },
           "github_connected": {
             "type": "boolean",
             "title": "Github Connected"
@@ -13174,6 +13373,8 @@
           "profiles",
           "github_bound",
           "github_connectable",
+          "github_setup_available",
+          "github_app_registered",
           "github_connected",
           "github_install_url",
           "gateway_ready",
@@ -15532,6 +15733,50 @@
           "code"
         ],
         "title": "GitHubConnectIn"
+      },
+      "GitHubManifestIn": {
+        "properties": {
+          "repository": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$",
+            "title": "Repository"
+          },
+          "origin": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "Origin"
+          },
+          "organization": {
+            "type": "boolean",
+            "title": "Organization",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "repository",
+          "origin"
+        ],
+        "title": "GitHubManifestIn"
+      },
+      "GitHubManifestOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "manifest": {
+            "type": "string",
+            "title": "Manifest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "manifest"
+        ],
+        "title": "GitHubManifestOut"
       },
       "HTTPValidationError": {
         "properties": {

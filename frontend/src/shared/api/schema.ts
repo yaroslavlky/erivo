@@ -2085,6 +2085,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/0/projects/{org}/{project}/agent/chatgpt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign In Chatgpt */
+        post: operations["autofix_sign_in_chatgpt_107745878"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/0/projects/{org}/{project}/agent/models/": {
         parameters: {
             query?: never;
@@ -2150,6 +2167,40 @@ export interface paths {
         /** Connect Autofix Cluster */
         put: operations["autofix_connect_autofix_cluster_1267831315"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/0/projects/{org}/{project}/autofix/github/manifest/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Github Manifest */
+        post: operations["autofix_github_manifest_1713001822"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/0/projects/{org}/{project}/autofix/github/register/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register Github */
+        post: operations["autofix_register_github_182829979"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2804,11 +2855,8 @@ export interface components {
              * @default false
              */
             chat_enabled: boolean;
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "openai" | "anthropic" | "openrouter" | "compatible";
+            /** Provider */
+            provider: ("openai" | "anthropic" | "openrouter" | "compatible") | "chatgpt";
             /** Model */
             model: string;
             /**
@@ -2849,11 +2897,8 @@ export interface components {
              * @default false
              */
             chat_enabled: boolean;
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "openai" | "anthropic" | "openrouter" | "compatible";
+            /** Provider */
+            provider: ("openai" | "anthropic" | "openrouter" | "compatible") | "chatgpt";
             /** Model */
             model: string;
             /**
@@ -2883,6 +2928,10 @@ export interface components {
             github_bound: boolean;
             /** Github Connectable */
             github_connectable: boolean;
+            /** Github Setup Available */
+            github_setup_available: boolean;
+            /** Github App Registered */
+            github_app_registered: boolean;
             /** Github Connected */
             github_connected: boolean;
             /** Github Install Url */
@@ -3628,6 +3677,25 @@ export interface components {
              * Format: password
              */
             code: string;
+        };
+        /** GitHubManifestIn */
+        GitHubManifestIn: {
+            /** Repository */
+            repository: string;
+            /** Origin */
+            origin: string;
+            /**
+             * Organization
+             * @default false
+             */
+            organization: boolean;
+        };
+        /** GitHubManifestOut */
+        GitHubManifestOut: {
+            /** Url */
+            url: string;
+            /** Manifest */
+            manifest: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -10910,6 +10978,38 @@ export interface operations {
             };
         };
     };
+    autofix_sign_in_chatgpt_107745878: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     autofix_agent_models_1668544893: {
         parameters: {
             query?: never;
@@ -11131,6 +11231,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KubernetesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    autofix_github_manifest_1713001822: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GitHubManifestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubManifestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    autofix_register_github_182829979: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GitHubConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubAuthorizeOut"];
                 };
             };
             /** @description Validation Error */

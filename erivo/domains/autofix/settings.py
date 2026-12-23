@@ -1,18 +1,21 @@
+import asyncio
 import hashlib
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
 
 import orjson
 
+from erivo.adapters import codex
 from erivo.adapters.autofix.kubernetes import ContainerProfile, KubernetesConfig
-from erivo.api.errors import DomainError
+from erivo.api.errors import DomainError, forbidden
 from erivo.core.crypto import ENCRYPTED_PREFIX, SecretBox
 from erivo.core.db import Database
 from erivo.core.settings import Settings
 from erivo.domains.audit.models import AuditEvent, AuditField
 from erivo.domains.audit.repository import AuditRepository
-from erivo.domains.autofix.github import binding_for
+from erivo.domains.autofix.github import GitHubError, binding_for, project_app
 from erivo.domains.autofix.github_connection import configured, install_url
 from erivo.domains.autofix.models import PATCH_TTL, AutoFixConfig, AutoFixRun
 from erivo.domains.autofix.repository import AutoFixRepository
@@ -40,6 +43,7 @@ class ModelConfig:
     model: str
     api_key: str = field(repr=False)
     base_url: str | None = field(default=None, kw_only=True)
+    refresh: Callable[[str], Awaitable[None]] | None = field(default=None, kw_only=True, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,17 +89,74 @@ def runtime_config(settings: Settings) -> KubernetesConfig:
 
 class AutoFixSettingsService:
     def __init__(self, database: Database, secrets: SecretBox, settings: Settings) -> None:
+        self._signins = asyncio.Semaphore(4)
         self._database = database
         self._secrets = secrets
         self._settings = settings
 
+    async def sign_in(
+        self, user: AuthenticatedUser, org: str, project: str, version: int
+    ) -> AsyncIterator[bytes]:
+        view = await self.get(user, org, project)
+        if view.version != version:
+            raise DomainError(409, "autofix_conflict", "Reload project settings")
+        if self._signins.locked() or len(self._settings.SECRET_KEY.strip()) < 32:
+            raise DomainError(503, "autofix_unavailable", "ChatGPT login unavailable")
+        return self._login_stream(user, org, project, version)
+
+    async def _login_stream(
+        self, user: AuthenticatedUser, org: str, project: str, version: int
+    ) -> AsyncIterator[bytes]:
+        # Keep the device flow on one API replica. No tokens or polling handles go to the browser.
+        async with self._signins:
+            ready: asyncio.Future[tuple[str, str]] = asyncio.get_running_loop().create_future()
+            task = asyncio.create_task(codex.login(ready))
+            try:
+                async with asyncio.timeout(30):
+                    await asyncio.wait([ready, task], return_when=asyncio.FIRST_COMPLETED)
+                    if not ready.done():
+                        raise ValueError
+                    url, code = ready.result()
+                yield orjson.dumps({"url": url, "code": code}, option=orjson.OPT_APPEND_NEWLINE)
+                async with asyncio.timeout(900):
+                    while not task.done():
+                        if not (await asyncio.wait([task], timeout=15))[0]:
+                            yield b"\n"
+                    auth = task.result()
+                if not auth:
+                    raise ValueError
+                body = AutoFixSettingsIn(
+                    provider="chatgpt",
+                    model="default",
+                    mode="disabled",
+                    version=version,
+                    chat_enabled=True,
+                    consent=False,
+                )
+                await self.update(user, org, project, body, auth=auth)
+                yield b'{"connected":true}\n'
+            except (OSError, ValueError, DomainError):
+                yield b'{"connected":false}\n'
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
     def _binding(self, project: Project, config: AutoFixConfig | None) -> _Binding | None:
         ids = binding_for(self._settings.AUTOFIX_GITHUB_BINDINGS, project.id, config)
         repo = configured_repository(project)
-        # In split Pro installations only beat holds the GitHub App private key.
-        if (self._settings.lite or self._settings.SERVER_ROLE != "api") and (
-            self._settings.AUTOFIX_GITHUB_APP_ID <= 0
-            or not self._settings.AUTOFIX_GITHUB_PRIVATE_KEY.strip()
+        # Split deployments can keep operator credentials exclusively on beat.
+        local_app = (
+            config
+            and "github_app" in config.options
+            and project.id not in self._settings.AUTOFIX_GITHUB_BINDINGS
+        )
+        if (
+            not local_app
+            and (self._settings.lite or self._settings.SERVER_ROLE != "api")
+            and (
+                self._settings.AUTOFIX_GITHUB_APP_ID <= 0
+                or not self._settings.AUTOFIX_GITHUB_PRIVATE_KEY.strip()
+            )
         ):
             return None
         if not ids or min(ids) < 1 or not repo or repo.provider != "github":
@@ -106,6 +167,15 @@ class AutoFixSettingsService:
         profiles = self._settings.AUTOFIX_PROFILES
         binding = self._binding(project, config)
         options = config.options if config else {}
+        managed = project.id in self._settings.AUTOFIX_GITHUB_BINDINGS
+        registered = not managed and "github_app" in options
+        try:
+            app = project_app(config, self._secrets) if registered else None
+        except GitHubError:
+            binding = app = None
+        connectable = not managed and (
+            app is not None if registered else configured(self._settings)
+        )
         compatible_url = self._settings.AUTOFIX_COMPATIBLE_URL or None
         gateway_ready = False
         if self._settings.AUTOFIX_GATEWAY_URL and profiles:
@@ -131,11 +201,15 @@ class AutoFixSettingsService:
             has_api_key=bool(config and config.encrypted_key),
             profiles=sorted(profiles),
             github_bound=binding is not None,
-            github_connectable=configured(self._settings)
-            and project.id not in self._settings.AUTOFIX_GITHUB_BINDINGS,
-            github_connected=bool(options.get("github"))
-            and project.id not in self._settings.AUTOFIX_GITHUB_BINDINGS,
-            github_install_url=install_url(self._settings),
+            github_connectable=connectable,
+            github_setup_available=not managed
+            and not registered
+            and not connectable
+            and not options.get("github")
+            and len(self._settings.SECRET_KEY.strip()) >= 32,
+            github_app_registered=registered,
+            github_connected=bool(options.get("github")) and not managed,
+            github_install_url=app.install_url if app else install_url(self._settings),
         )
         needs_runner = result.harness == "hermes" or result.verification == "runner"
         if result.provider == "compatible" and (
@@ -167,7 +241,22 @@ class AutoFixSettingsService:
             result.mode = config.mode
         return result
 
-    def chat_model(self, project: Project, config: AutoFixConfig | None) -> ModelConfig | None:
+    def _refresh(self, config: AutoFixConfig) -> Callable[[str], Awaitable[None]] | None:
+        if config.options.get("provider") != "chatgpt":
+            return None
+        project_id, original = config.project_id, config.encrypted_key
+
+        async def persist(auth: str) -> None:
+            async with self._database.transaction() as session:
+                current = await AutoFixRepository(session).config(project_id, lock=True)
+                if current and current.encrypted_key == original:
+                    current.encrypted_key = self._secrets.encrypt(auth)
+
+        return persist
+
+    def chat_model(
+        self, project: Project, config: AutoFixConfig | None, user_id: int
+    ) -> ModelConfig | None:
         if (
             not config
             or not config.encrypted_key
@@ -175,13 +264,19 @@ class AutoFixSettingsService:
         ):
             return None
         view = self._view(project, config)
-        if not view.chat_enabled:
+        if not view.chat_enabled or not self._may_use(config, user_id):
             return None
         try:
             key = self._secrets.decrypt(config.encrypted_key)
         except ValueError:
             return None
-        return ModelConfig(view.provider, view.model, key, base_url=config.options.get("base_url"))
+        return ModelConfig(
+            view.provider,
+            view.model,
+            key,
+            base_url=config.options.get("base_url"),
+            refresh=self._refresh(config),
+        )
 
     async def runtime(self, project_id: int) -> RuntimeConfig | None:
         async with self._database.session() as session:
@@ -215,6 +310,7 @@ class AutoFixSettingsService:
                 harness=view.harness,
                 verification=view.verification,
                 base_url=config.options.get("base_url"),
+                refresh=self._refresh(config),
             )
 
     async def get(self, user: AuthenticatedUser, org: str, project_ref: str) -> AutoFixSettingsOut:
@@ -223,8 +319,45 @@ class AutoFixSettingsService:
             config = await AutoFixRepository(session).config(project.id)
             return self._view(project, config)
 
+    @staticmethod
+    def _may_use(config: AutoFixConfig | None, user_id: int) -> bool:
+        return (
+            not config
+            or config.options.get("provider") != "chatgpt"
+            or config.options.get("chatgpt_owner") == user_id
+        )
+
+    def _credential(
+        self,
+        config: AutoFixConfig,
+        body: AutoFixSettingsIn,
+        user_id: int,
+        auth: str | None,
+        base_url: str | None,
+    ) -> None:
+        if body.provider == "chatgpt":
+            if body.api_key is not None or body.harness != "native":
+                raise DomainError(422, "autofix_unavailable", "Use ChatGPT sign-in and native mode")
+            if auth:
+                config.encrypted_key = self._secrets.encrypt(auth)
+            elif config.options.get("chatgpt_owner") != user_id:
+                raise forbidden()
+        elif body.api_key is not None:
+            key = body.api_key.get_secret_value()
+            config.encrypted_key = self._secrets.encrypt(key) if key else None
+        elif (
+            config.options.get("provider") != body.provider
+            or config.options.get("base_url") != base_url
+        ):
+            config.encrypted_key = None
+
     def _save(
-        self, project: Project, config: AutoFixConfig, body: AutoFixSettingsIn
+        self,
+        project: Project,
+        config: AutoFixConfig,
+        body: AutoFixSettingsIn,
+        user_id: int,
+        auth: str | None,
     ) -> AutoFixSettingsOut:
         if config.version != body.version:
             raise DomainError(409, "autofix_conflict", "AutoFix settings changed, reload first")
@@ -239,21 +372,15 @@ class AutoFixSettingsService:
             and (body.api_key or body.chat_enabled or body.mode != "disabled")
         ):
             raise DomainError(409, "autofix_conflict", "Model endpoint changed, reload first")
-        if body.api_key is not None:
-            key = body.api_key.get_secret_value()
-            config.encrypted_key = self._secrets.encrypt(key) if key else None
-        elif (
-            config.options.get("provider") != body.provider
-            or config.options.get("base_url") != base_url
-        ):
-            config.encrypted_key = None
+        self._credential(config, body, user_id, auth, base_url)
         binding = self._binding(project, config)
         needs_runner = body.harness == "hermes" or body.verification == "runner"
         profile = self._settings.AUTOFIX_PROFILES.get(body.profile) if needs_runner else None
         config.version += 1
         config.mode = body.mode
         config.options = {
-            **({"github": config.options["github"]} if "github" in config.options else {}),
+            **{k: v for k, v in config.options.items() if k in ("github", "github_app")},
+            **({"chatgpt_owner": user_id} if body.provider == "chatgpt" else {}),
             "chat_enabled": body.chat_enabled,
             "provider": body.provider,
             "base_url": base_url,
@@ -276,13 +403,19 @@ class AutoFixSettingsService:
         return view
 
     async def update(
-        self, user: AuthenticatedUser, org: str, project_ref: str, body: AutoFixSettingsIn
+        self,
+        user: AuthenticatedUser,
+        org: str,
+        project_ref: str,
+        body: AutoFixSettingsIn,
+        *,
+        auth: str | None = None,
     ) -> AutoFixSettingsOut:
         async with self._database.transaction() as session:
             project = await ProjectAccess(session).require(user, org, project_ref, write=True)
             repository = AutoFixRepository(session)
             config = await repository.config_for_update(project.id)
-            result = self._save(project, config, body)
+            result = self._save(project, config, body, user.id, auth)
             await repository.revoke(project.id)
             AuditRepository(session).record(
                 user,
@@ -322,6 +455,7 @@ class AutoFixSettingsService:
             runs = await repository.history(issue_id)
             can_start = (
                 mode != "disabled"
+                and self._may_use(config, user.id)
                 and row.issue.status == "unresolved"
                 and organization.role in ("owner", "manager")
                 and bool({"*", "event:write", "event:admin"}.intersection(user.scopes))
@@ -358,6 +492,8 @@ class AutoFixSettingsService:
             run = await repository.manual(issue_id, row.issue.project_id)
             project = await repository.project(row.issue.project_id)
             config = await repository.config(row.issue.project_id)
+            if not self._may_use(config, user.id):
+                raise forbidden()
             if not project or self._view(project, config).mode == "disabled":
                 raise DomainError(409, "autofix_disabled", "AutoFix is not enabled")
             if run is None:

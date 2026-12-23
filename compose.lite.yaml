@@ -3,7 +3,7 @@ x-app-env: &app-env
   VALKEY_URL: ''
   SERVER_ROLE: all
   SERVER_WORKERS: 1
-  SECRET_KEY: ${SECRET_KEY:-development-only-change-me}
+  SECRET_KEY:
   PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
   ENABLE_USER_REGISTRATION: ${ENABLE_USER_REGISTRATION:-true}
   ENABLE_DOCS: ${ENABLE_DOCS:-true}

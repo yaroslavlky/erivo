@@ -132,3 +132,93 @@ async def test_chat_rejects_bad_provider_responses(resources, chat):
         result = await api.post(CHAT, json=QUESTION)
         assert result.status_code == 502 and "provider-key" not in result.text
     assert len(requests) == 4
+
+
+LOGIN = "/api/0/projects/org/project/agent/chatgpt/?version=0"
+
+
+async def test_chatgpt_device_login_owner_limits_refresh_and_disconnect(
+    resources, chat, monkeypatch
+):
+    from uuid import uuid4
+
+    from sqlalchemy import select
+
+    from erivo.adapters import codex
+    from erivo.core.crypto import SecretBox
+    from erivo.domains.autofix.models import AutoFixConfig, AutoFixRun
+    from erivo.domains.autofix.repository import AutoFixRepository, Signal
+
+    admin, configs, db, settings, users = resources
+    api, requests, _ = chat
+
+    async def login(ready):
+        ready.set_result(("https://auth.openai.com/codex/device", "EXAMPLE"))
+        return "fake-private-credential"
+
+    async def complete(auth, model, messages):
+        assert auth == "fake-private-credential" and model == "default"
+        return "Answer", "rotated-credential"
+
+    monkeypatch.setattr(codex, "login", login)
+    monkeypatch.setattr(codex, "complete", complete)
+    users[0] = MEMBER
+    assert (await admin.post(LOGIN)).status_code == 403
+    users[0] = MANAGER
+    response = await admin.post(LOGIN)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert "credential" not in response.text
+    assert orjson.loads(response.text.splitlines()[-1]) == {"connected": True}
+    assert (await admin.post(LOGIN)).status_code == 409
+    assert (await api.post(CHAT, json=QUESTION)).json() == {"answer": "Answer"}
+    assert not requests
+    async with db.session() as session:
+        config = await session.get(AutoFixConfig, 42)
+        assert config.encrypted_key.startswith("enc:")
+        assert SecretBox(settings.SECRET_KEY).decrypt(config.encrypted_key) == "rotated-credential"
+    personal = dict(
+        version=1,
+        provider="chatgpt",
+        model="default",
+        mode="analyze",
+        consent=True,
+        chat_enabled=True,
+    )
+    assert (await admin.put(SETTINGS, json=dict(personal, api_key="fake"))).status_code == 422
+    assert (await admin.put(SETTINGS, json=personal)).status_code == 200
+    runtime = await configs.runtime(42)
+    assert runtime.provider == "chatgpt"
+    async with db.transaction() as session:
+        await AutoFixRepository(session).enqueue([Signal(42, 12, "new", uuid4())])
+        assert not (await session.scalars(select(AutoFixRun))).all()
+    users[0] = MEMBER
+    assert not (await api.get(CHAT)).json()["enabled"]
+    assert (await api.post(CHAT, json=QUESTION)).status_code == 409
+    assert (await admin.post("/api/0/issues/12/autofix/")).status_code == 403
+    users[0] = MANAGER
+    disconnect = dict(version=2, provider="openai", model="", mode="disabled", consent=False)
+    assert (await admin.put(SETTINGS, json=disconnect)).status_code == 200
+    await runtime.refresh("stale")
+    assert not (await admin.get(SETTINGS)).json()["has_api_key"]
+
+
+async def test_login_abort_and_stale_device_authorization(resources, monkeypatch):
+    from erivo.adapters import codex
+
+    admin, *_ = resources
+
+    async def failed(ready):
+        raise ValueError("private")
+
+    monkeypatch.setattr(codex, "login", failed)
+    assert (await admin.post(LOGIN)).json() == {"connected": False}
+
+    async def stale(ready):
+        ready.set_result(("https://auth.openai.com/codex/device", "CODE"))
+        assert (await admin.put(SETTINGS, json=ENABLE)).status_code == 200
+        return "stale"
+
+    monkeypatch.setattr(codex, "login", stale)
+    assert '"connected":false' in (await admin.post(LOGIN)).text
+    assert (await admin.get(SETTINGS)).json()["provider"] == "openai"

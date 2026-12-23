@@ -16,6 +16,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/fie
 import { Input } from "@/shared/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
 import { Switch } from "@/shared/ui/switch";
+import { ChatGPTLogin } from "./chatgpt-login";
 import { GitHubConnection } from "./github-connection";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { canEnable, initialSettings, needsRunner, settingsPayload } from "./autofix-form";
@@ -101,11 +102,15 @@ function SettingsForm(props: Props & { settings: Settings; reload: () => void })
 	const catalog = useMutation({
 		gcTime: 0,
 		retry: false,
-		mutationFn: () => unwrap(apiClient.POST("/api/0/projects/{org}/{project}/agent/models/", {
+		mutationFn: () => {
+            if (values.provider === "chatgpt") throw new Error();
+            return unwrap(apiClient.POST("/api/0/projects/{org}/{project}/agent/models/", {
 			params: { path: { org, project: data.slug } },
 			body: { provider: values.provider, api_key: keyInput.current?.value.trim() ?? "", compatible_url: settings.compatible_url },
-		})),
+		}));
+        },
 	});
+	const personal = values.provider === "chatgpt";
 	const patch = values.mode === "suggest" || values.mode === "draft_pr";
 	const runner = needsRunner(values);
 	const repo = asRecord(data.settings.repository);
@@ -161,6 +166,25 @@ function SettingsForm(props: Props & { settings: Settings; reload: () => void })
 			>
 				<fieldset className="min-w-0" disabled={save.isPending || catalog.isPending}>
 					<FieldGroup>
+						{personal ? (
+							<div className="space-y-2 border-b pb-5">
+								<div className="flex items-center justify-between gap-3">
+									<span className="font-medium">ChatGPT · Codex</span>
+									<Button type="button" variant="outline" onClick={() => {
+										setValues({ ...values, provider: "openai", model: "", chat_enabled: false, consent: false, mode: "disabled" });
+									}}>{t("agentSetup.unlink")}</Button>
+								</div>
+								<FieldDescription>{t("agentSetup.personal")}</FieldDescription>
+							</div>
+						) : <>
+						{settings.provider === "chatgpt" ? <FieldDescription>{t("agentSetup.confirmUnlink")}</FieldDescription> :
+						<ChatGPTLogin org={org} project={data.slug} version={settings.version} replace={settings.has_api_key}
+							connected={() => {
+								void client.invalidateQueries({ predicate: isAutoFixHistory });
+								void client.invalidateQueries({ queryKey: ["agent", org, data.slug, "chat"] });
+								reload();
+							}} />}
+
 						<div className="grid gap-4 sm:grid-cols-2">
 							<Field>
 								<FieldLabel htmlFor="af-provider">
@@ -236,7 +260,7 @@ function SettingsForm(props: Props & { settings: Settings; reload: () => void })
 							/>
 							<FieldDescription>
 								{t(saved ? "autofix.savedKey" : "autofix.newKey")}{" "}
-								{values.provider !== "compatible" && <a className="underline" target="_blank" rel="noopener noreferrer"
+								{values.provider !== "compatible" && values.provider !== "chatgpt" && <a className="underline" target="_blank" rel="noopener noreferrer"
 									href={keyLinks[values.provider]}>{t("agentSetup.issueKey")}</a>}
 							</FieldDescription>
 							{entered && <div className="flex flex-wrap items-center gap-2">
@@ -260,10 +284,11 @@ function SettingsForm(props: Props & { settings: Settings; reload: () => void })
 								</FieldLabel>
 							)}
 						</Field>
+						</>}
 						<div className="flex items-start justify-between gap-4 border-t pt-5">
 							<Field>
 								<FieldLabel htmlFor="agent-chat">{t("agent.chat")}</FieldLabel>
-								<FieldDescription>{t("agentSetup.chat")}</FieldDescription>
+								<FieldDescription>{!personal && t("agentSetup.chat")}</FieldDescription>
 							</Field>
 							<Switch id="agent-chat" checked={values.chat_enabled} disabled={remove}
 								onCheckedChange={chat_enabled => setValues({ ...values, chat_enabled })} />
@@ -298,7 +323,7 @@ function SettingsForm(props: Props & { settings: Settings; reload: () => void })
 							{enabling && <Field>
 								<FieldLabel htmlFor="af-harness">{t("autofix.agent")}</FieldLabel>
 								<NativeSelect
-									id="af-harness"
+									id="af-harness" disabled={personal}
 									value={values.harness}
 									onChange={event => {
 										const harness = harnesses.find(item => item === event.target.value);

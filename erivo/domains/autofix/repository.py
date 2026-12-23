@@ -86,6 +86,7 @@ class AutoFixRepository:
         query = select(AutoFixConfig.project_id, AutoFixConfig.version).where(
             AutoFixConfig.project_id.in_({s.project_id for s in signals}),
             AutoFixConfig.mode.in_(ENABLED),
+            AutoFixConfig.options["chatgpt_owner"].as_integer().is_(None),
         )
         versions = {project: version for project, version in await self._session.execute(query)}
         now = datetime.now(UTC)

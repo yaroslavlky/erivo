@@ -5,6 +5,7 @@ from typing import Any, cast
 import httpx
 import orjson
 
+from erivo.adapters import codex
 from erivo.api.errors import DomainError
 from erivo.domains.autofix.schemas import MODEL_PATTERN, AutoFixProvider, ModelDiscoveryIn
 from erivo.domains.autofix.settings import ModelConfig
@@ -80,6 +81,14 @@ async def discover(body: ModelDiscoveryIn, compatible_url: str | None) -> list[s
 async def complete(
     http: httpx.AsyncClient, config: ModelConfig, payload: dict[str, Any], remaining: float = 90
 ) -> dict[str, Any]:
+    if config.provider == "chatgpt":
+        if config.refresh is None:
+            raise ValueError
+        async with asyncio.timeout(min(remaining, 90)):
+            text, auth = await codex.complete(config.api_key, config.model, payload["messages"])
+            if auth != config.api_key:
+                await config.refresh(auth)
+            return {"choices": [{"message": {"role": "assistant", "content": text}}]}
     limit = "max_completion_tokens" if config.provider == "openai" else "max_tokens"
     url = _base_url(config.provider, config.base_url) + "/chat/completions"
     headers = {"Authorization": f"Bearer {config.api_key}", "Accept-Encoding": "identity"}

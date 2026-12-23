@@ -1817,6 +1817,7 @@
     "profileRequired": "Der Erivo-Betreiber hat noch keine Kubernetes-Profile eingerichtet.",
     "provider": "KI-Anbieter",
     "providers": {
+      "chatgpt": "ChatGPT",
       "openai": "OpenAI",
       "openrouter": "OpenRouter",
       "anthropic": "Anthropic",
@@ -2218,7 +2219,14 @@
     "scimCreate": "SCIM-Token erstellen"
   },
   "agentSetup": {
-    "description": "Chat und AutoFix verwenden dasselbe Modell. Lokale Untersuchungen benötigen keinen Schlüssel. Die API wird getrennt von ChatGPT und Claude abgerechnet.",
+    "signIn": "Mit ChatGPT anmelden",
+    "verify": "Code bei OpenAI eingeben",
+    "personal": "Nur Sie können Ihr Abo im Chat und für manuelles AutoFix nutzen. Erivo speichert die Codex-Sitzung verschlüsselt. Geben Sie den Code nie weiter.",
+    "replace": "Die Anmeldung ersetzt den API-Schlüssel, aktiviert den persönlichen Chat und deaktiviert AutoFix.",
+    "loginFailed": "Aktivieren Sie den Gerätecode in ChatGPT. Codex muss auf dem Server installiert sein.",
+    "unlink": "ChatGPT trennen",
+    "confirmUnlink": "Speichern Sie, um die Sitzung zu entfernen und Chat und AutoFix zu deaktivieren.",
+    "description": "Verwenden Sie ChatGPT über Codex oder einen gemeinsamen API-Schlüssel.",
     "chat": "Projektmitglieder mit Schreibzugriff auf Ereignisse dürfen Fragen und aggregierte Daten an das Modell senden. API-Kosten können anfallen.",
     "issueKey": "API-Schlüssel erstellen",
     "models": "Modelle laden",
@@ -2227,6 +2235,10 @@
     "disconnect": "GitHub trennen",
     "install": "GitHub App installieren",
     "repo": "Geben Sie owner/repository ein. Sie benötigen Adminrechte für das Repository.",
+    "organization": "Dieses Repository gehört einer Organisation",
+    "registerApp": "Geben Sie owner/repository ein. GitHub fordert Sie auf, eine App zu erstellen und für dieses Repository zu installieren. Erlauben Sie Schreibzugriff auf Contents und Pull requests, damit AutoFix PR-Entwürfe öffnen kann.",
+    "githubOrigin": "Öffnen Sie Erivo über HTTPS oder auf localhost, um GitHub einzurichten.",
+    "forgetApp": "Erivo entfernt die Zugangsdaten der App und bricht AutoFix-Aufträge ab. Deinstallieren Sie die App in GitHub, um ihr den Zugriff zu entziehen.",
     "githubError": "Prüfen Sie die Installation und Ihre GitHub-Adminrechte und versuchen Sie es erneut.",
     "saveFirst": "Speichern Sie die Änderungen vor dem Verbinden oder Trennen."
   }

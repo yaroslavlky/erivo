@@ -41,6 +41,6 @@ Enable an authenticator under **Account**. Store the setup key privately. Signin
 
 Open **AI Agent** in your project and select an issue. **Investigate** builds a local report without an API key.
 
-1. For **Chat**, open agent settings, choose OpenAI or Anthropic, paste an API key and load the available models. Choose a chat model, enable Chat and save. API usage is billed separately from ChatGPT and Claude subscriptions.
+1. For **Chat**, click **Sign in with ChatGPT**. Keep Erivo open and enter the device code on OpenAI’s website to connect Codex. Only you can spend your plan’s quota. Signing in replaces the project API key and disables AutoFix until reconfigured. For shared chat, choose an API provider and save a key instead.
 2. Ask “What share of errors came from this issue?” The provider receives recent messages and aggregate data about errors, transactions and logs. Keep secrets out of the conversation.
-3. For **AutoFix**, ask your instance administrator to configure the GitHub App. Install it on the repository, enter `owner/repository` and authorize access as a repository admin. Review the code sharing settings before enabling a patch or draft PR. You decide whether to merge.
+3. For **AutoFix**, enter `owner/repository`, select the organization option if appropriate and click **Connect GitHub**. Approve app creation, installation on the repository and authorization on GitHub. No GitHub secrets are needed in your environment. Review code sharing before enabling patches or draft PRs. ChatGPT supports manual runs only.

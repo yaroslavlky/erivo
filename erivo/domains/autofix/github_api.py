@@ -8,6 +8,7 @@ from typing import Any, Self, cast
 import httpx
 import jwt
 import orjson
+from pydantic import BaseModel, ConfigDict, Field
 
 from erivo.domains.suspects.provider import Repository
 
@@ -165,6 +166,37 @@ async def _request(
                 await response.aclose()
     except (httpx.HTTPError, TimeoutError):
         raise GitHubError("github_unavailable", retryable=True) from None
+
+
+class AppCredentials(BaseModel):
+    model_config = ConfigDict(hide_input_in_errors=True, strict=True)
+
+    id: int = Field(gt=0)
+    slug: str = Field(pattern=r"^[a-zA-Z0-9-]+$")
+    client_id: str = Field(min_length=1)
+    client_secret: str = Field(min_length=1, repr=False)
+    pem: str = Field(min_length=1, repr=False)
+    origin: str
+    project_id: int
+
+    @property
+    def install_url(self) -> str:
+        return f"https://github.com/apps/{self.slug}/installations/new"
+
+
+async def convert_manifest(
+    client: httpx.AsyncClient, code: str, origin: str, project_id: int
+) -> AppCredentials:
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", code):
+        raise GitHubError("github_invalid_code")
+    url = f"{API_URL}/app-manifests/{code}/conversions"
+    result = obj(await _request(client, None, url, {}))
+    try:
+        app = AppCredentials.model_validate({**result, "origin": origin, "project_id": project_id})
+    except ValueError:
+        raise GitHubError("github_invalid_response") from None
+    await asyncio.to_thread(_app_jwt, app.id, app.pem)
+    return app
 
 
 async def verify_installation(

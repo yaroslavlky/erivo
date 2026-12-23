@@ -62,3 +62,16 @@ async def test_bootstrap_once(tmp_path: Path):
             login = (await api.post("login/", json=owner)).raise_for_status().json()
             me = await api.get("me/", headers={"Authorization": "Bearer " + login["token"]})
             assert me.json()["is_superuser"] is True
+
+
+def test_compose_key_persistence(tmp_path: Path):
+    db = tmp_path / "erivo.db"
+    opts = {"LITE_DATA_DIR": tmp_path, "DATABASE_URL": f"sqlite+aiosqlite:///{db}"}
+    settings = Settings(**opts)
+    assert not settings.standalone
+    assert len(settings.SECRET_KEY) >= 32
+    db.touch()
+    assert Settings(**opts).SECRET_KEY == settings.SECRET_KEY
+    assert Settings(**opts, SECRET_KEY="provided").SECRET_KEY == "provided"
+    (tmp_path / ".secret-key").unlink()
+    assert Settings(**opts).SECRET_KEY == Settings().SECRET_KEY

@@ -126,7 +126,7 @@ class AppProvider(Provider):
 
     @provide
     def github_app(
-        self, settings: Settings, client: httpx.AsyncClient, database: Database
+        self, settings: Settings, client: httpx.AsyncClient, database: Database, box: SecretBox
     ) -> GitHubApp:
         return GitHubApp(
             client,
@@ -134,6 +134,7 @@ class AppProvider(Provider):
             settings.AUTOFIX_GITHUB_PRIVATE_KEY,
             settings.AUTOFIX_GITHUB_BINDINGS,
             database=database,
+            box=box,
         )
 
     agent_chat = provide(ChatService)

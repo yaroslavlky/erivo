@@ -1817,6 +1817,7 @@
     "profileRequired": "The Erivo operator has not set up any Kubernetes profiles.",
     "provider": "AI provider",
     "providers": {
+      "chatgpt": "ChatGPT",
       "openai": "OpenAI",
       "openrouter": "OpenRouter",
       "anthropic": "Anthropic",
@@ -2218,7 +2219,14 @@
     "scimCreate": "Create SCIM token"
   },
   "agentSetup": {
-    "description": "Chat and AutoFix share a model. Local investigations work without a key. ChatGPT and Claude subscriptions do not include API access.",
+    "signIn": "Sign in with ChatGPT",
+    "verify": "Enter code on OpenAI",
+    "personal": "Only you can use your ChatGPT plan for chat and manual AutoFix. Erivo stores the Codex session encrypted. Never share a sign-in code.",
+    "replace": "Signing in replaces the project API key, enables personal chat and disables AutoFix until reconfigured.",
+    "loginFailed": "Enable device code login in ChatGPT security settings and try again. Self-hosted servers need Codex installed.",
+    "unlink": "Disconnect ChatGPT",
+    "confirmUnlink": "Save to remove the Codex session and disable chat and AutoFix.",
+    "description": "Use ChatGPT through Codex or share an API key with your project.",
     "chat": "Allow project members with event write access to send their questions and aggregate telemetry to the model. API charges may apply.",
     "issueKey": "Get API key",
     "models": "Load models",
@@ -2227,6 +2235,10 @@
     "disconnect": "Disconnect GitHub",
     "install": "Install the GitHub App",
     "repo": "Enter owner/repository. You must be a repository admin.",
+    "organization": "This repository belongs to an organization",
+    "registerApp": "Enter owner/repository. GitHub will ask you to create an app and install it on this repository. Grant write access to contents and pull requests so AutoFix can open draft PRs.",
+    "githubOrigin": "Open Erivo over HTTPS or on localhost to set up GitHub.",
+    "forgetApp": "Erivo will remove this app’s credentials and cancel AutoFix jobs. Uninstall the app in GitHub to revoke its access.",
     "githubError": "Check the app installation and your GitHub admin permissions, then try again.",
     "saveFirst": "Save changes before connecting or disconnecting GitHub."
   }

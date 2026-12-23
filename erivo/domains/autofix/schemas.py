@@ -6,7 +6,8 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, fi
 from erivo.core.crypto import ENCRYPTED_PREFIX
 
 AutoFixMode = Literal["disabled", "analyze", "suggest", "draft_pr"]
-AutoFixProvider = Literal["openai", "anthropic", "openrouter", "compatible"]
+KeyProvider = Literal["openai", "anthropic", "openrouter", "compatible"]
+AutoFixProvider = KeyProvider | Literal["chatgpt"]
 Harness = Literal["native", "hermes"]
 Verification = Literal["static", "runner", "ci"]
 
@@ -25,7 +26,7 @@ MODEL_PATTERN = r"^[a-zA-Z0-9_./:+-]*$"
 class ModelDiscoveryIn(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
-    provider: AutoFixProvider
+    provider: KeyProvider
     compatible_url: str | None = None
     api_key: ApiKey = Field(min_length=1, repr=False)
 
@@ -54,6 +55,8 @@ class AutoFixSettingsOut(_Settings):
     profiles: list[str]
     github_bound: bool
     github_connectable: bool
+    github_setup_available: bool
+    github_app_registered: bool
     github_connected: bool
     github_install_url: str | None
     gateway_ready: bool
