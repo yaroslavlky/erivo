@@ -61,6 +61,7 @@ Both profiles use the same image. For Lite, stop the container and back up the e
 
 ## Investigate and respond
 
+- **[Suggest a fix](docs/autofix/README.md).** Opt into a read-only GitHub snapshot and a model to get a downloadable patch in Analysis. Kubernetes is optional for isolated tests or Hermes. Draft PRs require separate write access.
 - **Triage.** Compare affected users, assign owners and resolve issues in a release. Inspect [the stack trace](landing/public/assets/screens/stack.webp) and compare individual events. Counts can exceed the number of stored payloads because of sampling.
 - **Trace a request.** Follow [spans across projects](landing/public/assets/screens/trace.webp), filter logs by trace ID and inspect related replays or profiles when available.
 - **Monitor services.** Track errors, latency and SDK metrics on dashboards. Set up uptime checks, scheduled jobs and alert rules for your team.

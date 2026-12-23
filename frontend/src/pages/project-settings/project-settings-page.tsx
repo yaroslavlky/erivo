@@ -16,12 +16,16 @@ import { Input } from "@/shared/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Switch } from "@/shared/ui/switch";
+import { asRecord } from "@/shared/lib/records";
+import { AutoFixSettings } from "./autofix-settings";
 import { rulesSchema } from "./grouping-rules";
+import { repositoryFields, repositoryPayload } from "./repository-form";
 import { RuleList } from "./rule-list";
 
 const schema = rulesSchema.extend({
 	name: z.string().trim().min(1),
 	platform: z.string().trim(),
+	...repositoryFields,
 	retention_days: z.number().int().min(1).max(3650).nullable(),
 	is_active: z.boolean(),
 	grouping: z.enum(["default", "stack_message"]),
@@ -34,10 +38,13 @@ function readRules(data: Project) {
 }
 
 function formValues(data: Project): FormValues {
+	const repo = asRecord(data.settings.repository);
 	return {
 		name: data.name,
 		...(readRules(data) ?? { stacktrace_rules: [], fingerprint_rules: [] }),
 		platform: data.platform ?? "",
+		repositoryUrl: typeof repo?.url === "string" ? repo.url : "",
+		branch: typeof repo?.branch === "string" ? repo.branch : "main",
 		retention_days: data.retention_days,
 		is_active: data.is_active,
 		grouping: data.settings.grouping === "stack_message" ? "stack_message" : "default",
@@ -72,6 +79,10 @@ function ProjectSettingsForm({ org, data }: { org: string; data: Project }) {
 	});
 	const { dirtyFields, isDirty, errors } = form.formState;
 
+	const repoChanged = dirtyFields.repositoryUrl || dirtyFields.branch;
+	const rulesChanged = rulesAvailable && (
+		dirtyFields.grouping || dirtyFields.stacktrace_rules || dirtyFields.fingerprint_rules
+	);
 	const save = useMutation({
 		mutationFn: (values: FormValues) =>
 			projectApi.update(org, project, {
@@ -79,8 +90,11 @@ function ProjectSettingsForm({ org, data }: { org: string; data: Project }) {
 				platform: dirtyFields.platform ? values.platform || null : undefined,
 				retention_days: dirtyFields.retention_days ? values.retention_days : undefined,
 				is_active: dirtyFields.is_active ? values.is_active : undefined,
-				settings: rulesAvailable && (dirtyFields.grouping || dirtyFields.stacktrace_rules || dirtyFields.fingerprint_rules) ? {
+				settings: repoChanged || rulesChanged ? {
 					...data.settings,
+					...(repoChanged && {
+						repository: repositoryPayload(values.repositoryUrl, values.branch),
+					}),
 					...(dirtyFields.grouping && { grouping: values.grouping }),
 					...(dirtyFields.stacktrace_rules && { stacktrace_rules: values.stacktrace_rules }),
 					...(dirtyFields.fingerprint_rules && { fingerprint_rules: values.fingerprint_rules }),
@@ -137,6 +151,23 @@ function ProjectSettingsForm({ org, data }: { org: string; data: Project }) {
 									<Input id="project-settings-retention" aria-describedby="retention-hint" className="max-w-40" type="number" min={1} max={3650}
 										{...form.register("retention_days", { setValueAs: (value: string) => value === "" ? null : Number(value) })} />
 									{errors.retention_days && <FieldError>{t("common.invalidValue")}</FieldError>}
+								</FieldContent>
+							</Field>
+							<Field>
+								<FieldContent>
+									<FieldLabel htmlFor="project-repo">{t("autofix.repository")}</FieldLabel>
+									<FieldDescription id="repo-hint">{t("autofix.repositoryHint")}</FieldDescription>
+								</FieldContent>
+								<FieldContent>
+									<Input id="project-repo" aria-describedby="repo-hint" type="url" {...form.register("repositoryUrl")} />
+									{errors.repositoryUrl && <FieldError>{t("autofix.invalidRepository")}</FieldError>}
+								</FieldContent>
+							</Field>
+							<Field>
+								<FieldLabel htmlFor="project-branch">{t("autofix.branch")}</FieldLabel>
+								<FieldContent>
+									<Input id="project-branch" maxLength={200} {...form.register("branch")} />
+									{errors.branch && <FieldError>{t("common.invalidValue")}</FieldError>}
 								</FieldContent>
 							</Field>
 							<Field>
@@ -201,6 +232,7 @@ function ProjectSettingsForm({ org, data }: { org: string; data: Project }) {
 					</div>
 				</div>
 			</form>
+			<AutoFixSettings org={org} data={data} />
 			<Card className="border-destructive/40">
 				<CardHeader>
 					<CardTitle>{t("projects.settings.danger")}</CardTitle>

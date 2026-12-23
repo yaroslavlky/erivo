@@ -4,6 +4,8 @@ Read the [specification](docs/specification.md) and [architecture](docs/architec
 
 ## Backend
 
+See [code style and checks](CODE_STYLE.md). Generate migrations with `make migration m="description"` and fix the ORM or generator if the result is incorrect.
+
 - Python 3.13, uv, FastAPI, PostgreSQL and Valkey Streams. Lite uses SQLite and an in-memory buffer.
 - `erivo/core` owns settings, pools and DI. `runners` starts roles, `domains` contains vertical modules, `tasks` runs Procrastinate jobs and `migrations` tracks schema changes.
 - Ingest uses a key loader and cache. Keep SQL imports out of ingest. Decode event JSON only for legacy event_id extraction or explicitly enabled filters.

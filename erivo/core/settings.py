@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from erivo.core.lite import persistent_secret
@@ -42,6 +42,23 @@ class Settings(BaseSettings):
     AI_API_KEY: str = ""
     AI_MODEL: str = ""
     AI_AUTO_INVESTIGATE: bool = False
+
+    AUTOFIX_GITHUB_BINDINGS: dict[int, tuple[int, int]] = Field(
+        default_factory=dict[int, tuple[int, int]]
+    )
+    AUTOFIX_PROFILES: dict[str, dict[str, str]] = Field(default_factory=dict)
+    AUTOFIX_GITHUB_APP_ID: int = 0
+    AUTOFIX_GITHUB_PRIVATE_KEY: str = Field(default="", repr=False)
+    AUTOFIX_COMPATIBLE_URL: str = ""
+    AUTOFIX_GATEWAY_URL: str = ""
+    AUTOFIX_NAMESPACE: str = "erivo-autofix"
+    AUTOFIX_KUBE_API: str = "https://kubernetes.default.svc"
+    AUTOFIX_TOKEN_FILE: str = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+    AUTOFIX_CA_FILE: str = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+    AUTOFIX_RUNTIME_CLASS: str | None = None
+    AUTOFIX_BATCH_LIMIT: int = Field(default=5, ge=1, le=25)
+    AUTOFIX_CONCURRENCY: int = Field(default=2, ge=1, le=10)
+    AUTOFIX_INTERVAL_MINUTES: int = Field(default=15, ge=1, le=1440)
 
     EMAIL_URL: str = ""
     FILE_STORAGE: Literal["local", "s3"] = "local"
@@ -100,6 +117,20 @@ class Settings(BaseSettings):
     @property
     def lite(self) -> bool:
         return self.DATABASE_URL.startswith("sqlite")
+
+    @field_validator("AUTOFIX_COMPATIBLE_URL")
+    @classmethod
+    def compatible_endpoint(cls, value: str) -> str:
+        url = urlsplit(value)
+        if value and (
+            url.scheme not in ("https", "http")
+            or not url.hostname
+            or url.username is not None
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError("Use an HTTP(S) model endpoint without credentials, query or fragment")
+        return value.rstrip("/")
 
     @model_validator(mode="after")
     def validate_analytics(self) -> "Settings":

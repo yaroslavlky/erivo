@@ -1727,6 +1727,121 @@
     "usersNote": "Die bisherige Zahl eindeutiger Nutzer lässt sich nicht aufteilen. Das neue Problem zählt Nutzer aus neu eingehenden Ereignissen.",
     "busy": "Die Gruppierung wird aktualisiert. Versuche es in ein paar Sekunden erneut."
   },
+  "autofix": {
+    "cluster": {
+      "title": "Kubernetes-Verbindung",
+      "status": {
+        "unconfigured": "Nicht verbunden",
+        "checking": "Verbindung wird geprüft…",
+        "ready": "Bereit",
+        "failed": "Prüfung fehlgeschlagen"
+      },
+      "namespace": "Namespace",
+      "account": "Dienstkonto",
+      "file": "Kubeconfig-Datei",
+      "format": "YAML oder JSON mit eingebettetem Dienstkonto-Token, maximal 64 KiB.",
+      "dedicated": "Wähle einen eigenen Namespace. Erivo richtet ihn ein und startet einen Testjob.",
+      "warning": "Beim Verbinden werden wartende und laufende AutoFix-Jobs abgebrochen und die AutoFix-Projekteinstellungen neu geladen. Speichere zuerst deine Änderungen.",
+      "invalidSize": "Wähle eine nicht leere Datei mit maximal 64 KiB.",
+      "connect": "Verbinden",
+      "reconnect": "Erneut verbinden",
+      "reason": {
+        "invalid_kubeconfig": "Prüfe die Kubeconfig-Datei, den aktuellen Kontext und die TLS-Einstellungen.",
+        "service_account_required": "Verwende eine Kubeconfig-Datei mit dem Token eines Kubernetes-Dienstkontos.",
+        "kubernetes_denied": "Kubernetes hat den Zugriff verweigert. Prüfe die Berechtigungen des Dienstkontos und die Zulassungsrichtlinien.",
+        "kubernetes_unavailable": "Kubernetes ist nicht erreichbar. Prüfe die API-Adresse und versuche es erneut.",
+        "kubernetes_owner_conflict": "Dieser Namespace oder eine seiner Ressourcen gehört zu einer anderen Installation. Wähle einen freien Namen.",
+        "kubernetes_config_drift": "Die vorhandenen Ressourcen weichen von der erwarteten Konfiguration ab. Prüfe sie vor dem erneuten Verbinden.",
+        "kubernetes_invalid_namespace": "Verwende bis zu 63 Kleinbuchstaben, Ziffern oder innenliegende Bindestriche. Der Name default und das Präfix kube- sind unzulässig.",
+        "autofix_unavailable": "AutoFix ist nicht verfügbar. Prüfe die Serverkonfiguration.",
+        "kubernetes_rejected": "Kubernetes hat die Einrichtung abgelehnt. Prüfe die Cluster-Richtlinien.",
+        "smoke_failed": "Der Testjob ist fehlgeschlagen. Prüfe die Job- und Pod-Ereignisse im Namespace.",
+        "smoke_timeout": "Zeitüberschreitung beim Testjob. Prüfe die Cluster-Kapazität und den Zugriff auf das Image.",
+        "kubernetes_worker_identity": "Kubernetes hat eine unerwartete Worker-Identität zurückgegeben. Prüfe das Dienstkonto.",
+        "unknown": "Die Verbindung konnte nicht geprüft werden. Prüfe die Konfiguration und versuche es erneut."
+      }
+    },
+    "title": "AutoFix",
+    "revokes": "Beim Speichern der AutoFix-Einstellungen werden alle wartenden und laufenden Jobs dieses Projekts abgebrochen.",
+    "repository": "GitHub- oder GitLab-Repository",
+    "invalidRepository": "Gib die HTTPS-URL eines Repositorys auf github.com oder gitlab.com ein.",
+    "branch": "Basis-Branch",
+    "repositoryHint": "AutoFix benötigt GitHub. Speichere das Projekt nach einem Wechsel des Repositorys oder Branches und aktiviere AutoFix erneut.",
+    "description": "AutoFix untersucht neue Fehler und Regressionen nach Zeitplan oder manuell im Tab „Analyse“.",
+    "modeLabel": "Modus",
+    "mode": {
+      "disabled": "Deaktiviert",
+      "analyze": "Nur Analyse",
+      "draft_pr": "Analyse und PR-Entwurf",
+      "suggest": "Korrektur vorschlagen"
+    },
+    "info": {
+      "disabled": "AutoFix ist in den Projekteinstellungen deaktiviert.",
+      "analyze": "Der Agent untersucht den Code und speichert einen Bericht ohne Änderungen auf GitHub.",
+      "draft_pr": "Erivo darf einen Branch und einen PR-Entwurf auf GitHub erstellen. Das kann die CI starten.",
+      "suggest": "Im Tab „Analyse“ kannst du den Patch prüfen und herunterladen. GitHub bleibt unverändert."
+    },
+    "profile": "Kubernetes-Profil",
+    "pickProfile": "Profil auswählen",
+    "projectRequired": "Aktiviere das Projekt und speichere die URL des GitHub-Repositorys.",
+    "bindingRequired": "Vor dem ersten Start muss der Erivo-Betreiber das Projekt mit einer GitHub-App verknüpfen.",
+    "profileRequired": "Der Erivo-Betreiber hat noch keine Kubernetes-Profile eingerichtet.",
+    "provider": "KI-Anbieter",
+    "providers": {
+      "openai": "OpenAI",
+      "openrouter": "OpenRouter",
+      "anthropic": "Anthropic",
+      "compatible": "OpenAI-kompatible API"
+    },
+    "model": "Modell-ID",
+    "key": "API-Schlüssel",
+    "savedKey": "Ein Schlüssel ist gespeichert. Lass das Feld leer, um ihn zu behalten, oder gib einen neuen Schlüssel ein, um ihn zu ersetzen.",
+    "newKey": "Gib einen Schlüssel für diesen Anbieter ein. Beim Speichern eines anderen Anbieters wird der bisherige Schlüssel gelöscht.",
+    "deleteKey": "Beim Speichern den Schlüssel löschen und AutoFix deaktivieren",
+    "consent": "Ich erlaube die Übermittlung von Quellcodeauszügen und bereinigten Fehlerdetails an {{provider}}.",
+    "conflict": "Die Einstellungen haben sich geändert. Lade sie vor dem Speichern neu.",
+    "saveError": "Die AutoFix-Einstellungen konnten nicht gespeichert werden. Prüfe die Berechtigungen, die GitHub-Verknüpfung, das Profil, das Modell und den Schlüssel.",
+    "reload": "Einstellungen neu laden",
+    "save": "AutoFix speichern",
+    "start": "AutoFix starten",
+    "startError": "Der Lauf konnte nicht in die Warteschlange gestellt werden. Prüfe die Berechtigungen, den Issue-Status und die AutoFix-Einstellungen.",
+    "history": "Frühere Läufe",
+    "attempt": "Versuch {{n}}",
+    "pr": "PR #{{number}} öffnen",
+    "reason": "Grund — {{reason}}",
+    "status": {
+      "queued": "In der Warteschlange",
+      "running": "Läuft",
+      "succeeded": "Abgeschlossen",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "trigger": {
+      "new_issue": "Neues Issue",
+      "regression": "Regression",
+      "manual": "Manuell"
+    },
+    "agent": "Agent",
+    "checks": "Prüfung",
+    "harness": {
+      "native": "Erivo Native",
+      "hermes": "Hermes"
+    },
+    "verification": {
+      "static": "Nur statische Prüfung",
+      "runner": "Isolierte Tests in Kubernetes",
+      "ci": "CI nach Veröffentlichung"
+    },
+    "checkStatus": {
+      "not_run": "Tests nicht ausgeführt",
+      "passed": "Tests bestanden",
+      "failed": "Tests fehlgeschlagen",
+      "pending_ci": "Warten auf CI"
+    },
+    "download": "Patch herunterladen",
+    "gatewayRequired": "Bitte den Betreiber, AUTOFIX_GATEWAY_URL für Kubernetes einzurichten.",
+    "endpointRequired": "Dieser API-Endpunkt ist nicht mehr konfiguriert."
+  },
   "analysis": {
     "suspects": "Verdächtige Commits",
     "basis": {
